@@ -37,11 +37,12 @@
 | RSS-7/RSS-8 | Promotion detector + интеграция в агент | RSS-8 выполнено 2026-11-28; RSS-7 после TP-0001 | накопление данных | ADR-0011 §7/§13 |
 | MCP-M-1…MCP-M-7 | Read-only MCP master | выполнено | — | ADR-0013/0015 |
 | BI-1…BI-5 | BI dataset, один Grafana dashboard, MCP-skills (Фаза 4) | выполнено 2026-11-28 | — | ADR-0026 |
+| BI-VAL | Валидация BI dataset + Grafana dashboard на реальных данных корпуса 300 | open (тест-план готов 2026-11-28, выполняет владелец на узле с результатами корпуса) | результаты корпуса на другом узле | `docs/test-plans/bi-corpus300.md` |
 | ADR-0007 | Per-branch state | Proposed, Фаза 3 | classic multi-version | ADR-0007 |
 | RBAC-1 | Ролевая модель + версионированная policy-таблица + deny-by-default на REST и read-only master MCP + legacy scope mapping (reader→developer(read), writer→developer+event:ingest, admin→admin; сервисные ключи не аппрувят) | выполнено 2026-11-28 | — | ADR-0025 §2–§3, §8 |
 | RBAC-2…RBAC-7 | User-bound ключи и memberships, RLS/parity, approval workflows, RISK_ACCEPTED, fold-правила, MCP-тулы аппрувов | open | RBAC-1 | ADR-0025 §4–§8 |
 | ADR-0010 | RW-agent production | Пауза | un-pause критерии | ADR-0010 |
-| MS-8 | DefectDojo/ASOC экспорт | реализовано 2026-11-28 (SARIF-export из CI/edge, one-shot local, ADR-0024) | — | ADR-0024, ADR-0004 §8 |
+| MS-8 | DefectDojo/ASOC экспорт | реализовано 2026-11-28 (SARIF-export из CI/edge, one-shot local, ADR-0024); ASOC-интеграционное тестирование (live DefectDojo import smoke, E2E upload) **отменено владельцем 2026-11-28** — функциональность закрыта самим SARIF-экспортом, артефакт и есть deliverable | — | ADR-0024, ADR-0004 §8 |
 | P1/P2 | Semantic dedup (эмбеддинги) | план | нет | ADR-0001 §11 |
 | SEV-1 | Verdict-aware severity escalation (TP secret/injection → critical) | open | после корпуса 300 | ниже |
 | REV-1 | Режим переоценки (re-evaluation) по базе master с верификацией reuse | open | правила переоценки — открытый вопрос | ниже |
@@ -222,6 +223,10 @@ dashboard-as-code с ровно 5 переменными (project/severity/categ
 
 Открытые вопросы:
 
+- Валидация dataset/dashboard на реальных данных корпуса 300: тест-план
+  `docs/test-plans/bi-corpus300.md` (BI-VAL), выполняется владельцем на узле
+  с результатами корпуса; deliverables — screenshot set + discrepancy report.
+  Без перезапуска сканов/LLM и без переработки тайлов dashboard в этом проходе.
 - Четыре skill'а (`master-release-readiness`, `master-my-unresolved`,
   `master-risk-acceptance-candidates`, `master-suppression-debt`) +
   `master-scan-run-health` сейчас **blocked**: в whitelist master MCP нет

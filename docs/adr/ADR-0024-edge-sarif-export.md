@@ -265,8 +265,9 @@ derive from secret-bearing content). Export respects that deferral:
 ## 9. Implementation plan (stages)
 
 "One PR = one roadmap stage" applies. Unit tests only; integration/E2E
-(live DefectDojo import smoke, docker one-shot smoke) deferred until an
-explicit owner command.
+(docker one-shot smoke) deferred until an explicit owner command;
+ASOC-integration testing is cancelled by owner decision 2026-11-28
+(see "Deferred" below).
 
 | Stage | Content | Package |
 |---|---|---|
@@ -294,9 +295,10 @@ explicit owner command.
 
 ### Deferred (not in any stage without owner command)
 
-- Live DefectDojo import smoke on the lab (the `appsecgate-lab` alias is
-  permitted per publication policy).
-- E2E: CI scan → artifact → ASOC import → visual status check.
+- ASOC-integration testing (live DefectDojo import smoke, E2E CI scan →
+  artifact → ASOC import → visual status check) is **cancelled by owner
+  decision 2026-11-28**: MS-8 functionality is closed via the SARIF export
+  itself; the export artifact is the deliverable.
 - Docker one-shot smoke with real volumes.
 
 ## 10. Resolved questions (owner, 2026-11-28)
