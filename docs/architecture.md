@@ -97,7 +97,7 @@
 | Компонент | Ответственность |
 |-----------|-----------------|
 
-| **Tool Router** | Регистрирует MCP-инструменты (`scan_file`, `scan_diff`, `scan_project`, `check_gate`, `get_config`, `submit_feedback`, `suppress_finding`, `get_scan_history`). Валидирует входные параметры через Pydantic. |
+| **Tool Router** | Регистрирует MCP-инструменты (`scan_file`, `scan_diff`, `scan_project`, `check_gate`, `get_config`, `submit_feedback`, `suppress_finding`, `get_scan_history`, observability-тулы `emit_scan_started`/`emit_scan_completed`/`get_project_counters` и advisory-тулы ADR-0011 — всего 24). Валидирует входные параметры через Pydantic. |
 | **Hook Handler** | Принимает события от AI-агента (`SessionStart`, `PreToolUse`, `PostToolUse`). Триггерит оркестрацию. |
 | **Session Manager** | Хранит состояние сессии: активный проект, стек, конфигурацию, флаги (например, «идёт сканирование»). Живёт в памяти процесса. |
 
@@ -370,6 +370,18 @@ CREATE INDEX idx_shown_status ON shown_findings(status);
 ```
 
 **Зачем нужна**: без неё невозможен `block_on_unresolved_local` в CI. Это данные, которые переживают сессию и синхронизируются с master-сервером в Фазе 2.
+
+#### Scan run observability (ADR-0011)
+
+В той же `shown_findings.db` живут `scan_runs` (first-class прогоны:
+branch/commit, версии сканеров/агента/MCP, пассивные счётчики, детерминированный
+`verdict ∈ {clean, issues, blocked, unknown}` из GateEngine) и advisory-таблицы
+`triage_summaries` / `project_summaries` / `assessment_summaries` (LLM-выходы,
+помечены `advisory: true`, на verdict не влияют). `shown_findings` несёт
+`first_seen_scan_id` / `last_seen_scan_id`. Sync экспортирует события
+`scan_started` / `scan_completed` / `*_summary` на master (материализация в
+`scan_runs` + API `/v1/repo-status`, `/v1/scans`, `/v1/projects/{p}/trends`) и
+скачивает кэш pattern library (`~/.cache/appsecgate/patterns.json`).
 
 В MS-5 добавлена отдельная таблица `remote_suppressions`
 (`project_id`, `fingerprint`, `scope`, `expires_at`): edge-запись заменяет её

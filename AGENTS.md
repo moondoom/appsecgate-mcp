@@ -23,7 +23,8 @@ Read the relevant docs section before any change.
 - `mcp-server/src/` — MCP server (tools, hooks, scanners)
 - `appsecgate-master/src/` — central master server (Phase 2, ADR-0004/0006):
   events/aggregate/audit, REST API (`api/`), read-only MCP (`mcp/`);
-  MS-4 and PostgreSQL backend (DB-1…DB-9, ADR-0012) done
+  MS-4 and PostgreSQL backend (DB-1…DB-9, ADR-0012) done; scan-run
+  observability + pattern library (ADR-0011 RSS-4/5) done
 - `appsecgate-agent/src/` — server-agent MVP (AG-5): deterministic MCP stdio
   report mode, no LLM
 - `mcp-server/src/appsecgate_mcp/sync/` — edge sync (MS-3/MS-5, ADR-0004 §4.2):
@@ -51,7 +52,7 @@ Read the relevant docs section before any change.
 - `mcp-server/src/appsecgate_mcp/scanners/` — Semgrep, Gitleaks, TruffleHog, Trivy
 - `mcp-server/src/appsecgate_mcp/storage/` — SQLite schema, views; stores in
   `storage/stores/` (one class per module)
-- `mcp-server/tests/` — 590 tests, all green
+- `mcp-server/tests/` — 635 tests, all green
 - `config/default.yaml` — default config
 - `docs/` — architecture, ADRs, open tasks, reports
 
@@ -199,7 +200,7 @@ from scratch in its final form. Non-matching tables are recreated.
 Canonical image name: `moondoom/appsecgate-mcp:0.1.0` (set in `Makefile` and
 `docker-compose.yml`). Manual `docker build` with the wrong tag is forbidden.
 
-590 mcp-server + 153 appsecgate-master + 8 appsecgate-agent tests must be
+635 mcp-server + 160 appsecgate-master + 8 appsecgate-agent tests must be
 green. If a test fails — stop and investigate; NEVER "update the test to
 match the code".
 
@@ -243,7 +244,7 @@ references), with a justification comment in the test.
 ## Definition of Done
 Task is complete when:
 1. `make check` is green
-2. All 751 tests + new ones (if added) pass
+2. All 803 tests + new ones (if added) pass
 3. Changes match one roadmap stage (`docs/open-tasks.md`)
 4. No invariant violated
 5. No new production deps
@@ -252,7 +253,7 @@ Any item missing — task NOT complete.
 
 ## Common tasks
 - **Add MCP tool** → `mcp-server/src/appsecgate_mcp/server/tools/`
-  (`@mcp.tool`), test, README.md update ("MCP tools (17)" section)
+  (`@mcp.tool`), test, README.md update ("MCP tools (24)" section)
 - **Add scanner** → `mcp-server/src/scanners/`, wrapper, test with mock
 - **Fix test** → first understand WHY it failed. If code is right — update the
   test. If test is right — fix the code. Not the other way around.

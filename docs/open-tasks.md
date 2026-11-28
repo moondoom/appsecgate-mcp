@@ -7,7 +7,8 @@
 ## Фактическое состояние
 
 - Фаза 1 и технические этапы CI-1…CI-7, MS-1…MS-7 завершены.
-- В scanner MCP зарегистрировано 17 тулов; `check_gate` реализован (OR-1).
+- В scanner MCP зарегистрировано 24 тула (17 базовых + 7 observability/advisory
+  ADR-0011); `check_gate` реализован (OR-1).
 - `GET /v1/findings` поддерживает фильтры `state`, `branch` и `commit` (OR-2).
 - `appsecgate-agent` реализует только детерминированный report MVP без LLM.
 - Master поддерживает SQLite WAL (default) и PostgreSQL 16 с RLS/API-key auth;
@@ -30,7 +31,8 @@
 | TP-EXEC | Выполнение TP-0001, отчёт и выбор модели | назначено Kimi | TP-PREP | TP-0001 |
 | MM-4/MM-8 | RW demo и полная документация режимов | после TP-0001 | RO-agent | ADR-0014 |
 | DB-1…DB-9 | PostgreSQL + auth-фундамент | выполнено | — | ADR-0012 |
-| RSS-2…RSS-6/RSS-9 | Scan run observability MVP | после TP-0001 | нет | ADR-0011 |
+| RSS-2…RSS-6/RSS-9 | Scan run observability MVP | выполнено 2026-11-28 | — | ADR-0011 |
+| RSS-7/RSS-8 | Promotion detector + интеграция в агент | после TP-0001 | накопление данных | ADR-0011 §7/§13 |
 | MCP-M-1…MCP-M-7 | Read-only MCP master | выполнено | — | ADR-0013/0015 |
 | ADR-0007 | Per-branch state | Proposed, Фаза 3 | classic multi-version | ADR-0007 |
 | ADR-0010 | RW-agent production | Пауза | un-pause критерии | ADR-0010 |

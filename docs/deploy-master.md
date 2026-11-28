@@ -21,9 +21,16 @@ cp .env.example .env
 | `APPSECGATE_MASTER_API_KEY` | да | Ключ edge для одного проекта (совпадает с ключом выше) |
 | `APPSECGATE_PROJECT_ID` | да | ID проекта на master |
 | `APPSECGATE_DATA_DIR` | нет | Каталог локальных БД edge на хосте (default `~/.appsecgate-mcp`) |
+| `APPSECGATE_MASTER_ADMIN_KEYS` | нет | Список admin-ключей через запятую (ADR-0011 §10): `PATCH /v1/pattern-library/{id}` и `POST /v1/pattern-promotion/{id}/review`. Пусто — admin-эндпоинты закрыты (403) |
 
 Генерация ключа: `openssl rand -hex 32`. Ключи уникальны на проект
 (проверяется `MasterSettings`).
+
+Observability API (ADR-0011): `GET /v1/repo-status`, `GET /v1/scans`,
+`GET /v1/scans/{id}` (+`/counters`), `GET /v1/projects/{p}/trends`,
+`GET /v1/pattern-library`, `GET /v1/pattern-promotion/candidates` — под
+project Bearer; LLM-сводки в ответах помечены `advisory: true` и не влияют
+на детерминированный `verdict`.
 
 ## 2. Сборка образов
 
