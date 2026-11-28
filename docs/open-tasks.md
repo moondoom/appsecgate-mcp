@@ -190,8 +190,9 @@ ollama slots, LLM timeout 600 s, agent timeout 7200 s) are already committed.
   прошёл полный контур (контейнерный скан → sync → master на PostgreSQL);
   findings/scans/repo-status видны per-project, изоляция API-ключей подтверждена
   (чужой проект → 403), `POST /v1/audit` проверен на живом PG (recorded=2,
-  дедуп по `client_event_id`). Замечено: `sync` сообщает `patterns=failed`
-  (pull pattern library) — отдельный разбор.
+  дедуп по `client_event_id`). Найден и исправлен баг: sync в docker не мог
+  писать кэш pattern library (`patterns=failed`) — путь перенесён под
+  `APPSECGATE_MCP_HOME` (2026-11-28).
 - Semantic dedup P1/P2, SonarQube, дашборды и MS-8 не блокируют TP-0001.
 - E2E classic CI-полигон ведётся отдельно от TP-0001 (ADR-0003 §9).
 - SARIF-импорт отчётов внешних сканеров: ADR-0021 принят 2026-11-08,
