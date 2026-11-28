@@ -57,13 +57,23 @@ def _ddl(statement: str) -> str:
 
 
 class PostgresDatabase:
-    def __init__(self, dsn: str) -> None:
+    def __init__(self, dsn: str, *, app_role: str | None = None) -> None:
+        if app_role is not None and not re.fullmatch(r"[a-z_][a-z0-9_]*", app_role):
+            raise ValueError(f"invalid app role name: {app_role!r}")
         self.dsn = dsn
+        # Непривилегированная роль для project-scoped запросов: под ней
+        # реально применяется RLS (владелец/суперпользователь RLS обходят —
+        # найдено PG-валидацией 2026-11-28). Пусто — SET ROLE не выполняется.
+        self.app_role = app_role
         self.is_postgres = True
 
     def _connect(self) -> Any:
         connection = psycopg.connect(self.dsn, row_factory=dict_row)
-        connection.execute("SELECT set_config('app.project_key', %s, false)", (_PROJECT.get(),))
+        project = _PROJECT.get()
+        connection.execute("SELECT set_config('app.project_key', %s, false)", (project,))
+        if self.app_role and project:
+            # Только project-scoped запросы: init/auth/admin идут под владельцем.
+            connection.execute(f"SET ROLE {self.app_role}")
         return connection
 
     def close(self) -> None:
@@ -216,7 +226,30 @@ class PostgresDatabase:
                 WITH CHECK (project_key = current_setting('app.project_key', true));
                 """
             )
+        if self.app_role:
+            # Роль без логина для SET ROLE на project-scoped соединениях:
+            # под владельцем/суперпользователем RLS не применяется.
+            await self.execute_script(
+                f"""
+                DO $$
+                BEGIN
+                    IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = '{self.app_role}') THEN
+                        CREATE ROLE {self.app_role} NOLOGIN;
+                    END IF;
+                END
+                $$;
+                GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public
+                    TO {self.app_role};
+                ALTER DEFAULT PRIVILEGES IN SCHEMA public
+                    GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO {self.app_role};
+                """
+            )
 
 
 async def init_postgres(dsn: str) -> PostgresDatabase:
-    return PostgresDatabase(dsn)
+    import os
+
+    # Роль для SET ROLE на project-scoped запросах (RLS enforcement);
+    # пустая строка в env отключает (например, для отладки).
+    app_role = os.environ.get("APPSECGATE_MASTER_DB_APP_ROLE", "appsecgate_app") or None
+    return PostgresDatabase(dsn, app_role=app_role)
