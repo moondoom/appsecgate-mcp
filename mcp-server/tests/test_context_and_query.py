@@ -1,4 +1,4 @@
-"""Тесты этапа 1 (хвост 1.4–1.9): ContextBuilder, announce-only scan_project.
+"""Тесты этапа 1 (хвост 1.4–1.9): ContextBuilder, reconciliation scan_project.
 
 Query-движок (query_findings_db, sql_audit_log, export_snapshot) вынесен
 в ``test_query_findings_db.py`` — см. AGENTS.md «File Size Limits».
@@ -178,7 +178,7 @@ async def test_context_store_redacts_secret_snippet(tmp_path):
 
 
 # ---------------------------------------------------------------------------
-# announce-only scan_project
+# reconciliation scan_project
 # ---------------------------------------------------------------------------
 class _FakeScanner(BaseScanner):
     name = "fake"

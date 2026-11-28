@@ -97,7 +97,7 @@
 | Компонент | Ответственность |
 |-----------|-----------------|
 
-| **Tool Router** | Регистрирует MCP-инструменты (`scan_file`, `scan_diff`, `scan_project`, `check_gate`, `get_config`, `submit_feedback`, `suppress_finding`, `get_scan_history`, observability-тулы `emit_scan_started`/`emit_scan_completed`/`get_project_counters` и advisory-тулы ADR-0011 — всего 24). Валидирует входные параметры через Pydantic. |
+| **Tool Router** | Регистрирует MCP-инструменты (`scan_file`, `scan_diff`, `scan_project`, `get_fix_context`, `get_fix_context_batch`, `verify_fix`, `verify_fix_batch`, `query_findings_db`, `export_snapshot`, `get_config`, `update_config`, `submit_feedback`, `get_scan_history`, `suppress_finding`, `check_gate`, `get_scan_findings`, `read_project_file`, `emit_scan_started`, `emit_scan_completed`, `get_project_counters`, `get_pattern_library`, `submit_triage_summary`, `submit_project_summary`, `submit_assessment` — всего 24). Канонический пользовательский список — `README.md` §«MCP tools (24)». Валидирует входные параметры через Pydantic. |
 | **Hook Handler** | Принимает события от AI-агента (`SessionStart`, `PreToolUse`, `PostToolUse`). Триггерит оркестрацию. |
 | **Session Manager** | Хранит состояние сессии: активный проект, стек, конфигурацию, флаги (например, «идёт сканирование»). Живёт в памяти процесса. |
 
