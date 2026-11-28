@@ -52,7 +52,7 @@ Read the relevant docs section before any change.
 - `mcp-server/src/appsecgate_mcp/scanners/` — Semgrep, Gitleaks, TruffleHog, Trivy
 - `mcp-server/src/appsecgate_mcp/storage/` — SQLite schema, views; stores in
   `storage/stores/` (one class per module)
-- `mcp-server/tests/` — 635 tests, all green
+- `mcp-server/tests/` — 638 tests, all green
 - `config/default.yaml` — default config
 - `docs/` — architecture, ADRs, open tasks, reports
 
@@ -200,7 +200,7 @@ from scratch in its final form. Non-matching tables are recreated.
 Canonical image name: `moondoom/appsecgate-mcp:0.1.0` (set in `Makefile` and
 `docker-compose.yml`). Manual `docker build` with the wrong tag is forbidden.
 
-635 mcp-server + 160 appsecgate-master + 8 appsecgate-agent tests must be
+638 mcp-server + 162 appsecgate-master + 13 appsecgate-agent tests must be
 green. If a test fails — stop and investigate; NEVER "update the test to
 match the code".
 
@@ -244,7 +244,7 @@ references), with a justification comment in the test.
 ## Definition of Done
 Task is complete when:
 1. `make check` is green
-2. All 803 tests + new ones (if added) pass
+2. All 813 tests + new ones (if added) pass
 3. Changes match one roadmap stage (`docs/open-tasks.md`)
 4. No invariant violated
 5. No new production deps

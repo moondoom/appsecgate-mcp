@@ -10,7 +10,9 @@
 - В scanner MCP зарегистрировано 24 тула (17 базовых + 7 observability/advisory
   ADR-0011); `check_gate` реализован (OR-1).
 - `GET /v1/findings` поддерживает фильтры `state`, `branch` и `commit` (OR-2).
-- `appsecgate-agent` реализует только детерминированный report MVP без LLM.
+- `appsecgate-agent` реализует детерминированный report MVP без LLM + action
+  log (NDJSON) с push в master `POST /v1/audit` (AG-9, 2026-11-28); LLM-триаж
+  (AG-6) superseded — покрыт guided-агентом `appsecgate-mcp agent --mode=ro`.
 - Master поддерживает SQLite WAL (default) и PostgreSQL 16 с RLS/API-key auth;
   read-only MCP-master реализован (ADR-0013/0015), `scan_run` не реализован.
 - `appsecgate-mcp agent --mode=ro` — autonomous triage с полным inventory,
@@ -23,7 +25,7 @@
 |---|---|---|---|---|
 | OR-1/OR-2 | Gate API для agent mode | выполнено | — | ADR-0008/0009 |
 | AG-5/AG-8 | Server-agent report MVP + workflow | выполнено | — | ADR-0009 §13 |
-| AG-6/AG-9 | Triage, action log и audit push | не начато | AG-5 | ADR-0009 §13 |
+| AG-6/AG-9 | Triage, action log и audit push | частично: AG-9 выполнено 2026-11-28, AG-6 superseded | — | ADR-0009 §13 |
 | MM-1/MM-2 | Общий CLI `serve`/`sync`/`ci`/`agent` | выполнено | — | ADR-0014 §5 |
 | MM-3/MM-5/MM-6 | Autonomous RO-agent, LLM tools, prompt, controller и лимиты | выполнено | — | ADR-0014/0015 |
 | MM-7/MM-9 | Multi-mode Docker и тесты RO-agent | выполнено | — | ADR-0014 §5 |
@@ -32,7 +34,7 @@
 | MM-4/MM-8 | RW demo и полная документация режимов | после TP-0001 | RO-agent | ADR-0014 |
 | DB-1…DB-9 | PostgreSQL + auth-фундамент | выполнено | — | ADR-0012 |
 | RSS-2…RSS-6/RSS-9 | Scan run observability MVP | выполнено 2026-11-28 | — | ADR-0011 |
-| RSS-7/RSS-8 | Promotion detector + интеграция в агент | после TP-0001 | накопление данных | ADR-0011 §7/§13 |
+| RSS-7/RSS-8 | Promotion detector + интеграция в агент | RSS-8 выполнено 2026-11-28; RSS-7 после TP-0001 | накопление данных | ADR-0011 §7/§13 |
 | MCP-M-1…MCP-M-7 | Read-only MCP master | выполнено | — | ADR-0013/0015 |
 | ADR-0007 | Per-branch state | Proposed, Фаза 3 | classic multi-version | ADR-0007 |
 | ADR-0010 | RW-agent production | Пауза | un-pause критерии | ADR-0010 |
@@ -99,7 +101,7 @@ DeepSeek-сравнение, mock smoke T-01/T-04/T-07):
   ~0,5M tokens). DeepSeek-4.1 guided: те же покрытия в ~2× быстрее.
 - **Инфраструктура:** `APPSECGATE_AGENT_MODE` проброшен в `invoke-docker.sh`;
   `BENCH_MODELS` переопределяем в `make experiment-dev-run`.
-- `make check` зелёный: 590 mcp-server + 153 master (2 skipped) + 8 agent (2026-11-07, после GD-1…GD-17, REV-1, GD-14 resume).
+- `make check` зелёный: 638 mcp-server + 162 master (2 skipped) + 13 agent (2026-11-28, после RSS-8/AG-9).
 
 ## Перед основным корпусом 300 (зафиксировано 2026-11-05)
 
@@ -184,6 +186,12 @@ ollama slots, LLM timeout 600 s, agent timeout 7200 s) are already committed.
 ## Прочие направления
 
 - AG-6/AG-9 относятся к отдельному `appsecgate-agent` и не заменяют MM-3.
+- **Мульти-проектная валидация master (2026-11-28):** второй проект `fixture-b`
+  прошёл полный контур (контейнерный скан → sync → master на PostgreSQL);
+  findings/scans/repo-status видны per-project, изоляция API-ключей подтверждена
+  (чужой проект → 403), `POST /v1/audit` проверен на живом PG (recorded=2,
+  дедуп по `client_event_id`). Замечено: `sync` сообщает `patterns=failed`
+  (pull pattern library) — отдельный разбор.
 - Semantic dedup P1/P2, SonarQube, дашборды и MS-8 не блокируют TP-0001.
 - E2E classic CI-полигон ведётся отдельно от TP-0001 (ADR-0003 §9).
 - SARIF-импорт отчётов внешних сканеров: ADR-0021 принят 2026-11-08,
