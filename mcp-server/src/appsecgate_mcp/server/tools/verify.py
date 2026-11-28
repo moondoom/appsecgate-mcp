@@ -61,11 +61,10 @@ async def _verify_attempts(
             resolved.append({**attempt, "_error": f"finding not found: {attempt['finding_id']}"})
             continue
         target = _resolve_attempt_target(row)
-        if target["logical_id"] is None:
-            resolved.append(
-                {**attempt, "_error": f"no logical_id for finding: {attempt['finding_id']}"}
-            )
-            continue
+        # logical_id может отсутствовать: finding_identity хранит один
+        # last_fingerprint на logical_id, поэтому у дублей одного правила в
+        # одном scope (функция/line-bucket) привязан только один fingerprint
+        # (баг E2E 2026-11-28). Это не ошибка — сверка по точному fingerprint.
         resolved.append({**attempt, "_target": target})
 
     scan_cache: dict[str, list[tuple[Finding, str]]] = {}
@@ -97,12 +96,21 @@ async def _verify_attempts(
             if scan_pairs is None:
                 scan_pairs = await _verification_scan(state, target["file_path"])
                 scan_cache[target["file_path"]] = scan_pairs
-            new_fingerprints = [f.fingerprint for f, lid in scan_pairs if lid == logical_id]
+            if logical_id is None:
+                # fingerprint-fallback: identity не привязана (коллизия у
+                # дублей) — сверяем точный fingerprint, а не scope-ключ.
+                new_fingerprints = [
+                    f.fingerprint
+                    for f, _lid in scan_pairs
+                    if f.fingerprint == target["fingerprint"]
+                ]
+            else:
+                new_fingerprints = [f.fingerprint for f, lid in scan_pairs if lid == logical_id]
             verified_status = "not_fixed" if new_fingerprints else "fixed"
 
         await state.fix_attempts_store.record(
             project_id=state.project_id,
-            logical_id=logical_id,
+            logical_id=logical_id or "",
             fingerprint=target["fingerprint"],
             rule_id=target["rule_id"],
             file_path=target["file_path"],
@@ -131,12 +139,13 @@ async def _verify_attempts(
 
         results.append(
             {
-                "logical_id": logical_id,
+                "logical_id": logical_id or "",
                 "fingerprint": target["fingerprint"],
                 "reported_status": reported,
                 "verified_status": verified_status,
                 "verified": reported == verified_status,
                 "new_fingerprints": new_fingerprints,
+                "match": "fingerprint" if logical_id is None else "logical_id",
                 "reason": "",
             }
         )
@@ -155,6 +164,9 @@ async def verify_fix(finding_id: str, status: str, note: str = "") -> dict[str, 
     """Verify a single finding: rescan the file and match by (logical_id).
 
     status: fixed | not_fixed | wont_fix. ``wont_fix`` requires a note.
+    Matching — по logical_id (устойчив к сдвигу строк); если identity не
+    привязана (коллизия logical_id у дублей правила в одном scope) — fallback
+    на точный fingerprint (поле ``match`` в результате).
 
     Response contract (T12) — agents MUST read ``verified_status``, not ``status``:
       - ``status``           — transport status of the operation: "ok" | "error".
