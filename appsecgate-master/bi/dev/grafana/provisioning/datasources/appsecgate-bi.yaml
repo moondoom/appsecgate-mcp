@@ -1,0 +1,18 @@
+apiVersion: 1
+
+# Dev BI datasource (ADR-0026 §3.2): PostgreSQL 16 on the internal compose
+# network; password injected from the container env (set via .env.dev).
+datasources:
+  - name: appsecgate-bi
+    uid: appsecgate-bi
+    type: postgres
+    access: proxy
+    url: postgres:5432
+    database: appsecgate
+    user: appsecgate_bi_reader
+    secureJsonData:
+      password: $__env{APPSECGATE_BI_READER_PASSWORD}
+    jsonData:
+      sslmode: disable
+      postgresVersion: 1600
+      timescaledb: false

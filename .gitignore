@@ -87,3 +87,10 @@ experiments/tp-0001/fixtures/private-map.json
 
 # Kimi Code local MCP config (machine-specific paths)
 .kimi-code/
+
+# Dev BI stack: local credentials (commit only .env.dev.example placeholders)
+.env.dev
+!.env.dev.example
+
+# Dev BI verification artifacts (Playwright screenshots)
+bi-dev-artifacts/

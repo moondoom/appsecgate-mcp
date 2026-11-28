@@ -26,6 +26,7 @@ endif
         agent-setup agent-lint agent-test agent-format \
         docker-build docker-run docker-down docker-push docker-master-build \
         compose-up compose-down compose-edge-sync \
+        bi-dev-up bi-dev-down bi-dev-sql bi-dev-seed \
         clean
 
 help: ## Показать список основных команд
@@ -129,6 +130,35 @@ compose-edge-sync: ## Запустить edge-синхронизацию (кор
 
 compose-down: ## Остановить контейнеры корневого compose
 	docker compose down
+
+# --- Dev BI stack (ADR-0026 §3 demo): postgres + master + grafana, demo data ---
+
+DEV_COMPOSE := docker compose -p appsecgate-bi-dev -f docker-compose.dev.yml --env-file .env.dev
+
+bi-dev-up: ## Поднять dev BI stack (postgres + master + grafana, порт 3000)
+	@test -f .env.dev || (echo "Создайте .env.dev из .env.dev.example" && exit 1)
+	@docker image inspect $(MASTER_TAG) >/dev/null 2>&1 || $(MAKE) docker-master-build
+	$(DEV_COMPOSE) up -d
+
+bi-dev-down: ## Остановить dev BI stack (контейнеры и volumes удаляются)
+	$(DEV_COMPOSE) down -v
+
+bi-dev-sql: ## Применить bi/sql/*.sql к dev PostgreSQL + пароль BI-роли
+	@set -a; . ./.env.dev; set +a; \
+	for f in 001_bi_role 010_views_funnel 020_views_process; do \
+	  echo "== apply $$f.sql"; \
+	  $(DEV_COMPOSE) exec -T postgres \
+	    psql -U appsecgate -d appsecgate -v ON_ERROR_STOP=1 \
+	    < $(MASTER_DIR)/bi/sql/$$f.sql; \
+	done; \
+	$(DEV_COMPOSE) exec -T postgres \
+	  psql -U appsecgate -d appsecgate -v ON_ERROR_STOP=1 \
+	  -c "ALTER ROLE appsecgate_bi_reader PASSWORD '$$APPSECGATE_BI_READER_PASSWORD'" >/dev/null; \
+	echo "BI dataset applied"
+
+bi-dev-seed: ## Загрузить SYNTHETIC demo-данные (bi/dev/seed.py → psql)
+	python3 $(MASTER_DIR)/bi/dev/seed.py | $(DEV_COMPOSE) exec -T postgres \
+	  psql -U appsecgate -d appsecgate -v ON_ERROR_STOP=1 -q
 
 docker-run: ## Запустить MCP-сервер в Docker (PROJECT_PATH по умолчанию — текущий каталог)
 	PROJECT_PATH=$(PROJECT_PATH) docker compose -f $(SERVER_DIR)/docker-compose.yml run --rm appsecgate-mcp

@@ -36,6 +36,7 @@
 | RSS-2…RSS-6/RSS-9 | Scan run observability MVP | выполнено 2026-11-28 | — | ADR-0011 |
 | RSS-7/RSS-8 | Promotion detector + интеграция в агент | RSS-8 выполнено 2026-11-28; RSS-7 после TP-0001 | накопление данных | ADR-0011 §7/§13 |
 | MCP-M-1…MCP-M-7 | Read-only MCP master | выполнено | — | ADR-0013/0015 |
+| BI-1…BI-5 | BI dataset, один Grafana dashboard, MCP-skills (Фаза 4) | выполнено 2026-11-28 | — | ADR-0026 |
 | ADR-0007 | Per-branch state | Proposed, Фаза 3 | classic multi-version | ADR-0007 |
 | RBAC-1 | Ролевая модель + версионированная policy-таблица + deny-by-default на REST и read-only master MCP + legacy scope mapping (reader→developer(read), writer→developer+event:ingest, admin→admin; сервисные ключи не аппрувят) | выполнено 2026-11-28 | — | ADR-0025 §2–§3, §8 |
 | RBAC-2…RBAC-7 | User-bound ключи и memberships, RLS/parity, approval workflows, RISK_ACCEPTED, fold-правила, MCP-тулы аппрувов | open | RBAC-1 | ADR-0025 §4–§8 |
@@ -204,12 +205,33 @@ ollama slots, LLM timeout 600 s, agent timeout 7200 s) are already committed.
   29 тестов + E2E import → gate → triage. Открыто: `partialFingerprints` и
   sha256 файла не персистятся (redactor, инвариант #4) — политика хранения
   correlation-ключей откладывается к P1/P2 (semantic dedup).
-- **BUG (найден E2E 2026-11-28):** коллизия `logical_id` — две находки одного
+- **BUG (найден E2E 2026-11-28, исправлен в `832bab0`):** коллизия `logical_id` — две находки одного
   правила в одном файле/line-bucket делят logical_id; `finding_identity`
-  хранит один `last_fingerprint`, поэтому `verify_fix` для второго
-  fingerprint падает с `no logical_id for finding`. Обход: ручной переход
-  дубликата в FIXED. Нужно: составной ключ identity или verify по
-  fingerprint-fallback.
+  хранит один `last_fingerprint`. Решение: fingerprint-fallback в
+  `verify_fix` (поле `match` в результате), см. `server/tools/verify.py`.
+
+## ADR-0026: BI dataset / dashboard / skills (реализовано 2026-11-28, Фаза 4)
+
+Реализация в `appsecgate-master/bi/`: версионируемые SQL-виды `bi_*` (PostgreSQL
+only, роль `appsecgate_bi_reader` — SELECT на `bi.*`, NOBYPASSRLS), один
+dashboard-as-code с ровно 5 переменными (project/severity/category/status/branch),
+7 SKILL.md под реально реализованные master MCP тулы
+(`describe_schema`, `query_findings_db`). Структурные тесты:
+`appsecgate-master/tests/test_bi_dataset.py` (checksum MANIFEST, структура SQL,
+валидность dashboard JSON + ≤5 переменных, навыки ↔ реальные тулы).
+
+Открытые вопросы:
+
+- Четыре skill'а (`master-release-readiness`, `master-my-unresolved`,
+  `master-risk-acceptance-candidates`, `master-suppression-debt`) +
+  `master-scan-run-health` сейчас **blocked**: в whitelist master MCP нет
+  findings/status/suppressions/scan-runs видов (только
+  `v_triage_verdicts`/`v_triage_knowledge`/`v_cve`/`v_cve_affected`). Нужен
+  осознанный src-change (ADR-0013) — расширение whitelist; навыки заработают без
+  изменений через `describe_schema`.
+- Открытые вопросы ADR-0026 §7 не закрыты: availability TTFF/SLA (нужны новые
+  типы событий), Grafana version floor (принято 10+, schemaVersion 39),
+  retention `bi_funnel_daily`, долгосрочный ownership dashboard.json.
 
 ## REV-1: Re-evaluation mode (зарегистрировано 2026-11-06, правила — открытый вопрос)
 

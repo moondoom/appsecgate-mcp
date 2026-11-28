@@ -1,0 +1,100 @@
+# AppSecGate — dev BI stack (ADR-0026 §3 demo environment).
+#
+# NOT for production: synthetic demo data only, no real repositories,
+# no secrets, no private infrastructure. Grafana is published on
+# 0.0.0.0:3000 so the owner can open the dashboard from a LAN host;
+# PostgreSQL stays internal to the compose network; the master API is
+# bound to 127.0.0.1:8000 (host-only) for optional seeding/debugging.
+#
+# Usage (Makefile targets only, see Makefile):
+#   cp .env.dev.example .env.dev   # fill in passwords
+#   make bi-dev-up                 # postgres + master + grafana
+#   make bi-dev-sql                # apply bi/sql/*.sql + set BI role password
+#   make bi-dev-seed               # load synthetic demo data
+#   make bi-dev-down               # stop and remove containers/volumes
+#
+# Credentials come from .env.dev (gitignored); committed files carry
+# placeholders only.
+
+services:
+  postgres:
+    image: postgres:16
+    container_name: appsecgate-bi-dev-postgres
+    environment:
+      POSTGRES_DB: appsecgate
+      POSTGRES_USER: appsecgate
+      POSTGRES_PASSWORD: ${APPSECGATE_POSTGRES_PASSWORD:?set APPSECGATE_POSTGRES_PASSWORD in .env.dev}
+    volumes:
+      - bi-dev-postgres-data:/var/lib/postgresql/data
+    # No published port: PostgreSQL is internal to the compose network.
+    networks:
+      - bi-dev
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U appsecgate -d appsecgate"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  master:
+    image: moondoom/appsecgate-master:0.1.0
+    container_name: appsecgate-bi-dev-master
+    user: "1000:1000"
+    read_only: true
+    tmpfs:
+      - /tmp:size=100M,mode=1777
+    environment:
+      APPSECGATE_MASTER_API_KEYS: ${APPSECGATE_MASTER_API_KEYS:?set APPSECGATE_MASTER_API_KEYS in .env.dev}
+      APPSECGATE_MASTER_DATABASE_URL: postgresql://appsecgate:${APPSECGATE_POSTGRES_PASSWORD}@postgres:5432/appsecgate
+      APPSECGATE_MASTER_DB: /tmp/unused-dev.db
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - bi-dev
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+
+  grafana:
+    image: grafana/grafana:10.4.0
+    container_name: appsecgate-bi-dev-grafana
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set GRAFANA_ADMIN_PASSWORD in .env.dev}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      APPSECGATE_BI_READER_PASSWORD: ${APPSECGATE_BI_READER_PASSWORD:?set APPSECGATE_BI_READER_PASSWORD in .env.dev}
+    ports:
+      # Published on all interfaces: the owner opens the dashboard from
+      # another LAN host. Dev stack only.
+      - "3000:3000"
+    volumes:
+      - ./appsecgate-master/bi/dev/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./appsecgate-master/bi/grafana/dashboard.json:/etc/grafana/dashboards/dashboard.json:ro
+      - bi-dev-grafana-data:/var/lib/grafana
+    depends_on:
+      postgres:
+        condition: service_healthy
+      master:
+        condition: service_started
+    networks:
+      - bi-dev
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:3000/api/health || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
+
+networks:
+  bi-dev:
+    driver: bridge
+
+volumes:
+  bi-dev-postgres-data:
+  bi-dev-grafana-data:
