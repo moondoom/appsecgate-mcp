@@ -31,6 +31,13 @@ def _sql(statement: str) -> str:
             "schema_meta": "key",
             "cve_records": "cve_id",
             "cve_affected_ranges": "cve_id, ecosystem, package",
+            # ADR-0011 (RSS-4): scan_run observability + pattern library.
+            "scan_runs": "scan_run_id",
+            "triage_summaries": "scan_run_id",
+            "project_summaries": "scan_run_id",
+            "assessment_summaries": "scan_run_id, pattern_id",
+            "pattern_library": "pattern_id",
+            "pattern_promotion_candidates": "candidate_id",
         }
         conflict = conflicts.get(table, "project_key, fp")
         assignments = ", ".join(f"{column}=EXCLUDED.{column}" for column in columns)
@@ -187,7 +194,18 @@ class PostgresDatabase:
                 FOR EACH ROW EXECUTE FUNCTION reject_mutation();
                 """
             )
-        for table in ("events", "audit_log", "aggregates"):
+        # RLS project-isolation (ADR-0012). Глобальные справочные таблицы
+        # (pattern_library, pattern_promotion_candidates, cve_*) — без RLS:
+        # project_key у них нет, записи — только через admin API (ADR-0011 §10).
+        for table in (
+            "events",
+            "audit_log",
+            "aggregates",
+            "scan_runs",
+            "triage_summaries",
+            "project_summaries",
+            "assessment_summaries",
+        ):
             await self.execute_script(
                 f"""
                 ALTER TABLE {table} ENABLE ROW LEVEL SECURITY;
