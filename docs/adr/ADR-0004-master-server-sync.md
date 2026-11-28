@@ -147,7 +147,7 @@ master только там, где он нужен (у команды, а не �
 | `finding_shown` | `project_key`, `fp`, `rule_id`, `file`, `line`, `severity`, `shown_at`, `shown_by` |
 | `finding_verified` | `project_key`, `fp`, `verified_status` (fixed/not_fixed/wont_fix), `attempted_at`, `note` |
 | `suppression_created` | `project_key`, `fp`, `scope` (ci/global), `reason`, `expires_at`, `created_by`, `created_at` |
-| `config_policy` | `project_key`, `gates.ci.*`, `gates.local.*`, `rules.*` (справочная синхронизация политик) |
+| `config_policy` | `project_key`, `gates.*` (уровни local и ci), `rules.*` (справочная синхронизация политик) |
 
 Каждое событие несёт `client_event_id` (uuid) — идемпотентный приём.
 
@@ -246,7 +246,7 @@ Append-only таблица `audit_log` (все события + ключ/про�
 | **MS-5** | Pull вниз: edge применяет CI/global suppressions и политики локально (скрытие в IDE, без записи в `:ro`-проект) | mcp-server / appsecgate-master |
 | **MS-6** | CI-источник: `--shown-source master` в `appsecgate ci`; контрактные тесты; `make check` зелёный | mcp-server / appsecgate-master |
 | **MS-7** | Docker Compose: master + edge, документация развёртывания, пример для команды | docs / docker |
-| **MS-8** | DefectDojo/ASOC экспорт (vision §5.2.4) — отдельный этап после MS-7 | ⏸ отложено (вне плана, 2026-10-31) |
+| **MS-8** | DefectDojo/ASOC экспорт (vision §5.2.4) — отдельный этап после MS-7 | ✅ закрыто через ADR-0024 (2026-11-28): SARIF 2.1.0 экспорт с edge (`appsecgate-mcp export` + `ci --sarif-output`), без master-эндпоинта |
 
 ## 9. Тестирование
 

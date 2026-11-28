@@ -15,6 +15,7 @@ import json
 import logging
 import os
 import sys
+from pathlib import Path
 
 from appsecgate_mcp.logging_setup import configure_logging
 from appsecgate_mcp.models.finding import Finding, ScanResult
@@ -70,6 +71,19 @@ def _build_parser() -> argparse.ArgumentParser:
         choices=["text", "ndjson"],
         default="text",
         help="text — сводка; ndjson — построчный JSON для пайплайнов",
+    )
+    parser.add_argument(
+        "--sarif-output",
+        default=None,
+        help=(
+            "Путь SARIF 2.1.0 артефакта (ADR-0024 §2.1): пишется после скана "
+            "на обоих исходах gate; обязан лежать вне проекта"
+        ),
+    )
+    parser.add_argument(
+        "--include",
+        default=None,
+        help="Дополнительные состояния для SARIF (comma-list: suppressed,fixed,wont_fix)",
     )
     parser.add_argument(
         "--log-level",
@@ -173,6 +187,69 @@ def _format_ndjson(result: CiResult) -> str:
     return "\n".join(lines)
 
 
+def _status_from_decision(decision: GateDecision | None) -> str:
+    """Статус lifecycle для SARIF из gate-решения (ADR-0024 §2.1 clarification).
+
+    CI сканирует с ``persist=False``: persisted-чтения локальной БД нет,
+    статус выводится из решения гейта по состоянию master (ADR-0004 §6).
+    """
+    if decision is None:
+        return "SHOWN"
+    mapping = {
+        "unconfirmed_fix": "POTENTIALLY_FIXED",
+        "unconfirmed_fix_critical": "POTENTIALLY_FIXED",
+        "fixed": "FIXED",
+        "suppressed": "SUPPRESSED",
+        "wont_fix": "WONT_FIX",
+        "wont_fix_other_branch": "WONT_FIX",
+        "reopened": "REOPENED",
+    }
+    return mapping.get(decision.reason, "SHOWN")
+
+
+def _write_sarif(args: argparse.Namespace, result: CiResult) -> str | None:
+    """Пишет SARIF-артефакт из результата скана; возвращает текст ошибки или None."""
+    from appsecgate_mcp.exporter.sarif import (
+        ExportFinding,
+        build_sarif,
+        dump_sarif,
+        parse_include,
+        validate_output_path,
+    )
+
+    try:
+        include = parse_include(args.include)
+        output = validate_output_path(args.project, args.sarif_output)
+    except ValueError as exc:
+        return str(exc)
+    assert result.result is not None and result.summary is not None
+    decisions = _decisions_index(result.summary)
+    findings = [
+        ExportFinding(
+            fingerprint=f.fingerprint,
+            rule_id=f.rule_id,
+            severity=f.severity.value,
+            file_path=f.file_path,
+            line_start=f.line_start,
+            line_end=f.line_end,
+            message=f.message,
+            snippet=f.snippet,
+            scanner=f.scanner,
+            category=f.category.value,
+            status=_status_from_decision(decisions.get(f.fingerprint)),
+        )
+        for f in result.result.findings
+    ]
+    text = dump_sarif(build_sarif(findings, include=include))
+    try:
+        out_path = Path(output)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(text, encoding="utf-8")
+    except OSError as exc:
+        return f"cannot write artifact: {exc}"
+    return None
+
+
 def ci_main(argv: list[str], *, registry=None) -> int:
     """Точка входа `appsecgate-mcp ci <args>`; возвращает exit code.
 
@@ -181,13 +258,14 @@ def ci_main(argv: list[str], *, registry=None) -> int:
     args = _build_parser().parse_args(argv)
     configure_logging(args.log_level, args.log_file)
     logger.info("ci start project=%s", args.project)
+    key_arg = args.api_key or ""
 
     result = asyncio.run(
         run_ci(
             project_path=args.project,
             base_ref=args.base_ref,
             master_url=args.master_url,
-            master_api_key=args.api_key or "",
+            master_api_key=key_arg,
             project_id=args.project_id,
             master_timeout=args.master_timeout,
             registry=registry,
@@ -199,4 +277,12 @@ def ci_main(argv: list[str], *, registry=None) -> int:
     else:
         sys.stdout.write(_format_text(result) + "\n")
     logger.info("ci done exit=%s", result.exit_code)
+
+    # ADR-0024 §2.1: артефакт после скана на обоих исходах gate; ошибка
+    # экспорта fail-closed → exit 2 (ни один block не превращается в pass).
+    if args.sarif_output and result.error is None:
+        export_error = _write_sarif(args, result)
+        if export_error is not None:
+            sys.stderr.write(f"appsecgate ci: sarif export failed: {export_error}\n")
+            return 2
     return result.exit_code

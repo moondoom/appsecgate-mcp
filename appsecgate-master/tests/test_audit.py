@@ -23,7 +23,7 @@ async def test_audit_recorded_for_accepted(events_store: MasterEventStore):
 
 
 async def test_audit_recorded_for_rejected(events_store: MasterEventStore):
-    event = make_event("suppressed", scope="local", reason="api_key=abc1234567890xyz")
+    event = make_event("suppressed", scope="local", reason="AWS AKIAIOSFODNN7EXAMPLE")
     await events_store.ingest([event])
     rows = await events_store.audit.list()
     assert len(rows) == 1
@@ -88,9 +88,7 @@ def test_audit_push_records_agent_actions(master_client):
     again = master_client.post("/v1/audit", headers=PROJ_HEADERS, json={"entries": entries})
     assert again.json() == {"project": "proj", "recorded": 0, "duplicates": 2}
 
-    audit = master_client.get(
-        "/v1/audit", headers=PROJ_HEADERS, params={"project": "proj"}
-    )
+    audit = master_client.get("/v1/audit", headers=PROJ_HEADERS, params={"project": "proj"})
     actions = [row for row in audit.json()["audit"] if row["event_type"] == "agent_action"]
     assert len(actions) == 2
     assert {row["fp"] for row in actions} == {"scan_project", "check_gate"}

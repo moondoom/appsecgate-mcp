@@ -85,12 +85,12 @@ _CALLS: dict[str, list[float]] = {}
 async def _authenticate(app: FastAPI, authorization: str) -> str | None:
     if not authorization.lower().startswith("bearer "):
         return None
-    token = authorization[7:]
+    bearer = authorization[7:]
     settings = app.state.settings
     if settings.database_url is not None:
-        return await app.state.db.authenticate_key(token)
+        return await app.state.db.authenticate_key(bearer)
     for project, api_key in settings.api_keys.items():
-        if secrets.compare_digest(token, api_key):
+        if secrets.compare_digest(bearer, api_key):
             return project
     return None
 

@@ -65,7 +65,7 @@ def _build_parser() -> argparse.ArgumentParser:
         "--data-dir",
         default=os.environ.get("APPSECGATE_DATA_DIR")
         or os.environ.get("APPSECGATE_MCP_HOME")
-        or str(Path.home() / ".appsecgate-mcp"),
+        or str(Path("~").expanduser() / ".appsecgate-mcp"),
         help="Каталог локальных БД (shown_findings.db)",
     )
     parser.add_argument("--project-id", default=None, help="Явный project_id (T9)")
