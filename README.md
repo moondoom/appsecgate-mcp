@@ -309,6 +309,25 @@ Review `rules/.external-rules.json` for revisions, hashes, selected files, and
 duplicates. Remove a source with `appsecgate-mcp rules remove --source semgrep`.
 A changed ruleset also changes scan results and `ruleset_hash`.
 
+### Optional: importing external scanner reports (SARIF)
+
+Reports from other scanners (CodeQL, Bandit, Checkmarx, Semgrep CE, …) can be
+imported into the same findings funnel — dedup, shown journal, gate, guided
+triage — via a host-side command (not an MCP tool, no network, no LLM):
+
+```bash
+appsecgate-mcp import --format sarif --scanner codeql results.sarif
+```
+
+Imported findings are stored as scanner `sarif:<name>` (one scan per SARIF
+`run`; multi-run files are split), pass through the standard pipeline
+(fingerprints, severity mapping `import.severity_map`, suppression, redaction),
+and are reconciled only by re-import — native scans never touch them. The
+command prints `imported / skipped` with per-skip reasons
+(`no_location`, `path_outside_root`, `no_rule`); a malformed file exits `2`
+with no writes. In CI/agent flows run `import` before `check_gate` so the gate
+sees imported findings (ADR-0021).
+
 ### Optional: centralized CI and master sync
 
 Local MCP scanning stays offline and warn-only. For shared findings, policy

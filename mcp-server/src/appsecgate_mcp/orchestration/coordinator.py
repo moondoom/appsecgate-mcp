@@ -10,9 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import os
 import time
-from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -30,6 +28,7 @@ from appsecgate_mcp.normalization.normalizer import Normalizer
 from appsecgate_mcp.normalization.redactor import Redactor
 from appsecgate_mcp.normalization.suppress_filter import ConfigSuppressFilter
 from appsecgate_mcp.orchestration.reconcile import git_context, negative_merge
+from appsecgate_mcp.orchestration.scan_paths import path_exists, relativize, to_relative
 from appsecgate_mcp.orchestration.suppression import apply_suppression_filters
 from appsecgate_mcp.scanners.base import RawFinding
 from appsecgate_mcp.scanners.registry import ScannerRegistry
@@ -77,19 +76,26 @@ class ScanCoordinator:
         self.redactor = Redactor()
 
     async def scan(
-        self, files: list[str], mode: str = "file", *, persist: bool = True
+        self,
+        files: list[str],
+        mode: str = "file",
+        *,
+        persist: bool = True,
+        negative_scanner: str | None = None,
     ) -> ScanResult:
         """Сканирует файлы в режиме `file` | `diff` | `project`.
 
         ``persist=False`` — инвентаризация без записи в shown/identity/context
         (announce-only для ``scan_project``, arch §4.3): находки не помечаются
         ``SHOWN``.
+        ``negative_scanner`` (ADR-0021) — negative-merge ограничен находками
+        одного сканера (re-import SARIF не трогает чужие сканеры).
         """
         started = datetime.now(UTC)
         t0 = time.perf_counter()
         # Сбрасываем кэш исходников: каждый скан читает актуальное состояние файлов.
         self._source_cache = {}
-        rel_files = [self._to_relative(f) for f in files]
+        rel_files = [to_relative(f, self.project_root) for f in files]
         scanned = [rel for rel in rel_files if rel is not None]
         # Удалённые файлы (D в git-diff) не могут дать находок, а semgrep падает
         # на несуществующем таргете и теряет весь пакет SAST-находок (B5, E2E
@@ -99,7 +105,7 @@ class ScanCoordinator:
         kept: list[str] = []
         missing: list[str] = []
         for rel in scanned:
-            if self.project_root is None or self._path_exists(rel):
+            if self.project_root is None or path_exists(rel, self.project_root):
                 kept.append(rel)
             else:
                 missing.append(rel)
@@ -127,7 +133,7 @@ class ScanCoordinator:
         raw_findings = await self._run_all(available, kept, mode, meta)
         meta.scanner_raw = len(raw_findings)
 
-        relative = self._relativize(raw_findings, meta)
+        relative = relativize(raw_findings, self.project_root, meta)
         meta.in_scope = len(relative)
         findings = [self._to_finding(rf) for rf in relative]
         findings = self.dedup.deduplicate(findings)
@@ -182,6 +188,7 @@ class ScanCoordinator:
                 git_ok=git_ok,
                 meta=meta,
                 global_scope=mode == "project",
+                scanner=negative_scanner,
             )
             if mode == "project":
                 try:
@@ -254,55 +261,6 @@ class ScanCoordinator:
             meta.warnings.extend(getattr(scanner, "warnings", []))
             raw.extend(result)
         return raw
-
-    def _relativize(self, raw_findings: list[RawFinding], meta: ScanMeta) -> list[RawFinding]:
-        """Приводит file_path к относительному виду; вне корня проекта — исключает.
-
-        Вызывается до `_to_finding`, чтобы fingerprint считался от относительного пути
-        и не зависел от места монтирования проекта (локально, Docker, CI).
-        """
-        if self.project_root is None:
-            return raw_findings
-        result: list[RawFinding] = []
-        outside = 0
-        for rf in raw_findings:
-            rel = self._to_relative(rf.file_path)
-            if rel is None:
-                outside += 1
-                continue
-            if rel != rf.file_path:
-                rf = replace(rf, file_path=rel)
-            result.append(rf)
-        if outside:
-            meta.warnings.append(f"excluded {outside} finding(s) outside project root")
-        return result
-
-    def _to_relative(self, path: str) -> str | None:
-        """Абсолютный путь внутри корня -> относительный POSIX; вне корня -> None."""
-        if not path:
-            return path
-        candidate = Path(path)
-        if not candidate.is_absolute():
-            return os.path.normpath(candidate.as_posix())
-        root = self.project_root
-        if root is None:
-            # Без корня проекта относительность не определить: путь не трогаем.
-            return path
-        try:
-            return candidate.relative_to(root).as_posix()
-        except ValueError:
-            try:
-                return candidate.resolve().relative_to(root).as_posix()
-            except (OSError, ValueError):
-                return None
-
-    def _path_exists(self, rel: str) -> bool:
-        """True, если файл/каталог существует под корнем проекта (для фильтра D-файлов)."""
-        assert self.project_root is not None
-        candidate = Path(rel)
-        if not candidate.is_absolute():
-            candidate = self.project_root / candidate
-        return candidate.exists()
 
     def _to_finding(self, raw: RawFinding) -> Finding:
         fp = self.fingerprint.generate_for(raw.rule_id, raw.file_path, raw.snippet)

@@ -51,6 +51,12 @@ class Category(StrEnum):
     LICENSE = "license"
 
 
+# Префикс сканеров импортированных находок (ADR-0021): `sarif:<name>`.
+# Native-сканы (semgrep/gitleaks/trufflehog/trivy) НЕ реконсилируют такие
+# находки negative-merge'ем — их жизненным циклом управляет только re-import.
+SARIF_SCANNER_PREFIX = "sarif:"
+
+
 class Finding(BaseModel):
     """Нормализованная находка — единый формат для всех сканеров."""
 

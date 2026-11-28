@@ -18,11 +18,17 @@ async def get_negative_candidates(
     project_id: str,
     file_paths: list[str] | None = None,
     branch: str | None = None,
+    scanner: str | None = None,
+    exclude_scanner_prefix: str | None = None,
 ) -> list[dict[str, Any]]:
     """Кандидаты на negative-merge в охвате тула (branch-фильтр §2.4, К10).
 
     ``file_paths=None`` — глобальный охват (scan_project, §2.1): все находки
     проекта/ветки, файловый фильтр не применяется.
+    ``scanner`` — охват одним сканером (ADR-0021: re-import реконсилирует
+    только находки своего ``sarif:<name>``, чужие сканеры не затрагиваются).
+    ``exclude_scanner_prefix`` — исключить сканеры с префиксом (ADR-0021:
+    native-скан не трогает находки ``sarif:*`` — ими управляет re-import).
     """
     sql = (
         "SELECT fingerprint, status, missed_scan_count, file_path "
@@ -36,6 +42,12 @@ async def get_negative_candidates(
     if branch and branch != "<unknown>":
         sql += " AND last_seen_branch = ?"
         params.append(branch)
+    if scanner:
+        sql += " AND scanner = ?"
+        params.append(scanner)
+    if exclude_scanner_prefix:
+        sql += " AND scanner NOT LIKE ?"
+        params.append(f"{exclude_scanner_prefix}%")
     sql += " ORDER BY fingerprint"
     rows = await db.fetchall(sql, params)
     return [dict(r) for r in rows]

@@ -1,0 +1,48 @@
+{
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {"driver": {"name": "Escape", "version": "0.1"}},
+      "results": [
+        {
+          "ruleId": "ESC001",
+          "level": "error",
+          "message": {"text": "Relative path escapes project root."},
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {"uri": "../outside.py"},
+                "region": {"startLine": 1}
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "ESC002",
+          "level": "error",
+          "message": {"text": "Absolute path outside project root."},
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {"uri": "file:///etc/passwd"},
+                "region": {"startLine": 1}
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "ESC003",
+          "level": "warning",
+          "message": {"text": "Encoded traversal escapes root."},
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {"uri": "src/%2e%2e/%2e%2e/escape.py"}
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

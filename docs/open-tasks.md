@@ -184,8 +184,13 @@ ollama slots, LLM timeout 600 s, agent timeout 7200 s) are already committed.
 - AG-6/AG-9 относятся к отдельному `appsecgate-agent` и не заменяют MM-3.
 - Semantic dedup P1/P2, SonarQube, дашборды и MS-8 не блокируют TP-0001.
 - E2E classic CI-полигон ведётся отдельно от TP-0001 (ADR-0003 §9).
-- SARIF-импорт отчётов внешних сканеров: draft ADR-0021 на ревью у владельца
-  (2026-11-07, untracked до ревью).
+- SARIF-импорт отчётов внешних сканеров: ADR-0021 принят 2026-11-08,
+  **реализовано 2026-11-28** — `appsecgate-mcp import --format sarif`
+  (host-side, не MCP-тул), scanner `sarif:<name>`, multi-run, scanner-scoped
+  negative-merge, union в `check_gate`/`get_scan_findings` (scope=full);
+  29 тестов + E2E import → gate → triage. Открыто: `partialFingerprints` и
+  sha256 файла не персистятся (redactor, инвариант #4) — политика хранения
+  correlation-ключей откладывается к P1/P2 (semantic dedup).
 
 ## REV-1: Re-evaluation mode (зарегистрировано 2026-11-06, правила — открытый вопрос)
 

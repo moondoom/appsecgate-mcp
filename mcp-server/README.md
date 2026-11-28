@@ -43,6 +43,10 @@ appsecgate-mcp serve --transport streamable-http --host 0.0.0.0 --port 8765
 # RO-agent: advisory-отчёт, проект не изменяется
 appsecgate-mcp agent --mode=ro --project /workspace \
   --llm-url http://localhost:11434/v1 --llm-model qwen --output-format json
+
+# Импорт SARIF-отчёта внешнего сканера (host-side, ADR-0021)
+appsecgate-mcp import --format sarif --scanner codeql \
+  --project /workspace --data-dir ~/.appsecgate-mcp results.sarif
 ```
 
 ## Режимы транспорта

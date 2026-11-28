@@ -1,0 +1,34 @@
+{
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {"driver": {"name": "NoLoc", "version": "0.1"}},
+      "results": [
+        {
+          "ruleId": "NL001",
+          "level": "warning",
+          "message": {"text": "Result without locations array."}
+        },
+        {
+          "ruleId": "NL002",
+          "level": "warning",
+          "message": {"text": "Result with empty locations."},
+          "locations": []
+        },
+        {
+          "ruleId": "NL003",
+          "level": "warning",
+          "message": {"text": "Physical location without uri."},
+          "locations": [{"physicalLocation": {"region": {"startLine": 5}}}]
+        },
+        {
+          "level": "error",
+          "message": {"text": "Result without ruleId."},
+          "locations": [
+            {"physicalLocation": {"artifactLocation": {"uri": "src/app.py"}}}
+          ]
+        }
+      ]
+    }
+  ]
+}

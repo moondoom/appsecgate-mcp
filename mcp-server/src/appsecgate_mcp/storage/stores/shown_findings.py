@@ -11,11 +11,7 @@ from appsecgate_mcp.storage.stores._time import _now
 
 
 class ShownFindingsStore:
-    """Журнал находок, показанных разработчику (arch §3.5).
-
-    Привязан к одному ``project_id``; схема пересоздаётся при отсутствии
-    ``project_id`` (No-migration, см. AGENTS.md).
-    """
+    """Журнал показанных находок (arch §3.5), привязан к ``project_id``; схема пересоздаётся."""
 
     def __init__(self, db: Database, project_id: str) -> None:
         self.db = db
@@ -365,11 +361,17 @@ class ShownFindingsStore:
         project_id: str,
         file_paths: list[str] | None = None,
         branch: str | None = None,
+        scanner: str | None = None,
+        exclude_scanner_prefix: str | None = None,
     ) -> list[dict[str, Any]]:
         """Кандидаты на negative-merge в охвате тула (branch-фильтр §2.4, К10)."""
         return await shown_reconcile.get_negative_candidates(
-            self.db, project_id, file_paths, branch
+            self.db, project_id, file_paths, branch, scanner, exclude_scanner_prefix
         )
+
+    async def list_imported_findings(self, scanner_prefix: str) -> list[Finding]:
+        """Импортированные (``sarif:*``) находки проекта (ADR-0021 §2.1)."""
+        return await shown_report.list_imported_findings(self.db, self.project_id, scanner_prefix)
 
     async def mark_missing(self, updates: list[tuple[str, str, int]]) -> None:
         """Применяет negative-merge переходы; не трогает терминальные статусы (К7)."""

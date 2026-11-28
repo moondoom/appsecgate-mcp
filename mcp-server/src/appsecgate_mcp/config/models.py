@@ -4,8 +4,9 @@ from __future__ import annotations
 
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from appsecgate_mcp.models.finding import Severity
 from appsecgate_mcp.rules import DistributionMode, ResolvedRules
 
 
@@ -149,8 +150,49 @@ class NetworkConfig(_StrictModel):
         return self.mode.strip().lower() == "online"
 
 
+# SARIF levels (закрытый enum по спецификации SARIF 2.1.0 §3.27.10).
+_SARIF_LEVELS: frozenset[str] = frozenset({"error", "warning", "note", "none"})
+
+
+class ImportConfig(_StrictModel):
+    """Настройки импорта внешних отчётов (ADR-0021 §3).
+
+    `severity_map` — маппинг SARIF level → каноническая severity AppSecGate.
+    Дефолт — поставляемый маппинг из ADR; переопределяется через
+    `.appsecgate-mcp/config.yaml` и валидируется `update_config`.
+    """
+
+    severity_map: dict[str, str] = Field(
+        default_factory=lambda: {
+            "error": "high",
+            "warning": "medium",
+            "note": "low",
+            "none": "info",
+        }
+    )
+
+    @field_validator("severity_map")
+    @classmethod
+    def _validate_severity_map(cls, value: dict[str, str]) -> dict[str, str]:
+        allowed_severities = {s.value for s in Severity}
+        normalized: dict[str, str] = {}
+        for level, severity in value.items():
+            lvl = level.strip().lower()
+            sev = severity.strip().lower()
+            if lvl not in _SARIF_LEVELS:
+                raise ValueError(f"unknown SARIF level '{level}'")
+            if sev not in allowed_severities:
+                raise ValueError(f"unknown severity '{severity}'")
+            normalized[lvl] = sev
+        return normalized
+
+
 class Config(_StrictModel):
     """Корневая модель конфигурации."""
+
+    # populate_by_name: поле `import_` читается из ключа `import` (alias),
+    # но принимается и имя поля (model_validate в тестах/коде).
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
 
     version: int = 2
     stack: StackConfig = Field(default_factory=StackConfig)
@@ -160,6 +202,8 @@ class Config(_StrictModel):
     sla: SLAConfig = Field(default_factory=SLAConfig)
     rules: RulesConfig = Field(default_factory=RulesConfig)
     network: NetworkConfig = Field(default_factory=NetworkConfig)
+    # ADR-0021: ключ YAML — `import` (зарезервированное слово Python → alias).
+    import_: ImportConfig = Field(default_factory=ImportConfig, alias="import")
 
     # Не из YAML, заполняется загрузчиком
     project_path: str | None = None

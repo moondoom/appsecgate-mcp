@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from appsecgate_mcp.models.finding import Category, Finding, Severity
 from appsecgate_mcp.storage.stores._time import _now
 
 
@@ -22,6 +23,34 @@ async def get_statuses(db: Any, fingerprints: list[str]) -> dict[str, str]:
         fingerprints,
     )
     return {r["fingerprint"]: r["status"] for r in rows}
+
+
+async def list_imported_findings(db: Any, project_id: str, scanner_prefix: str) -> list[Finding]:
+    """Импортированные (``sarif:*``) находки проекта (ADR-0021 §2.1).
+
+    Gate (`check_gate` scope=full) и инвентарь агента (`get_scan_findings`)
+    объединяют их с результатами native-скана: импорт — host-side команда,
+    в `last_results` сессии такие находки не попадают. Строки shown_findings
+    не хранят snippet/line — они остаются дефолтными (импортёр не выдумывает
+    данные); gate и инвентарь работают по fingerprint/severity/scanner/category.
+    """
+    rows = await db.fetchall(
+        "SELECT fingerprint, rule_id, file_path, severity, scanner, category, status "
+        "FROM shown_findings WHERE project_id = ? AND scanner LIKE ? "
+        "ORDER BY fingerprint",
+        (project_id, f"{scanner_prefix}%"),
+    )
+    return [
+        Finding(
+            fingerprint=row["fingerprint"],
+            rule_id=row["rule_id"],
+            severity=Severity(row["severity"]),
+            file_path=row["file_path"],
+            scanner=row["scanner"],
+            category=Category(row["category"]),
+        )
+        for row in rows
+    ]
 
 
 async def mark_shown(db: Any, fingerprints: list[str]) -> None:

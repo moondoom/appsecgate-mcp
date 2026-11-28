@@ -1,0 +1,53 @@
+{
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "CodeQL",
+          "version": "2.15.0",
+          "rules": [{"id": "py/sql-injection", "shortDescription": {"text": "SQL injection"}}]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "py/sql-injection",
+          "level": "error",
+          "message": {"text": "SQL injection via string formatting."},
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {"uri": "src/db.py"},
+                "region": {"startLine": 42, "endLine": 42, "snippet": {"text": "cursor.execute(\"SELECT \" + q)"}}
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "tool": {
+        "driver": {
+          "name": "Bandit",
+          "version": "1.7.4",
+          "rules": [{"id": "B101", "shortDescription": {"text": "Assert used"}}]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "B101",
+          "level": "warning",
+          "message": {"text": "Use of assert detected."},
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {"uri": "src/app.py"},
+                "region": {"startLine": 3, "endLine": 3}
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

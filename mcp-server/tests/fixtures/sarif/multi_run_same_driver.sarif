@@ -1,0 +1,41 @@
+{
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {"driver": {"name": "Semgrep", "version": "1.50.0"}},
+      "results": [
+        {
+          "ruleId": "python.lang.security.audit.eval",
+          "level": "warning",
+          "message": {"text": "eval() used."},
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {"uri": "src/a.py"},
+                "region": {"startLine": 1, "endLine": 1}
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "tool": {"driver": {"name": "Semgrep", "version": "1.50.0"}},
+      "results": [
+        {
+          "ruleId": "python.lang.security.audit.exec",
+          "level": "warning",
+          "message": {"text": "exec() used."},
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {"uri": "src/b.py"},
+                "region": {"startLine": 2, "endLine": 2}
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

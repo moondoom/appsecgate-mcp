@@ -34,6 +34,12 @@ Read the relevant docs section before any change.
   `appsecgate-mcp rules list/install/remove` (pinned external rules → user
   overlay, explicit language profiles + provenance). External rules are not
   vendored. No network calls from the MCP server (invariant #2)
+- `mcp-server/src/appsecgate_mcp/importer/` — host-side
+  `appsecgate-mcp import --format sarif` (ADR-0021): SARIF-отчёты внешних
+  сканеров → findings funnel как scanner `sarif:<name>` (multi-run — по скану
+  на run). Не MCP-тул; без сети/LLM; через стандартный pipeline
+  (ScanCoordinator); negative-merge ограничен своим сканером, native-сканы
+  находки `sarif:*` не реконсилируют
 - `mcp-server/src/appsecgate_mcp/server/` — MCP tools (`scan_file`, `scan_diff`,
   `scan_project`, `get_fix_context`, `get_fix_context_batch`, `verify_fix`,
   `verify_fix_batch`, `query_findings_db`, `export_snapshot`, `get_config`,

@@ -1,8 +1,11 @@
+"""Тулы инвентаря находок последнего скана: get_scan_findings."""
+
 from __future__ import annotations
 
 import hashlib
 from typing import Any
 
+from appsecgate_mcp.models.finding import SARIF_SCANNER_PREFIX
 from appsecgate_mcp.server.app import mcp
 from appsecgate_mcp.server.logging_utils import _log_tool
 from appsecgate_mcp.server.session import SessionState
@@ -22,12 +25,23 @@ def _finding_output(state: SessionState, item: Any) -> dict[str, Any]:
 
 
 def _scan_findings_page(
-    state: SessionState, *, scope: str, cursor: int, limit: int
+    state: SessionState,
+    *,
+    scope: str,
+    cursor: int,
+    limit: int,
+    extra: list[Any] | None = None,
 ) -> dict[str, Any]:
     result = state.last_results.get(scope)
     if result is None:
         return {"status": "error", "reason": f"no scan result for scope: {scope}"}
-    ordered = sorted(result.findings, key=lambda item: item.fingerprint)
+    findings = list(result.findings)
+    if extra:
+        # ADR-0021 §2.1: импортированные (sarif:*) находки входят в инвентарь
+        # и inventory hash наравне с native (дедуп по fingerprint).
+        known = {f.fingerprint for f in findings}
+        findings.extend(f for f in extra if f.fingerprint not in known)
+    ordered = sorted(findings, key=lambda item: item.fingerprint)
     finding_ids = [item.fingerprint for item in ordered]
     inventory_hash = hashlib.sha256("\n".join(finding_ids).encode()).hexdigest()
     page = ordered[cursor : cursor + limit]
@@ -58,7 +72,14 @@ async def get_scan_findings(
         return {"status": "error", "reason": "cursor must be non-negative"}
     if limit < 1 or limit > 50:
         return {"status": "error", "reason": "limit must be between 1 and 50"}
-    output = _scan_findings_page(state, scope=scope, cursor=cursor, limit=limit)
+    extra = None
+    if scope == "full":
+        # Импортированные находки читаются из shown-БД (ADR-0021 §2.1);
+        # источники без поддержки листинга пропускаются (capability-подход).
+        lister = getattr(state.shown_store, "list_imported_findings", None)
+        if lister is not None:
+            extra = await lister(SARIF_SCANNER_PREFIX)
+    output = _scan_findings_page(state, scope=scope, cursor=cursor, limit=limit, extra=extra)
     if output["status"] == "ok":
         await _mark_shown(state, [item["fingerprint"] for item in output["findings"]])
     return output

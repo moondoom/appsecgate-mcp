@@ -1,0 +1,8 @@
+{
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {"driver": {"name": "EmptyTool", "version": "0.1"}}
+    }
+  ]
+}

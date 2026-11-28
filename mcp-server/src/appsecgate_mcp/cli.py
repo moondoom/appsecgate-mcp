@@ -33,6 +33,10 @@ def main(argv: list[str] | None = None) -> None:
         from appsecgate_mcp.rules.fetch_cli import rules_main
 
         raise SystemExit(rules_main(args[1:]))
+    if command == "import":
+        from appsecgate_mcp.importer.cli import import_main
+
+        raise SystemExit(import_main(args[1:]))
 
     from appsecgate_mcp.server import main as legacy_serve_main
 
