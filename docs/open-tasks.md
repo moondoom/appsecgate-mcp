@@ -193,6 +193,12 @@ ollama slots, LLM timeout 600 s, agent timeout 7200 s) are already committed.
   29 тестов + E2E import → gate → triage. Открыто: `partialFingerprints` и
   sha256 файла не персистятся (redactor, инвариант #4) — политика хранения
   correlation-ключей откладывается к P1/P2 (semantic dedup).
+- **BUG (найден E2E 2026-11-28):** коллизия `logical_id` — две находки одного
+  правила в одном файле/line-bucket делят logical_id; `finding_identity`
+  хранит один `last_fingerprint`, поэтому `verify_fix` для второго
+  fingerprint падает с `no logical_id for finding`. Обход: ручной переход
+  дубликата в FIXED. Нужно: составной ключ identity или verify по
+  fingerprint-fallback.
 
 ## REV-1: Re-evaluation mode (зарегистрировано 2026-11-06, правила — открытый вопрос)
 
