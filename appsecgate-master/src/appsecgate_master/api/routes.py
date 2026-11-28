@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from fastapi.responses import JSONResponse
 
 from appsecgate_master.aggregate.state import STATUSES, FindingState
-from appsecgate_master.api.auth import authenticate, authorize_project
+from appsecgate_master.api.auth import authenticate, authorize_project, require_permission
 from appsecgate_master.api.schemas import (
     AuditPushRequest,
     AuditPushResponse,
@@ -25,10 +25,17 @@ from appsecgate_master.api.schemas import (
     SuppressionsResponse,
 )
 from appsecgate_master.contracts.events import EventType
+from appsecgate_master.security.policy import Permission, Principal
 
 router = APIRouter()
 Authenticated = Annotated[str, Depends(authenticate)]
 Project = Annotated[str, Query(min_length=1)]
+
+# ADR-0025 RBAC-1: каждый маршрут объявляет требуемое право (deny-by-default).
+EventIngest = Annotated[Principal, Depends(require_permission(Permission.EVENT_INGEST))]
+FindingView = Annotated[Principal, Depends(require_permission(Permission.FINDING_VIEW_TEAM))]
+PolicyView = Annotated[Principal, Depends(require_permission(Permission.POLICY_VIEW))]
+AuditView = Annotated[Principal, Depends(require_permission(Permission.AUDIT_VIEW))]
 
 
 def _utc_datetime(value: str) -> datetime:
@@ -53,6 +60,7 @@ async def push_events(
     payload: EventsRequest,
     request: Request,
     authenticated: Authenticated,
+    _allowed: EventIngest,
 ) -> JSONResponse:
     if any(event.project_key != authenticated for event in payload.events):
         authorize_project(authenticated, "another-project")
@@ -96,6 +104,7 @@ async def push_events(
 async def list_findings(
     request: Request,
     authenticated: Authenticated,
+    _allowed: FindingView,
     project: Project = ...,
     state: str | None = Query(default=None),
     branch: str | None = Query(default=None, min_length=1),
@@ -117,6 +126,7 @@ async def list_findings(
 async def list_suppressions(
     request: Request,
     authenticated: Authenticated,
+    _allowed: FindingView,
     project: Project = ...,
 ) -> SuppressionsResponse:
     authorize_project(authenticated, project)
@@ -139,6 +149,7 @@ async def list_suppressions(
 async def get_config(
     request: Request,
     authenticated: Authenticated,
+    _allowed: PolicyView,
     project: Project = ...,
 ) -> ConfigResponse:
     authorize_project(authenticated, project)
@@ -156,6 +167,7 @@ async def get_config(
 async def get_audit(
     request: Request,
     authenticated: Authenticated,
+    _allowed: AuditView,
     project: Project = ...,
     since: str | None = Query(default=None),
     limit: int = Query(default=1000, ge=1, le=10000),
@@ -172,6 +184,7 @@ async def push_audit(
     payload: AuditPushRequest,
     request: Request,
     authenticated: Authenticated,
+    _allowed: EventIngest,
 ) -> AuditPushResponse:
     """Приём action log server-agent (AG-9, ADR-0009 §13).
 
@@ -200,4 +213,3 @@ async def push_audit(
 @router.get("/healthz", response_model=HealthResponse)
 async def health() -> HealthResponse:
     return HealthResponse(status="ok")
-

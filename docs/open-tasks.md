@@ -37,6 +37,8 @@
 | RSS-7/RSS-8 | Promotion detector + интеграция в агент | RSS-8 выполнено 2026-11-28; RSS-7 после TP-0001 | накопление данных | ADR-0011 §7/§13 |
 | MCP-M-1…MCP-M-7 | Read-only MCP master | выполнено | — | ADR-0013/0015 |
 | ADR-0007 | Per-branch state | Proposed, Фаза 3 | classic multi-version | ADR-0007 |
+| RBAC-1 | Ролевая модель + версионированная policy-таблица + deny-by-default на REST и read-only master MCP + legacy scope mapping (reader→developer(read), writer→developer+event:ingest, admin→admin; сервисные ключи не аппрувят) | выполнено 2026-11-28 | — | ADR-0025 §2–§3, §8 |
+| RBAC-2…RBAC-7 | User-bound ключи и memberships, RLS/parity, approval workflows, RISK_ACCEPTED, fold-правила, MCP-тулы аппрувов | open | RBAC-1 | ADR-0025 §4–§8 |
 | ADR-0010 | RW-agent production | Пауза | un-pause критерии | ADR-0010 |
 | MS-8 | DefectDojo/ASOC экспорт | реализовано 2026-11-28 (SARIF-export из CI/edge, one-shot local, ADR-0024) | — | ADR-0024, ADR-0004 §8 |
 | P1/P2 | Semantic dedup (эмбеддинги) | план | нет | ADR-0001 §11 |

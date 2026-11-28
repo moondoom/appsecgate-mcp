@@ -13,7 +13,13 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 
-from appsecgate_master.api.auth import authenticate, authenticate_admin, authorize_project
+from appsecgate_master.api.auth import (
+    authenticate,
+    authenticate_admin,
+    authorize_project,
+    require_admin_permission,
+    require_permission,
+)
 from appsecgate_master.api.routes import _utc_datetime
 from appsecgate_master.api.schemas import (
     PatternLibraryResponse,
@@ -31,11 +37,19 @@ from appsecgate_master.api.schemas import (
     TrendPoint,
     TrendsResponse,
 )
+from appsecgate_master.security.policy import Permission, Principal
 
 router = APIRouter()
 Authenticated = Annotated[str, Depends(authenticate)]
 Admin = Annotated[str, Depends(authenticate_admin)]
 Project = Annotated[str, Query(min_length=1)]
+
+# ADR-0025 RBAC-1: каждый маршрут объявляет требуемое право (deny-by-default).
+FindingView = Annotated[Principal, Depends(require_permission(Permission.FINDING_VIEW_TEAM))]
+MetricsView = Annotated[Principal, Depends(require_permission(Permission.METRICS_VIEW_TEAM))]
+PolicyView = Annotated[Principal, Depends(require_permission(Permission.POLICY_VIEW))]
+PolicyEdit = Annotated[Principal, Depends(require_admin_permission(Permission.POLICY_EDIT))]
+PolicyApprove = Annotated[Principal, Depends(require_admin_permission(Permission.POLICY_APPROVE))]
 
 
 def _utc_now_iso() -> str:
@@ -70,6 +84,7 @@ def _scan_response(row: dict[str, Any]) -> ScanRunResponse:
 async def repo_status(
     request: Request,
     authenticated: Authenticated,
+    _allowed: FindingView,
     project: Project = ...,
     branch: str | None = Query(default=None, min_length=1),
 ) -> RepoStatusResponse:
@@ -115,6 +130,7 @@ async def repo_status(
 async def list_scans(
     request: Request,
     authenticated: Authenticated,
+    _allowed: FindingView,
     project: Project = ...,
     branch: str | None = Query(default=None, min_length=1),
     since: str | None = Query(default=None),
@@ -133,6 +149,7 @@ async def list_scans(
 async def get_scan(
     request: Request,
     authenticated: Authenticated,
+    _allowed: FindingView,
     scan_run_id: str,
     project: Project = ...,
 ) -> ScanDetailResponse:
@@ -161,6 +178,7 @@ async def get_scan(
 async def get_scan_counters(
     request: Request,
     authenticated: Authenticated,
+    _allowed: FindingView,
     scan_run_id: str,
     project: Project = ...,
 ) -> ScanCountersResponse:
@@ -188,6 +206,7 @@ def _metric_value(counters: dict[str, Any], metric: str) -> Any:
 async def project_trends(
     request: Request,
     authenticated: Authenticated,
+    _allowed: MetricsView,
     project: str,
     metric: str = Query(min_length=1),
     since: str | None = Query(default=None),
@@ -217,6 +236,7 @@ async def project_trends(
 async def pattern_library(
     request: Request,
     authenticated: Authenticated,
+    _allowed: PolicyView,
     status_filter: str | None = Query(default=None, alias="status"),
 ) -> PatternLibraryResponse:
     """Библиотека паттернов для edge sync (ADR-0011 §7.1)."""
@@ -228,6 +248,7 @@ async def pattern_library(
 async def patch_pattern(
     request: Request,
     admin: Admin,
+    _allowed: PolicyEdit,
     pattern_id: str,
     payload: PatternPatchRequest,
 ) -> PatternResponse:
@@ -270,6 +291,7 @@ async def patch_pattern(
 async def promotion_candidates(
     request: Request,
     authenticated: Authenticated,
+    _allowed: FindingView,
     status_filter: str | None = Query(default=None, alias="status"),
 ) -> PromotionCandidatesResponse:
     rows = await request.app.state.patterns.list_candidates(status=status_filter)
@@ -297,6 +319,7 @@ async def promotion_candidates(
 async def review_promotion_candidate(
     request: Request,
     admin: Admin,
+    _allowed: PolicyApprove,
     candidate_id: str,
     payload: ReviewRequest,
 ) -> ReviewResponse:

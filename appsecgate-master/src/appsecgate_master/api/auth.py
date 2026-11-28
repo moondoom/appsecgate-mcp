@@ -9,6 +9,13 @@ from fastapi import HTTPException, Request, Security, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from appsecgate_master.api.config import MasterSettings
+from appsecgate_master.security.policy import (
+    Permission,
+    Principal,
+    admin_principal,
+    is_allowed,
+    resolve_legacy_principal,
+)
 
 _BEARER = HTTPBearer(auto_error=False)
 
@@ -52,6 +59,46 @@ def authorize_project(authenticated: str, requested: str) -> None:
             status_code=status.HTTP_403_FORBIDDEN,
             detail="API key is not authorized for this project",
         )
+
+
+def _forbidden(permission: Permission) -> HTTPException:
+    return HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail=f"permission denied: {permission.value}",
+    )
+
+
+def require_permission(permission: Permission):
+    """Deny-by-default проверка role × action (ADR-0025 §2.3, этап RBAC-1).
+
+    Зависит от ``authenticate``: проектный ключ резолвится в legacy principal
+    по scope→role mapping (§2.4). Неизвестная роль/грант или отсутствие права
+    в матрице → 403. Расширение на user-bound ключи и memberships — RBAC-2.
+    """
+
+    async def _dependency(
+        authenticated: Annotated[str, Security(authenticate)],
+    ) -> Principal:
+        principal = resolve_legacy_principal(authenticated)
+        if principal is None or not is_allowed(principal, permission):
+            raise _forbidden(permission)
+        return principal
+
+    return _dependency
+
+
+def require_admin_permission(permission: Permission):
+    """Проверка права для admin-ключей (APPSECGATE_MASTER_ADMIN_KEYS)."""
+
+    async def _dependency(
+        admin: Annotated[str, Security(authenticate_admin)],
+    ) -> Principal:
+        principal = admin_principal()
+        if not is_allowed(principal, permission):
+            raise _forbidden(permission)
+        return principal
+
+    return _dependency
 
 
 async def authenticate_admin(

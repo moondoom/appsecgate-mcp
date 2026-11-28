@@ -13,6 +13,11 @@ from starlette.middleware import Middleware as ASGIMiddleware
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 
+from appsecgate_master.security.policy import (
+    Permission,
+    is_allowed,
+    resolve_legacy_principal,
+)
 from appsecgate_master.storage.postgres import set_project
 from appsecgate_master.storage.query import run_query
 
@@ -106,9 +111,19 @@ class BearerMiddleware:
             await response(scope, receive, send)
             return
         scope["project_key"] = project
+        # ADR-0025 RBAC-1: principal для deny-by-default проверок в тулах.
+        scope["principal"] = resolve_legacy_principal(project)
         if self.master_app.state.settings.database_url is not None:
             set_project(project)
         await self.app(scope, receive, send)
+
+
+def _forbidden(request: Request, permission: Permission) -> dict[str, Any] | None:
+    """Deny-by-default проверка role × action для master MCP (ADR-0025 §2.3)."""
+    principal = request.scope.get("principal")
+    if principal is None or not is_allowed(principal, permission):
+        return {"status": "error", "reason": "forbidden", "permission": permission.value}
+    return None
 
 
 def create_master_mcp(master_app: FastAPI) -> Any:
@@ -116,6 +131,9 @@ def create_master_mcp(master_app: FastAPI) -> Any:
 
     @server.tool()
     async def describe_schema(request: Request = _REQUEST) -> dict[str, Any]:
+        denied = _forbidden(request, Permission.FINDING_VIEW_TEAM)
+        if denied is not None:
+            return denied
         return {"status": "ok", "views": _SCHEMA, "project_key": request.scope["project_key"]}
 
     @server.tool()
@@ -125,6 +143,9 @@ def create_master_mcp(master_app: FastAPI) -> Any:
         knowledge_cutoff: str | None = None,
         request: Request = _REQUEST,
     ) -> dict[str, Any]:
+        denied = _forbidden(request, Permission.FINDING_VIEW_TEAM)
+        if denied is not None:
+            return denied
         project = request.scope["project_key"]
         now = time.monotonic()
         calls = [item for item in _CALLS.get(project, []) if now - item < 60]
