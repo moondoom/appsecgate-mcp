@@ -59,3 +59,53 @@ def test_audit_store_has_no_mutation_api():
     """API append-only: методов UPDATE/DELETE не существует."""
     methods = {name for name in dir(AuditLogStore) if not name.startswith("_")}
     assert not ({"update", "delete", "remove", "update_one", "delete_many"} & methods)
+
+
+# ---------------------------------------------------------------------------
+# AG-9: POST /v1/audit — приём action log server-agent
+# ---------------------------------------------------------------------------
+def _action_entry(tool: str = "scan_project", status: str = "ok") -> dict:
+    from helpers import uid
+
+    return {
+        "client_event_id": uid(),
+        "tool": tool,
+        "status": status,
+        "at": "2026-11-28T12:00:00Z",
+        "duration_sec": 0.5,
+    }
+
+
+def test_audit_push_records_agent_actions(master_client):
+    from api_helpers import PROJ_HEADERS
+
+    entries = [_action_entry("scan_project"), _action_entry("check_gate")]
+    response = master_client.post("/v1/audit", headers=PROJ_HEADERS, json={"entries": entries})
+    assert response.status_code == 200
+    assert response.json() == {"project": "proj", "recorded": 2, "duplicates": 0}
+
+    # Идемпотентность: повторный push тех же client_event_id — дедуп.
+    again = master_client.post("/v1/audit", headers=PROJ_HEADERS, json={"entries": entries})
+    assert again.json() == {"project": "proj", "recorded": 0, "duplicates": 2}
+
+    audit = master_client.get(
+        "/v1/audit", headers=PROJ_HEADERS, params={"project": "proj"}
+    )
+    actions = [row for row in audit.json()["audit"] if row["event_type"] == "agent_action"]
+    assert len(actions) == 2
+    assert {row["fp"] for row in actions} == {"scan_project", "check_gate"}
+    assert all(row["outcome"] == "ok" for row in actions)
+
+
+def test_audit_push_requires_auth_and_valid_body(master_client):
+    from api_helpers import PROJ_HEADERS
+
+    assert master_client.post("/v1/audit", json={"entries": [_action_entry()]}).status_code == 401
+    bad = master_client.post("/v1/audit", headers=PROJ_HEADERS, json={"entries": [{"tool": "x"}]})
+    assert bad.status_code == 422
+    bad_at = master_client.post(
+        "/v1/audit",
+        headers=PROJ_HEADERS,
+        json={"entries": [{**_action_entry(), "at": "2026-11-28T12:00:00"}]},
+    )
+    assert bad_at.status_code == 422  # at без UTC

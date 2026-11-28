@@ -216,3 +216,28 @@ class ReviewRequest(BaseModel):
 class ReviewResponse(BaseModel):
     candidate_id: str
     status: str
+
+
+# --- AG-9 (ADR-0009 §13): server-agent action log push ----------------------
+
+
+class AgentActionEntry(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    client_event_id: str = Field(min_length=1)
+    tool: str = Field(min_length=1)
+    status: str = Field(min_length=1)
+    at: str  # UTC ISO-8601
+    duration_sec: float | None = None
+
+
+class AuditPushRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    entries: list[AgentActionEntry] = Field(min_length=1, max_length=1000)
+
+
+class AuditPushResponse(BaseModel):
+    project: str
+    recorded: int
+    duplicates: int

@@ -75,6 +75,29 @@ class AuditLogStore:
             ),
         )
 
+    async def has_event(self, client_event_id: str) -> bool:
+        """Дедуп push-повторов agent action log (AG-9)."""
+        row = await self.db.fetchone(
+            "SELECT 1 FROM audit_log WHERE client_event_id = ? LIMIT 1", (client_event_id,)
+        )
+        return row is not None
+
+    async def record_agent_action(
+        self,
+        *,
+        project_key: str,
+        client_event_id: str,
+        tool: str,
+        status: str,
+        at: str,
+    ) -> None:
+        """Запись действия server-agent (AG-9, ADR-0009 §13): event_type=agent_action."""
+        await self.db.execute(
+            "INSERT INTO audit_log (client_event_id, project_key, fp, event_type, outcome,"
+            " received_at) VALUES (?, ?, ?, ?, ?, ?)",
+            (client_event_id, project_key, tool, "agent_action", status, at),
+        )
+
     async def list(
         self,
         *,

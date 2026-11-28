@@ -11,6 +11,8 @@ from fastapi.responses import JSONResponse
 from appsecgate_master.aggregate.state import STATUSES, FindingState
 from appsecgate_master.api.auth import authenticate, authorize_project
 from appsecgate_master.api.schemas import (
+    AuditPushRequest,
+    AuditPushResponse,
     AuditResponse,
     ConfigResponse,
     EventsRequest,
@@ -163,6 +165,36 @@ async def get_audit(
         _utc_datetime(since)
     rows = await request.app.state.audit.list(project_key=project, since=since, limit=limit)
     return AuditResponse(project=project, audit=rows)
+
+
+@router.post("/v1/audit", response_model=AuditPushResponse)
+async def push_audit(
+    payload: AuditPushRequest,
+    request: Request,
+    authenticated: Authenticated,
+) -> AuditPushResponse:
+    """Приём action log server-agent (AG-9, ADR-0009 §13).
+
+    Append-only журнал действий агента; идемпотентность — дедуп по
+    client_event_id (повторный push не дублирует строки).
+    """
+    store = request.app.state.audit
+    recorded = 0
+    duplicates = 0
+    for entry in payload.entries:
+        _utc_datetime(entry.at)
+        if await store.has_event(entry.client_event_id):
+            duplicates += 1
+            continue
+        await store.record_agent_action(
+            project_key=authenticated,
+            client_event_id=entry.client_event_id,
+            tool=entry.tool,
+            status=entry.status,
+            at=entry.at,
+        )
+        recorded += 1
+    return AuditPushResponse(project=authenticated, recorded=recorded, duplicates=duplicates)
 
 
 @router.get("/healthz", response_model=HealthResponse)
