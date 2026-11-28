@@ -84,3 +84,6 @@ experiments/tp-0001/progress.json
 experiments/tp-0001/stage2-freeze.json
 
 experiments/tp-0001/fixtures/private-map.json
+
+# Kimi Code local MCP config (machine-specific paths)
+.kimi-code/
