@@ -122,6 +122,21 @@ Override задаёт `APPSECGATE_MASTER_DATABASE_URL` и поднимает `po
 одной транзакцией, изоляция проектов обеспечивается RLS. SQLite-специфичная
 авторизация и поведение REST не меняются.
 
+RLS реально применяется только к непривилегированной роли (владелец и
+суперпользователь её обходят): `init_security` создаёт `appsecgate_app`
+(NOLOGIN), и project-scoped запросы выполняются под `SET ROLE appsecgate_app`
+(env `APPSECGATE_MASTER_DB_APP_ROLE`, пусто — отключить). Init/auth/admin
+идут под владельцем.
+
+Тесты `test_postgres.py` включаются переменной `APPSECGATE_TEST_POSTGRES_URL`
+и **пересоздают таблицы** — направляйте их только на отдельную тестовую БД
+(например `appsecgate_test`), никогда на боевую:
+
+```bash
+docker exec appsecgate-postgres psql -U appsecgate -d appsecgate -c "CREATE DATABASE appsecgate_test;"
+APPSECGATE_TEST_POSTGRES_URL="postgresql://appsecgate:$APPSECGATE_POSTGRES_PASSWORD@127.0.0.1:5432/appsecgate_test" make master-test
+```
+
 ## 9. Troubleshooting
 
 | Симптом | Причина | Действие |
