@@ -103,12 +103,18 @@ def _discovered_event(row: dict[str, Any]) -> dict[str, Any]:
     if row.get("first_seen_branch"):
         event["first_seen_branch"] = row["first_seen_branch"]
         event["first_seen_commit"] = row.get("first_seen_commit")
+    if row.get("first_seen_scan_id"):
+        # ADR-0011 §9: связка finding ↔ scan_run (опционально, backward compat).
+        event["scan_run_id"] = row["first_seen_scan_id"]
     return event
 
 
 def _reaffirmed_event(row: dict[str, Any]) -> dict[str, Any]:
     """reaffirmed: повторное наблюдение (positive-merge существующей)."""
-    return _base_event(row, "reaffirmed", row["last_seen_at"])
+    event = _base_event(row, "reaffirmed", row["last_seen_at"])
+    if row.get("last_seen_scan_id"):
+        event["scan_run_id"] = row["last_seen_scan_id"]
+    return event
 
 
 def _status_events(row: dict[str, Any], suppression: dict[str, Any] | None) -> list[dict[str, Any]]:
@@ -259,6 +265,9 @@ def export_events(db_path: str | Path, project_id: str | None = None) -> ExportR
     `project_id=None` — все проекты локальной БД. Только SELECT: схема не
     трогается (инвариант №4/№5 не затрагиваются — БД читается на хосте).
     """
+    # Отложенный импорт: export_scan переиспользует хелперы этого модуля.
+    from appsecgate_mcp.sync.export_scan import SCAN_TABLES, build_scan_events
+
     path = Path(db_path)
     if not path.is_file():
         raise ExportError(f"shown_findings.db not found: {path}")
@@ -281,9 +290,31 @@ def export_events(db_path: str | Path, project_id: str | None = None) -> ExportR
         suppressions: list[Any] = []
         if "suppressions" in tables:
             suppressions = conn.execute("SELECT * FROM suppressions").fetchall()
+        scan_data: dict[str, list[Any]] = {}
+        for table in SCAN_TABLES:
+            scan_data[table] = (
+                conn.execute(f"SELECT * FROM {table}").fetchall() if table in tables else []
+            )
     except sqlite3.OperationalError as exc:
         raise ExportError(f"unexpected schema in {path}: {exc}") from exc
     finally:
         conn.close()
 
-    return _build_events(rows, suppressions, project_id)
+    result = _build_events(rows, suppressions, project_id)
+    scan_events = build_scan_events(
+        [dict(r) for r in scan_data["scan_runs"]],
+        [dict(r) for r in scan_data["triage_summaries"]],
+        [dict(r) for r in scan_data["project_summaries"]],
+        [dict(r) for r in scan_data["assessment_summaries"]],
+        project_id,
+    )
+    if scan_events:
+        result.events.extend(scan_events)
+        result.events.sort(
+            key=lambda e: (e["project_key"], e.get("fp") or "", e["at"], e["event_type"])
+        )
+        for event in scan_events:
+            kind = event["event_type"]
+            result.by_event[kind] = result.by_event.get(kind, 0) + 1
+        result.project_count = len({e["project_key"] for e in result.events})
+    return result

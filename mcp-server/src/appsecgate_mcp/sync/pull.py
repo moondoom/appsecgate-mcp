@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import sqlite3
 import urllib.error
 import urllib.parse
@@ -29,6 +30,35 @@ class PullError(ValueError):
 class PullResult:
     suppression_count: int
     policy_present: bool
+    # Число паттернов в кэше после pull; None — pull библиотеки не удался
+    # (fail-soft: suppressions/policy применены, старый кэш сохранён).
+    patterns: int | None = None
+
+
+def _pattern_cache_path() -> Path:
+    """Кэш pattern library (тот же путь читает MCP-тул get_pattern_library)."""
+    default = Path.home() / ".cache" / "appsecgate" / "patterns.json"
+    return Path(os.environ.get("APPSECGATE_PATTERN_CACHE", str(default)))
+
+
+def _write_pattern_cache(patterns: list[Any]) -> None:
+    """Атомарная запись кэша pattern library (ADR-0011 §7.1)."""
+    path = _pattern_cache_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    payload = {
+        "patterns": patterns,
+        "synced_at": datetime.now(UTC).isoformat(),
+    }
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+    tmp.replace(path)
+
+
+def _patterns(payload: dict[str, Any]) -> list[Any]:
+    rows = payload.get("patterns")
+    if not isinstance(rows, list):
+        raise PullError("GET /v1/pattern-library: patterns must be a list")
+    return rows
 
 
 def _get_json(
@@ -143,4 +173,15 @@ def pull_master(
         raise PullError(f"cannot apply pulled state: {exc}") from exc
     finally:
         db.close()
-    return PullResult(len(suppressions), policy is not None)
+
+    # Pattern library (ADR-0011 §7.1) — fail-soft: сбой не отменяет применённые
+    # suppressions/policy; прежний кэш остаётся (offline by default).
+    patterns_count: int | None = None
+    try:
+        patterns_payload = _get_json(master_url, "/v1/pattern-library", project_id, api_key, timeout)
+        patterns = _patterns(patterns_payload)
+        _write_pattern_cache(patterns)
+        patterns_count = len(patterns)
+    except (PullError, OSError):
+        patterns_count = None
+    return PullResult(len(suppressions), policy is not None, patterns_count)

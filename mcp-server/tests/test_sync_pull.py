@@ -81,6 +81,10 @@ def _good_responses(project="pid-1"):
                 "at": "2026-10-31T12:00:00Z",
             },
         ),
+        "/v1/pattern-library": (
+            200,
+            {"patterns": [{"pattern_id": "p1", "description": "d", "status": "active"}]},
+        ),
     }
 
 

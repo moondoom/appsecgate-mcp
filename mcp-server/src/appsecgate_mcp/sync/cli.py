@@ -168,8 +168,10 @@ def sync_main(argv: list[str] | None = None) -> int:
             pull_summary = "pull_failed=1"
         else:
             policy = "applied" if pulled.policy_present else "absent"
+            patterns = pulled.patterns if pulled.patterns is not None else "failed"
             pull_summary = (
-                f"pulled_suppressions={pulled.suppression_count} policy={policy} pull_failed=0"
+                f"pulled_suppressions={pulled.suppression_count} policy={policy} "
+                f"patterns={patterns} pull_failed=0"
             )
 
     lines = [
