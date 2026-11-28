@@ -41,6 +41,11 @@ Read the relevant docs section before any change.
   на run). Не MCP-тул; без сети/LLM; через стандартный pipeline
   (ScanCoordinator); negative-merge ограничен своим сканером, native-сканы
   находки `sarif:*` не реконсилируют
+- `mcp-server/src/appsecgate_mcp/exporter/` — host-side
+  `appsecgate-mcp export --format sarif` и `ci --sarif-output` (ADR-0024,
+  MS-8): SARIF 2.1.0 экспорт локального состояния/результата CI-скана для
+  DefectDojo/ASOC. Не MCP-тул; stdlib json only; без сети/LLM; артефакт
+  только вне проекта; сериализация stored-redacted полей (no-enrichment)
 - `mcp-server/src/appsecgate_mcp/server/` — MCP tools (`scan_file`, `scan_diff`,
   `scan_project`, `get_fix_context`, `get_fix_context_batch`, `verify_fix`,
   `verify_fix_batch`, `query_findings_db`, `export_snapshot`, `get_config`,

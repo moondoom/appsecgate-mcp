@@ -38,7 +38,7 @@
 | MCP-M-1…MCP-M-7 | Read-only MCP master | выполнено | — | ADR-0013/0015 |
 | ADR-0007 | Per-branch state | Proposed, Фаза 3 | classic multi-version | ADR-0007 |
 | ADR-0010 | RW-agent production | Пауза | un-pause критерии | ADR-0010 |
-| MS-8 | DefectDojo/ASOC экспорт | отложено | нет | ADR-0004 §8 |
+| MS-8 | DefectDojo/ASOC экспорт | реализовано 2026-11-28 (SARIF-export из CI/edge, one-shot local, ADR-0024) | — | ADR-0024, ADR-0004 §8 |
 | P1/P2 | Semantic dedup (эмбеддинги) | план | нет | ADR-0001 §11 |
 | SEV-1 | Verdict-aware severity escalation (TP secret/injection → critical) | open | после корпуса 300 | ниже |
 | REV-1 | Режим переоценки (re-evaluation) по базе master с верификацией reuse | open | правила переоценки — открытый вопрос | ниже |

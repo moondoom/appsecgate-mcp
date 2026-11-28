@@ -1,4 +1,4 @@
-"""Общая точка входа режимов ``serve``, ``sync``, ``ci``, ``agent`` и ``rules``."""
+"""Общая точка входа режимов ``serve``, ``sync``, ``ci``, ``agent``, ``rules``, ``import`` и ``export``."""
 
 from __future__ import annotations
 
@@ -37,6 +37,10 @@ def main(argv: list[str] | None = None) -> None:
         from appsecgate_mcp.importer.cli import import_main
 
         raise SystemExit(import_main(args[1:]))
+    if command == "export":
+        from appsecgate_mcp.exporter.cli import export_main
+
+        raise SystemExit(export_main(args[1:]))
 
     from appsecgate_mcp.server import main as legacy_serve_main
 

@@ -25,6 +25,7 @@
 | [ADR-0021](ADR-0021-sarif-import.md) | SARIF import of external scanner reports | Accepted 2026-11-08 (spec; reviewed 2026-11-07 with amendments D1–D6); implemented 2026-11-28 (29 tests + E2E) |
 | [ADR-0022](ADR-0022-agent-skill-and-plugin-distribution.md) | Agent Skill and plugin distribution for guided setup | Draft |
 | [ADR-0023](ADR-0023-controlled-dast-integration.md) | Change-scoped grey-box DAST and flow lifecycle | DRAFT |
+| [ADR-0024](ADR-0024-edge-sarif-export.md) | Edge SARIF export — CI/local DefectDojo/ASOC as file artifact (MS-8) | Accepted |
 
 ## Publication policy
 

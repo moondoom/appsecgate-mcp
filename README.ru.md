@@ -306,6 +306,48 @@ PHP и конфигурационные/IaC-правила, исключая о�
 Удаление: `appsecgate-mcp rules remove --source semgrep`. Смена набора меняет
 результаты сканирования и `ruleset_hash`.
 
+### Опционально: экспорт находок в SARIF (DefectDojo / ASOC)
+
+Текущее состояние находок можно экспортировать в артефакт **SARIF 2.1.0**
+(ADR-0024) для любой платформы, принимающей SARIF, — DefectDojo,
+коммерческих ASOC или собственных внутренних систем. Экспорт работает
+только на stdlib, офлайн и никогда не пишет в проект: артефакт должен
+лежать **вне** дерева проекта.
+
+В CI добавьте `--sarif-output` к существующей команде `ci` — артефакт
+пишется после скана на обоих исходах gate (pass и block); если артефакт
+невозможно записать, CI падает fail-closed с exit 2:
+
+```bash
+appsecgate-mcp ci --project . --sarif-output artifacts/appsecgate.sarif
+```
+
+Локально one-shot команда экспортирует уже известное состояние из локальных
+БД **без сканирования** (без scanner-процессов, сети и LLM):
+
+```bash
+appsecgate-mcp export --format sarif --project . --output appsecgate.sarif
+```
+
+Docker-вариант (проект остаётся `:ro`, артефакт — на отдельном writable
+маунте):
+
+```bash
+docker run --rm --network none \
+  -v /path/to/project:/workspace:ro \
+  -v appsecgate-data:/data \
+  -v /path/to/output:/out \
+  moondoom/appsecgate-mcp:0.1.0 \
+  export --format sarif --project /workspace --output /out/appsecgate.sarif
+```
+
+Открытые находки (`SHOWN`, `REOPENED`, `POTENTIALLY_FIXED`) и suppression
+со scope `local` экспортируются по умолчанию; `FIXED`, `WONT_FIX` и
+активные suppression `ci`/`global` зеркалируют CI-гейт и исключаются, если
+не передан `--include=suppressed,fixed,wont_fix` (тогда они выгружаются с
+`level: none` для аудиторских потребителей). Загрузка артефакта в ASOC —
+задача вашего CI-шага: AppSecGate не ходит в сеть.
+
 ### Опционально: централизованный CI и синхронизация с master
 
 Локальное MCP-сканирование остаётся офлайн и warn-only. Для общих находок,

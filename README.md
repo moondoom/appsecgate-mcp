@@ -335,6 +335,48 @@ command prints `imported / skipped` with per-skip reasons
 with no writes. In CI/agent flows run `import` before `check_gate` so the gate
 sees imported findings (ADR-0021).
 
+### Optional: exporting findings as SARIF (DefectDojo / ASOC)
+
+The current finding state can be exported as a **SARIF 2.1.0** artifact
+(ADR-0024) for any SARIF-ingesting platform — DefectDojo, commercial ASOC,
+or a custom in-house system. Export is stdlib-only, offline, and never
+writes into the project; the artifact must go to a path **outside** the
+project tree.
+
+In CI, add `--sarif-output` to the existing `ci` command — the artifact is
+written after the scan on both gate outcomes (pass and block); if it cannot
+be produced, CI fails closed with exit 2:
+
+```bash
+appsecgate-mcp ci --project . --sarif-output artifacts/appsecgate.sarif
+```
+
+Locally, a one-shot command exports the already-known state from the local
+DBs **without scanning** (no scanner process, no network, no LLM):
+
+```bash
+appsecgate-mcp export --format sarif --project . --output appsecgate.sarif
+```
+
+Docker one-shot form (project stays `:ro`, artifact on a separate writable
+mount):
+
+```bash
+docker run --rm --network none \
+  -v /path/to/project:/workspace:ro \
+  -v appsecgate-data:/data \
+  -v /path/to/output:/out \
+  moondoom/appsecgate-mcp:0.1.0 \
+  export --format sarif --project /workspace --output /out/appsecgate.sarif
+```
+
+Open findings (`SHOWN`, `REOPENED`, `POTENTIALLY_FIXED`) and local-scope
+suppressions are exported by default; `FIXED`, `WONT_FIX`, and active
+`ci`/`global` suppressions mirror the CI gate and are excluded unless you
+pass `--include=suppressed,fixed,wont_fix` (exported with `level: none` for
+audit-grade consumers). Uploading the artifact to your ASOC platform is
+your CI step's job — AppSecGate never calls the network.
+
 ### Optional: centralized CI and master sync
 
 Local MCP scanning stays offline and warn-only. For shared findings, policy
