@@ -9,6 +9,7 @@ from fastapi import FastAPI
 
 from appsecgate_master.api.config import MasterSettings
 from appsecgate_master.api.routes import router
+from appsecgate_master.api.routes_scans import router as scans_router
 from appsecgate_master.mcp import create_master_mcp
 from appsecgate_master.storage import (
     AggregateStore,
@@ -49,6 +50,7 @@ def create_app(settings: MasterSettings | None = None) -> FastAPI:
     )
     app.state.settings = resolved
     app.include_router(router)
+    app.include_router(scans_router)
     mcp_app = create_master_mcp(app)
 
     @asynccontextmanager
