@@ -36,9 +36,17 @@ def test_all_tools_registered():
         "get_scan_history",
         "suppress_finding",
         "check_gate",
+        # ADR-0011 (RSS-3): scan_run observability + advisory.
+        "emit_scan_started",
+        "emit_scan_completed",
+        "get_project_counters",
+        "get_pattern_library",
+        "submit_triage_summary",
+        "submit_project_summary",
+        "submit_assessment",
     }
     assert names == expected
-    assert len(tools) == 17
+    assert len(tools) == 24
 
 
 def test_extract_touched_files(tmp_path):

@@ -19,7 +19,9 @@ from appsecgate_mcp.storage.stores.finding_identity import FindingIdentityStore
 from appsecgate_mcp.storage.stores.fix_attempts import FixAttemptsStore
 from appsecgate_mcp.storage.stores.projects import ProjectsStore
 from appsecgate_mcp.storage.stores.remote_suppression import RemoteSuppressionStore
+from appsecgate_mcp.storage.stores.scan_advisories import ScanAdvisoriesStore
 from appsecgate_mcp.storage.stores.scan_cache import ScanCacheStore
+from appsecgate_mcp.storage.stores.scan_runs import ScanRunsStore
 from appsecgate_mcp.storage.stores.shown_findings import ShownFindingsStore
 from appsecgate_mcp.storage.stores.sql_audit_log import SqlAuditLogStore
 from appsecgate_mcp.storage.stores.suppression import SuppressionStore
@@ -31,7 +33,9 @@ __all__ = [
     "FixAttemptsStore",
     "ProjectsStore",
     "RemoteSuppressionStore",
+    "ScanAdvisoriesStore",
     "ScanCacheStore",
+    "ScanRunsStore",
     "ShownFindingsStore",
     "SqlAuditLogStore",
     "SuppressionStore",

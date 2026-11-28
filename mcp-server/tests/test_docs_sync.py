@@ -38,8 +38,9 @@ def test_readme_tools_match_list_tools() -> None:
     assert _readme_tool_names() == _registered_tool_names()
 
 
-def test_exactly_seventeen_tools() -> None:
-    assert len(_registered_tool_names()) == 17
+def test_exactly_twenty_four_tools() -> None:
+    # 17 базовых + 7 observability/advisory (ADR-0011, RSS-3).
+    assert len(_registered_tool_names()) == 24
 
 
 def test_hooks_are_not_mcp_tools() -> None:

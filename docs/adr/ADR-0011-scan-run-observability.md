@@ -1,6 +1,6 @@
 # ADR-0011: Scan run observability, passive counters, and pattern promotion
 
-**Статус:** Proposed
+**Статус:** Accepted 2026-11-28 (решение владельца; MVP RSS-2…RSS-6 + RSS-9 в реализации)
 **Дата:** 2026-11-01
 **Файл:** `docs/adr/ADR-0011-scan-run-observability.md`
 **Контекст:** ADR-0004 (master, event sourcing), ADR-0007 (per-branch), ADR-0009 (agent model) вместе дают события, аудит и agent-цикл, но не дают «scan run» как first-class сущности. Master знает про находки (`finding_shown`), но не знает «сколько было сканов», «какой вердикт у репозитория», «что изменилось между сканами». Нет пассивной телеметрии проекта (языки, lock-файлы, security-конфиги), нет LLM-описания проекта, нет оценки соответствия security-паттернам, нет пути «advisory от LLM → детерминированное правило». Плюс на находках нет `last_seen_scan_id` — нельзя ответить «когда последний раз видели эту находку».

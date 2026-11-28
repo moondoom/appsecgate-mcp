@@ -23,8 +23,8 @@ class ShownFindingsStore:
 
     def init_schema(self) -> None:
         columns = self._table_columns("shown_findings")
-        if columns and "project_id" not in columns:
-            # Старая схема (без проектной оси) — пересоздаём, не мигрируем.
+        if columns and ("project_id" not in columns or "last_seen_scan_id" not in columns):
+            # Старая схема (без проектной оси / scan-связки) — пересоздаём, не мигрируем.
             self.db._execute_ddl("DROP TABLE shown_findings")
         self.db._execute_ddl(
             """
@@ -46,6 +46,9 @@ class ShownFindingsStore:
                 last_seen_branch     TEXT,
                 last_seen_commit     TEXT,
 
+                first_seen_scan_id   TEXT,                 -- ADR-0011 §4.2: связка с scan_run
+                last_seen_scan_id    TEXT,
+
                 first_shown_at       TIMESTAMP,            -- nullable: заполняется mark_shown() (К3)
                 last_shown_at        TIMESTAMP,
                 show_count           INTEGER NOT NULL DEFAULT 0,
@@ -65,15 +68,9 @@ class ShownFindingsStore:
             );
             """
         )
-        self.db._execute_ddl(
-            "CREATE INDEX IF NOT EXISTS idx_shown_file ON shown_findings(file_path)"
-        )
-        self.db._execute_ddl(
-            "CREATE INDEX IF NOT EXISTS idx_shown_status ON shown_findings(status)"
-        )
-        self.db._execute_ddl(
-            "CREATE INDEX IF NOT EXISTS idx_shown_project ON shown_findings(project_id)"
-        )
+        self.db._execute_ddl("CREATE INDEX IF NOT EXISTS idx_shown_file ON shown_findings(file_path)")
+        self.db._execute_ddl("CREATE INDEX IF NOT EXISTS idx_shown_status ON shown_findings(status)")
+        self.db._execute_ddl("CREATE INDEX IF NOT EXISTS idx_shown_project ON shown_findings(project_id)")
         self.db._execute_ddl(
             "CREATE INDEX IF NOT EXISTS idx_shown_rule_file ON shown_findings(project_id, rule_id, file_path)"
         )
@@ -384,6 +381,10 @@ class ShownFindingsStore:
     async def mark_shown(self, fingerprints: list[str]) -> None:
         """K3: находка реально попала в ответ агенту (ADR-0005 §2.3)."""
         await shown_report.mark_shown(self.db, fingerprints)
+
+    async def mark_scan_seen(self, fingerprints: list[str], scan_run_id: str) -> None:
+        """Проставляет first/last_seen_scan_id находкам прогона (ADR-0011 §4.2)."""
+        await shown_report.mark_scan_seen(self.db, self.project_id, fingerprints, scan_run_id)
 
     async def list_potentially_fixed(
         self,

@@ -39,7 +39,9 @@ from appsecgate_mcp.storage.stores import (
     FixAttemptsStore,
     ProjectsStore,
     RemoteSuppressionStore,
+    ScanAdvisoriesStore,
     ScanCacheStore,
+    ScanRunsStore,
     ShownFindingsStore,
     SqlAuditLogStore,
     SuppressionStore,
@@ -145,6 +147,11 @@ class SessionState:
         self.finding_context_store: FindingContextStore | None = None
         self.fix_attempts_store: FixAttemptsStore | None = None
         self.sql_audit_store: SqlAuditLogStore | None = None
+        self.scan_runs_store: ScanRunsStore | None = None
+        self.scan_advisories_store: ScanAdvisoriesStore | None = None
+        # Текущий прогон (ADR-0011): выставляет emit_scan_started, читают
+        # scan-тулы (last_seen_scan_id) и emit_scan_completed.
+        self.current_scan_run_id: str | None = None
 
         self.findings: OrderedDict[str, Finding] = OrderedDict()
         self.last_results: dict[str, ScanResult] = {}
@@ -260,6 +267,10 @@ class SessionState:
         self.fix_attempts_store.init_schema()
         self.sql_audit_store = SqlAuditLogStore(self.databases["shown"])
         self.sql_audit_store.init_schema()
+        self.scan_runs_store = ScanRunsStore(self.databases["shown"], project_id)
+        self.scan_runs_store.init_schema()
+        self.scan_advisories_store = ScanAdvisoriesStore(self.databases["shown"], project_id)
+        self.scan_advisories_store.init_schema()
 
         # Публичные views для query_findings_db (arch §4.4, §4.7).
         init_views(self.databases["shown"])

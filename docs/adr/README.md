@@ -12,7 +12,7 @@
 | [ADR-0008](ADR-0008-orchestrator-presets.md) | Orchestrator modes | Proposed |
 | [ADR-0009](ADR-0009-agent-implementation-model.md) | Agent implementation model | Proposed (depends on ADR-0008) |
 | [ADR-0010](ADR-0010-rw-agent.md) | RW-agent | Proposed (Пауза) |
-| [ADR-0011](ADR-0011-scan-run-observability.md) | Scan run observability, passive counters, pattern promotion | Proposed |
+| [ADR-0011](ADR-0011-scan-run-observability.md) | Scan run observability, passive counters, pattern promotion | Accepted 2026-11-28 (owner decision); MVP RSS-2…RSS-6+RSS-9 в работе |
 | [ADR-0012](ADR-0012-master-database-and-auth.md) | Master database and auth foundation | Proposed |
 | [ADR-0013](ADR-0013-master-mcp-interface.md) | Master MCP interface | Accepted (MCP-M-1..7 implemented) |
 | [ADR-0014](ADR-0014-multi-mode-mcp-image.md) | Multi-mode MCP image (serve/sync/ci/agent ro+rw) | Proposed; изменяет G7 ADR-0004 |
@@ -22,7 +22,7 @@
 | [ADR-0018](ADR-0018-evidence-based-confidence.md) | Evidence-based confidence and master-owned escalation | Proposed |
 | [ADR-0019](ADR-0019-guided-mode-redesign.md) | Guided mode redesign and operating-point acceptance | Signed off 2026-11-08: acceptance passed (GD-6/GD-7), operating point E retained, A1/A2 ablations closed, clock §7.C verified |
 | [ADR-0020](ADR-0020-guided-full-experiment-and-statistics.md) | Guided mode full experiment and statistics (Parts 3–10 of the ADR-0019 plan) | Реализовано (GD-1..GD-17); reviewed 2026-11-07 with amendments; A1/A2 ablations closed 2026-11-07 (removal and sorting confirmed) |
-| [ADR-0021](ADR-0021-sarif-import.md) | SARIF import of external scanner reports | Accepted 2026-11-08 (spec; reviewed 2026-11-07 with amendments D1–D6); implementation and fixtures pending |
+| [ADR-0021](ADR-0021-sarif-import.md) | SARIF import of external scanner reports | Accepted 2026-11-08 (spec; reviewed 2026-11-07 with amendments D1–D6); implemented 2026-11-28 (29 tests + E2E) |
 
 ## Publication policy
 

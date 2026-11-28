@@ -53,6 +53,32 @@ async def list_imported_findings(db: Any, project_id: str, scanner_prefix: str) 
     ]
 
 
+async def list_active_findings(db: Any, project_id: str) -> list[Finding]:
+    """Активные (не FIXED) находки проекта как Finding — для verdict (ADR-0011 §3).
+
+    Статусы SHOWN/REOPENED/POTENTIALLY_FIXED/SUPPRESSED/WONT_FIX: решение по
+    каждой принимает gate-матрица (ADR-0006 §2.3), включая double-contour
+    local-suppression.
+    """
+    rows = await db.fetchall(
+        "SELECT fingerprint, rule_id, file_path, severity, scanner, category, status "
+        "FROM shown_findings WHERE project_id = ? AND status != 'FIXED' "
+        "ORDER BY fingerprint",
+        (project_id,),
+    )
+    return [
+        Finding(
+            fingerprint=row["fingerprint"],
+            rule_id=row["rule_id"],
+            severity=Severity(row["severity"]),
+            file_path=row["file_path"],
+            scanner=row["scanner"],
+            category=Category(row["category"]),
+        )
+        for row in rows
+    ]
+
+
 async def mark_shown(db: Any, fingerprints: list[str]) -> None:
     """K3: находка реально попала в ответ агенту (ADR-0005 §2.3).
 
@@ -69,6 +95,24 @@ async def mark_shown(db: Any, fingerprints: list[str]) -> None:
         f"show_count = show_count + 1 "
         f"WHERE fingerprint IN ({placeholders})",
         (now, now, *fingerprints),
+    )
+
+
+async def mark_scan_seen(
+    db: Any, project_id: str, fingerprints: list[str], scan_run_id: str
+) -> None:
+    """Проставляет first/last_seen_scan_id находкам, увиденным в прогоне (ADR-0011 §4.2).
+
+    ``first_seen_scan_id`` фиксируется один раз (COALESCE), ``last_seen_scan_id``
+    обновляется каждым прогоном, который «увидел» находку.
+    """
+    if not fingerprints:
+        return
+    placeholders = ",".join("?" * len(fingerprints))
+    await db.execute(
+        "UPDATE shown_findings SET first_seen_scan_id = COALESCE(first_seen_scan_id, ?), "
+        f"last_seen_scan_id = ? WHERE project_id = ? AND fingerprint IN ({placeholders})",
+        (scan_run_id, scan_run_id, project_id, *fingerprints),
     )
 
 

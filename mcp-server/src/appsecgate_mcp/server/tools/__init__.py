@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 from appsecgate_mcp.server.tools import (  # noqa: F401
+    advisory,
     config,
     context,
     feedback,
@@ -16,5 +17,6 @@ from appsecgate_mcp.server.tools import (  # noqa: F401
     inventory,
     query,
     scan,
+    scan_run,
     verify,
 )

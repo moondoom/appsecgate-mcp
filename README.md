@@ -202,7 +202,7 @@ appsecgate-mcp agent \
 See the [TP-0001 experiment report](experiments/tp-0001/REPORT.md) for model
 benchmarks and aggregate results from 100 repositories.
 
-## MCP tools (17)
+## MCP tools (24)
 
 | Tool | What it does |
 |------|--------------|
@@ -222,6 +222,13 @@ benchmarks and aggregate results from 100 repositories.
 | `update_config` | Deep-merge updates into .appsecgate-mcp/config.yaml and reload the session. |
 | `submit_feedback` | Submit feedback on a finding (FALSE_POSITIVE / CONFIRMED / WONT_FIX). |
 | `get_scan_history` | Return the shown findings log (shown_findings.db) with verification attempts. |
+| `emit_scan_started` | Start a scan run and return its scan run id (ADR-0011); branch and commit are resolved server-side. |
+| `emit_scan_completed` | Complete a scan run with a deterministic repository verdict computed from the gate matrix; a verdict supplied by the agent is ignored with a warning. |
+| `get_project_counters` | Return deterministic passive project counters (languages, LOC estimate, lock files, CI and security configs). |
+| `get_pattern_library` | Return the local security pattern library cache from the last master sync. |
+| `submit_triage_summary` | Store an advisory LLM triage summary for a scan run; never affects the deterministic verdict. |
+| `submit_project_summary` | Store an advisory LLM project description for a scan run (last write wins). |
+| `submit_assessment` | Store advisory security-pattern assessments for a scan run, one per pattern. |
 | `suppress_finding` | Create or remove a local suppression (`action: suppress\|unsuppress`; does not affect CI gate in Phase 1). |
 
 ## Scanners (Phase 1)

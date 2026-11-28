@@ -31,6 +31,22 @@ async def _mark_shown(state: SessionState, fingerprints: list[str]) -> None:
         logger.warning("mark_shown failed for %s fingerprint(s)", len(fingerprints))
 
 
+async def _mark_scan_seen(state: SessionState, result: ScanResult) -> None:
+    """ADR-0011 §4.2: first/last_seen_scan_id находкам текущего прогона.
+
+    Связка журнальная (как mark_shown): её сбой не ломает выдачу результата.
+    """
+    scan_run_id = state.current_scan_run_id
+    if not scan_run_id or state.shown_store is None or not result.findings:
+        return
+    try:
+        await state.shown_store.mark_scan_seen(
+            [f.fingerprint for f in result.findings], scan_run_id
+        )
+    except Exception:
+        logger.warning("mark_scan_seen failed for scan_run_id=%s", scan_run_id)
+
+
 @mcp.tool()
 @_log_tool
 async def scan_file(path: str) -> dict[str, Any]:
@@ -48,6 +64,7 @@ async def scan_file(path: str) -> dict[str, Any]:
     rel = str(resolved.relative_to(Path(state.project_path).resolve()))
     result = await state.coordinator.scan([rel], mode="file")
     state.register(result)
+    await _mark_scan_seen(state, result)
     output = await _build_scan_output(state, result)
     # K3: весь ответ scan_file попадает агенту → mark_shown.
     await _mark_shown(state, [f.fingerprint for f in result.findings])
@@ -70,6 +87,7 @@ async def scan_diff() -> dict[str, Any]:
         return await _build_diff_output(state, empty)
     result = await state.coordinator.scan(files, mode="diff")
     state.register(result)
+    await _mark_scan_seen(state, result)
     output = await _build_diff_output(state, result)
     # K3: в ответ scan_diff вошли top-20 → mark_shown по ним.
     await _mark_shown(state, [item["finding_id"] for item in output["top_findings"]])
@@ -88,6 +106,7 @@ async def scan_project() -> dict[str, Any]:
     state = await ensure_session()
     result = await state.coordinator.scan(["."], mode="project")
     state.register(result)
+    await _mark_scan_seen(state, result)
     report = await _build_project_report(state, result)
     # K3: в ответ scan_project вошли TOP-10 → mark_shown по ним.
     await _mark_shown(state, [item["finding_id"] for item in report["top_findings"]])
