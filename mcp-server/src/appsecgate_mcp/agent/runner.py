@@ -22,6 +22,35 @@ class AgentError(RuntimeError):
     pass
 
 
+def _agent_version() -> str:
+    from importlib import metadata
+
+    try:
+        return metadata.version("appsecgate-mcp")
+    except metadata.PackageNotFoundError:
+        return "unknown"
+
+
+def _triage_summary(config: AgentConfig, verdicts: list[dict[str, Any]]) -> dict[str, Any]:
+    """Детерминированная сводка триажа из журнала вердиктов (ADR-0011 §6.1).
+
+    Счётчики вычисляет система, не модель: fp/tp — по вердиктам,
+    ``suspicious_no_context`` — прокси NEEDS_REVIEW (недостаток контекста).
+    ``verdict_llm`` — advisory-агрегация, не влияет на детерминированный verdict.
+    """
+    fp = sum(1 for v in verdicts if v["verdict"] == "FALSE_POSITIVE")
+    tp = sum(1 for v in verdicts if v["verdict"] == "TRUE_POSITIVE")
+    needs_review = sum(1 for v in verdicts if v["verdict"] == "NEEDS_REVIEW")
+    return {
+        "model": config.llm_model,
+        "findings_triaged": len(verdicts),
+        "fp_count": fp,
+        "tp_count": tp,
+        "suspicious_no_context": needs_review,
+        "verdict_llm": "issues" if tp else "clean",
+    }
+
+
 def _data(result: Any) -> dict[str, Any]:
     if result.isError:
         text = "".join(getattr(item, "text", "") for item in result.content)
@@ -81,6 +110,25 @@ async def run_agent(config: AgentConfig) -> dict[str, Any]:
                 )
                 return result
 
+            # ADR-0011 §8 (RSS-8): scan_run до скана — находки связываются с
+            # прогоном (last_seen_scan_id). Недоступность observability не
+            # ломает security-прогон (как master knowledge, ADR-0009).
+            scan_run_id: str | None = None
+            observability_warning = ""
+            try:
+                scan_started = await call(
+                    "emit_scan_started",
+                    {
+                        "scope": config.scan,
+                        "llm_model": config.llm_model,
+                        "agent_version": _agent_version(),
+                    },
+                )
+                if scan_started.get("status") == "ok":
+                    scan_run_id = scan_started["scan_run_id"]
+            except AgentError as exc:
+                observability_warning = f"scan_run observability unavailable: {exc}"
+
             scan_name = "scan_project" if config.scan == "full" else "scan_diff"
             scan = await call(scan_name, {})
             if scan.get("error"):
@@ -127,25 +175,51 @@ async def run_agent(config: AgentConfig) -> dict[str, Any]:
             finally:
                 if master_client is not None:
                     await master_client.__aexit__(None, None, None)
+
+            usage = llm.usage
+            if master_unavailable:
+                usage["master_knowledge_unavailable"] = 1
+            total_tokens = usage.get("total_tokens")
+            budget_exceeded = isinstance(total_tokens, int) and total_tokens > config.max_tokens
+            verdicts = [item.model_dump(mode="json") for item in llm.verdicts]
+            warnings = []
+            if master_unavailable:
+                warnings.append(
+                    f"master knowledge is unavailable; local scanner facts only: {master_error}"
+                )
+            if controller.pending:
+                warnings.append(f"{len(controller.pending)} findings have no model verdict")
+            if budget_exceeded:
+                warnings.append(f"LLM token budget exceeded: {total_tokens}>{config.max_tokens}")
+            if observability_warning:
+                warnings.append(observability_warning)
+
+            # ADR-0011 §8 (RSS-8): advisory triage-сводка + детерминированный
+            # verdict прогона до check_gate (шаги 10–13 контракта).
+            repo_verdict: str | None = None
+            if scan_run_id is not None:
+                try:
+                    await call(
+                        "submit_triage_summary",
+                        {
+                            "scan_run_id": scan_run_id,
+                            "summary": _triage_summary(config, verdicts),
+                        },
+                    )
+                    completed = await call(
+                        "emit_scan_completed",
+                        {"scan_run_id": scan_run_id, "warnings": warnings},
+                    )
+                    repo_verdict = completed.get("verdict")
+                except AgentError as exc:
+                    warnings.append(f"scan_run completion failed: {exc}")
+
             gate = await call("check_gate", {"scope": config.scan, "policy": config.policy})
 
-    usage = llm.usage
-    if master_unavailable:
-        usage["master_knowledge_unavailable"] = 1
-    total_tokens = usage.get("total_tokens")
-    budget_exceeded = isinstance(total_tokens, int) and total_tokens > config.max_tokens
-    verdicts = [item.model_dump(mode="json") for item in llm.verdicts]
-    warnings = []
-    if master_unavailable:
-        warnings.append(
-            f"master knowledge is unavailable; local scanner facts only: {master_error}"
-        )
-    if controller.pending:
-        warnings.append(f"{len(controller.pending)} findings have no model verdict")
-    if budget_exceeded:
-        warnings.append(f"LLM token budget exceeded: {total_tokens}>{config.max_tokens}")
     return {
         "run_id": config.run_id,
+        "scan_run_id": scan_run_id,
+        "repo_verdict": repo_verdict,
         "mode": config.mode,
         "agent_mode": config.agent_mode,
         "model": config.llm_model,

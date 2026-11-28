@@ -354,9 +354,13 @@ def test_agent_real_mcp_child_empty_project(tmp_path, capsys):
         "missing_ids": [],
     }
     assert report["GateSummary"]["should_fail"] is False
+    assert report["scan_run_id"] and report["repo_verdict"] == "clean"  # RSS-8
     assert [item["tool"] for item in report["action_log"]] == [
+        "emit_scan_started",
         "scan_project",
         "get_scan_findings",
+        "submit_triage_summary",
+        "emit_scan_completed",
         "check_gate",
         "sync",
     ]
