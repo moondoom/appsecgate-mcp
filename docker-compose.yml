@@ -32,6 +32,8 @@ services:
     environment:
       # JSON {"project-id": "key"} — обязателен (MasterSettings.from_env).
       APPSECGATE_MASTER_API_KEYS: ${APPSECGATE_MASTER_API_KEYS:?задайте в .env JSON {"project":"key"}}
+      # Admin-scope (ADR-0011 §10): PATCH pattern-library, review кандидатов.
+      APPSECGATE_MASTER_ADMIN_KEYS: ${APPSECGATE_MASTER_ADMIN_KEYS:-}
       APPSECGATE_MASTER_DB: /home/appsecgate/.appsecgate/master/master.db
 
     volumes:
