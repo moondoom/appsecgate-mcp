@@ -50,11 +50,28 @@ class EventType(enum.StrEnum):
     REOPENED = "reopened"  # positive-merge поверх FIXED (новый цикл)
     CONFIG_POLICY = "config_policy"  # справочная синхронизация политик (§5.1)
     TRIAGE_VERDICTED = "triage_verdicted"  # версионированный LLM/human verdict
+    # ADR-0011 §9: scan_run observability (scan-level, без fp).
+    SCAN_STARTED = "scan_started"  # старт прогона (hung detection)
+    SCAN_COMPLETED = "scan_completed"  # завершение: counters + deterministic verdict
+    TRIAGE_SUMMARY = "triage_summary"  # advisory LLM-триаж прогона
+    PROJECT_SUMMARY = "project_summary"  # advisory LLM-описание проекта
+    ASSESSMENT_SUMMARY = "assessment_summary"  # advisory оценка pattern (на pattern)
 
     @classmethod
     def finding_types(cls) -> set[EventType]:
-        """Все типы, кроме справочного config_policy."""
-        return set(cls) - {cls.CONFIG_POLICY}
+        """Все типы, кроме справочного config_policy и scan-level (ADR-0011)."""
+        return set(cls) - {cls.CONFIG_POLICY} - cls.scan_types()
+
+    @classmethod
+    def scan_types(cls) -> set[EventType]:
+        """Scan-level события ADR-0011 §9 (без fp, материализуются в scan_runs)."""
+        return {
+            cls.SCAN_STARTED,
+            cls.SCAN_COMPLETED,
+            cls.TRIAGE_SUMMARY,
+            cls.PROJECT_SUMMARY,
+            cls.ASSESSMENT_SUMMARY,
+        }
 
 
 class MasterEvent(BaseModel):
@@ -177,7 +194,40 @@ class MasterEvent(BaseModel):
     cve_id: str | None = None
     created_at: str | None = None
 
-    @field_validator("at", "expires_at")
+    # --- ADR-0011 §9: scan_run observability (scan-level события, без fp) ---
+    # Связка finding-событий с прогоном (discovered/reaffirmed, опционально)
+    # и ключ scan-level событий.
+    scan_run_id: str | None = None
+    scan_scope: Literal["full", "diff", "file"] | None = None
+    scan_status: Literal["running", "completed", "partial", "failed"] | None = None
+    started_at: str | None = None
+    completed_at: str | None = None
+    llm_backend: str | None = None
+    mcp_version: str | None = None
+    scanner_versions: dict[str, str] | None = None
+    counters: dict[str, Any] | None = None
+    # Детерминированный verdict репозитория (НЕ triage-verdict; §3 ADR-0011).
+    repo_verdict: Literal["clean", "issues", "blocked", "unknown"] | None = None
+    verdict_reason: dict[str, Any] | None = None
+    warnings: list[str] | None = None
+    # Advisory-флаги и поля LLM-сводок (§6): хранятся, на verdict не влияют.
+    advisory: bool | None = None
+    findings_triaged: int | None = None
+    fp_count: int | None = None
+    tp_count: int | None = None
+    suspicious_no_context: int | None = None
+    verdict_llm: Literal["clean", "issues", "blocked"] | None = None
+    summary: str | None = None
+    languages_detected: list[str] | None = None
+    frameworks: list[str] | None = None
+    # confidence для advisory-сводок — float 0..1 (у triage_verdicted свой int).
+    confidence_score: float | None = Field(default=None, ge=0.0, le=1.0)
+    pattern_id: str | None = None
+    pattern_status: Literal["pass", "fail", "partial", "not_applicable", "unsure"] | None = None
+    source: Literal["llm", "deterministic"] | None = None
+    evidence_refs: list[dict[str, Any]] | None = None
+
+    @field_validator("at", "expires_at", "started_at", "completed_at")
     @classmethod
     def _validate_utc(cls, value: str | None) -> str | None:
         if value is None:
@@ -205,6 +255,8 @@ class MasterEvent(BaseModel):
     def _check_event_specific_fields(self) -> MasterEvent:
         if self.event_type is EventType.CONFIG_POLICY:
             return self
+        if self.event_type in EventType.scan_types():
+            return self._check_scan_event_fields()
         if not self.fp:
             raise ValueError(f"finding event {self.event_type.value} requires fp")
         if self.event_type is EventType.SUPPRESSED and self.scope is None:
@@ -217,6 +269,32 @@ class MasterEvent(BaseModel):
             (self.verdict_id, self.run_id, self.verdict, self.verdict_source, self.review_status)
         ):
             raise ValueError("triage_verdicted requires verdict identity and classification")
+        return self
+
+    def _check_scan_event_fields(self) -> MasterEvent:
+        """Обязательные поля scan-level событий (ADR-0011 §9)."""
+        if not self.scan_run_id:
+            raise ValueError(f"{self.event_type.value} requires scan_run_id")
+        if self.event_type is EventType.SCAN_STARTED and not (
+            self.branch and self.scan_scope and self.started_at
+        ):
+            raise ValueError("scan_started requires branch, scan_scope, started_at")
+        if self.event_type is EventType.SCAN_COMPLETED and not (
+            self.completed_at and self.scan_status and self.repo_verdict and self.counters
+        ):
+            raise ValueError(
+                "scan_completed requires completed_at, scan_status, repo_verdict, counters"
+            )
+        if self.event_type is EventType.TRIAGE_SUMMARY and self.advisory is not True:
+            raise ValueError("triage_summary requires advisory=true")
+        if self.event_type is EventType.PROJECT_SUMMARY and self.advisory is not True:
+            raise ValueError("project_summary requires advisory=true")
+        if self.event_type is EventType.ASSESSMENT_SUMMARY and not (
+            self.pattern_id and self.pattern_status and self.source and self.advisory is True
+        ):
+            raise ValueError(
+                "assessment_summary requires pattern_id, pattern_status, source, advisory=true"
+            )
         return self
 
     def sort_key(self) -> tuple[str, str]:

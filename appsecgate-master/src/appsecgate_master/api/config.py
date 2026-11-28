@@ -30,6 +30,9 @@ class MasterSettings:
     db_path: Path
     api_keys: dict[str, str]
     database_url: str | None = None
+    # Admin-scope (ADR-0011 §10): отдельные ключи для PATCH pattern-library и
+    # review кандидатов; не project Bearer. Пусто — admin-эндпоинты закрыты (403).
+    admin_keys: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         self.db_path = Path(self.db_path).expanduser()
@@ -44,8 +47,11 @@ class MasterSettings:
             parsed = json.loads(raw_keys)
         except json.JSONDecodeError as exc:
             raise ValueError("APPSECGATE_MASTER_API_KEYS must contain valid JSON") from exc
+        raw_admin = os.environ.get("APPSECGATE_MASTER_ADMIN_KEYS", "")
+        admin_keys = tuple(key.strip() for key in raw_admin.split(",") if key.strip())
         return cls(
             db_path=Path(os.environ.get("APPSECGATE_MASTER_DB", str(DEFAULT_DB_PATH))),
             api_keys=_validate_api_keys(parsed),
             database_url=os.environ.get("APPSECGATE_MASTER_DATABASE_URL") or None,
+            admin_keys=admin_keys,
         )

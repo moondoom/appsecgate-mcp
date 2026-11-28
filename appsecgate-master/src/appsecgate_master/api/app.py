@@ -10,7 +10,14 @@ from fastapi import FastAPI
 from appsecgate_master.api.config import MasterSettings
 from appsecgate_master.api.routes import router
 from appsecgate_master.mcp import create_master_mcp
-from appsecgate_master.storage import AggregateStore, AuditLogStore, MasterEventStore, init_schema
+from appsecgate_master.storage import (
+    AggregateStore,
+    AuditLogStore,
+    MasterEventStore,
+    PatternStore,
+    ScanRunsStore,
+    init_schema,
+)
 from appsecgate_master.storage.db import init_database
 
 
@@ -28,6 +35,8 @@ def create_app(settings: MasterSettings | None = None) -> FastAPI:
         app.state.events = MasterEventStore(db)
         app.state.aggregates = AggregateStore(db)
         app.state.audit = AuditLogStore(db)
+        app.state.scan_runs = ScanRunsStore(db)
+        app.state.patterns = PatternStore(db)
         try:
             yield
         finally:

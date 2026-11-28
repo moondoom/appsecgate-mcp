@@ -102,6 +102,10 @@ def _update_observations(state: FindingState, event: MasterEvent) -> None:
     if event.severity:
         state.severity = event.severity
 
+    if event.scan_run_id and event.event_type in _POSITIVE_MERGE:
+        # ADR-0011 §4.5: связка «находку последний раз видели в прогоне N».
+        state.last_seen_scan_id = event.scan_run_id
+
     if event.last_seen_branch:
         state.last_seen_branch = event.last_seen_branch
         state.last_seen_commit = event.last_seen_commit

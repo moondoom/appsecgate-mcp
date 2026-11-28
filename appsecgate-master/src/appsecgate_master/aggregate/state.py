@@ -52,6 +52,8 @@ class FindingState:
     verified_status: str | None = None
     verified_at: str | None = None
     status_updated_at: str | None = None
+    # ADR-0011 §4.5: прогон, в котором находку видели последний раз.
+    last_seen_scan_id: str | None = None
     # Служебное: событие, выполнившее последний переход.
     _last_event_type: str | None = field(default=None, repr=False)
 

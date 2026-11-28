@@ -35,6 +35,7 @@ def master_settings(tmp_path) -> MasterSettings:
     return MasterSettings(
         db_path=tmp_path / "api-master.db",
         api_keys={"proj": "proj-key", "other": "other-key"},
+        admin_keys=("admin-key",),
     )
 
 

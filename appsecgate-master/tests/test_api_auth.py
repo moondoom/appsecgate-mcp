@@ -60,6 +60,16 @@ def test_openapi_contains_all_ms4_routes(master_client: TestClient):
         "/v1/events",
         "/v1/findings",
         "/v1/suppressions",
+        # ADR-0011 §10 (RSS-5): scan_run observability.
+        "/v1/repo-status",
+        "/v1/scans",
+        "/v1/scans/{scan_run_id}",
+        "/v1/scans/{scan_run_id}/counters",
+        "/v1/projects/{project}/trends",
+        "/v1/pattern-library",
+        "/v1/pattern-library/{pattern_id}",
+        "/v1/pattern-promotion/candidates",
+        "/v1/pattern-promotion/{candidate_id}/review",
     }
     assert paths["/v1/events"]["post"]["responses"]["200"]
 

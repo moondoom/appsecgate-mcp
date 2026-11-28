@@ -10,6 +10,7 @@ from appsecgate_master.contracts.events import MasterEvent
 
 PROJ_HEADERS = {"Authorization": "Bearer proj-key"}
 OTHER_HEADERS = {"Authorization": "Bearer other-key"}
+ADMIN_HEADERS = {"Authorization": "Bearer admin-key"}
 
 
 def event_payload(event: MasterEvent) -> dict[str, Any]:

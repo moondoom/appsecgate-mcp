@@ -52,3 +52,24 @@ def authorize_project(authenticated: str, requested: str) -> None:
             status_code=status.HTTP_403_FORBIDDEN,
             detail="API key is not authorized for this project",
         )
+
+
+async def authenticate_admin(
+    request: Request,
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Security(_BEARER)] = None,
+) -> str:
+    """Admin-scope для pattern-library/review (ADR-0011 §10, open question 4).
+
+    Отдельные ключи из APPSECGATE_MASTER_ADMIN_KEYS; project Bearer не подходит.
+    Без настроенных admin-ключей эндпоинты закрыты (403).
+    """
+    if credentials is None or credentials.scheme.lower() != "bearer":
+        raise _unauthorized()
+    settings: MasterSettings = request.app.state.settings
+    for admin_key in settings.admin_keys:
+        if secrets.compare_digest(credentials.credentials, admin_key):
+            return "admin"
+    raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail="admin scope required",
+    )

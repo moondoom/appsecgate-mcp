@@ -40,6 +40,7 @@ CREATE TABLE IF NOT EXISTS aggregates (
     verified_status        TEXT,
     verified_at            TEXT,
     status_updated_at      TEXT,
+    last_seen_scan_id      TEXT,
     PRIMARY KEY (project_key, fp)
 );
 """
@@ -51,8 +52,8 @@ INSERT OR REPLACE INTO aggregates (
     last_seen_branch, last_seen_commit, scan_count, missed_scan_count,
     suppression_scope, suppression_expires_at, suppressed_at, suppress_reason,
     affects_ci, wont_fix_at, wont_fix_reason, verified_status, verified_at,
-    status_updated_at
-) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    status_updated_at, last_seen_scan_id
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 """
 
 
@@ -80,6 +81,7 @@ def _state_to_params(state: FindingState) -> tuple[object, ...]:
         state.verified_status,
         state.verified_at,
         state.status_updated_at,
+        state.last_seen_scan_id,
     )
 
 
@@ -90,6 +92,17 @@ class AggregateStore:
         self.db = db
 
     async def init_schema(self) -> None:
+        from appsecgate_master.storage.postgres import PostgresDatabase
+
+        if not isinstance(self.db, PostgresDatabase):
+            columns = {
+                str(row["name"]) for row in await self.db.fetchall("PRAGMA table_info(aggregates)")
+            }
+            if columns and "last_seen_scan_id" not in columns:
+                # Агрегат — производный кэш (ADR-0006 §3.4): пересоздаём схему,
+                # данные пересобираются из append-only events (No-migration).
+                # PG (pre-release): пересоздание — пересозданием БД (ADR-0012).
+                await self.db.execute("DROP TABLE aggregates")
         await self.db.execute_script(_AGGREGATES_DDL)
 
     async def rebuild(self) -> int:
@@ -175,4 +188,5 @@ def _row_to_state(row: sqlite3.Row) -> FindingState:
         verified_status=row["verified_status"],
         verified_at=row["verified_at"],
         status_updated_at=row["status_updated_at"],
+        last_seen_scan_id=row["last_seen_scan_id"],
     )

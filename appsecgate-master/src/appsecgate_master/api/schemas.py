@@ -51,6 +51,7 @@ class FindingResponse(AttributesModel):
     verified_status: str | None
     verified_at: str | None
     status_updated_at: str | None
+    last_seen_scan_id: str | None = None
 
 
 class FindingsResponse(BaseModel):
@@ -94,3 +95,124 @@ class AuditResponse(BaseModel):
 
 class HealthResponse(BaseModel):
     status: Literal["ok"]
+
+
+# --- ADR-0011 §10: scan_run observability ---------------------------------
+
+
+class ScanRunResponse(BaseModel):
+    scan_run_id: str
+    project_key: str
+    branch: str
+    commit_sha: str
+    scope: str
+    started_at: str
+    completed_at: str | None
+    status: str
+    llm_model: str | None
+    llm_backend: str | None
+    agent_version: str
+    mcp_version: str
+    scanner_versions: dict[str, str]
+    ruleset_hash: str
+    verdict: str | None
+    verdict_reason: dict[str, Any] | None
+    warnings: list[str] | None
+
+
+class ScansResponse(BaseModel):
+    project: str
+    scans: list[ScanRunResponse]
+
+
+class ScanDetailResponse(BaseModel):
+    project: str
+    scan: ScanRunResponse
+    # Advisory-блоки (§3): помечены advisory=true, на verdict не влияют.
+    triage_summary: dict[str, Any] | None
+    project_summary: dict[str, Any] | None
+    assessments: list[dict[str, Any]]
+    advisory: bool = True
+
+
+class RepoStatusResponse(BaseModel):
+    project: str
+    branch: str | None
+    verdict: str  # clean|issues|blocked|unknown
+    scan_run_id: str | None
+    completed_at: str | None
+    commit: str | None
+    prev_verdict: str | None
+    changed_at: str | None
+
+
+class ScanCountersResponse(BaseModel):
+    project: str
+    scan_run_id: str
+    counters: dict[str, Any]
+
+
+class TrendPoint(BaseModel):
+    scan_run_id: str
+    completed_at: str
+    value: Any
+
+
+class TrendsResponse(BaseModel):
+    project: str
+    metric: str
+    points: list[TrendPoint]
+    assessments: dict[str, dict[str, int]]  # pattern_id → {status: count}
+
+
+class PatternResponse(BaseModel):
+    pattern_id: str
+    description: str
+    cwe_refs: str | None
+    detection_hint: str | None
+    deterministic_rule_id: str | None
+    status: str
+    created_at: str
+    promoted_at: str | None
+
+
+class PatternLibraryResponse(BaseModel):
+    patterns: list[PatternResponse]
+
+
+class PatternPatchRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    description: str | None = None
+    cwe_refs: str | None = None
+    detection_hint: str | None = None
+    deterministic_rule_id: str | None = None
+    status: Literal["active", "deprecated", "promoted"] | None = None
+
+
+class PromotionCandidateResponse(BaseModel):
+    candidate_id: str
+    pattern_id: str
+    occurrence_count: int
+    distinct_projects: int
+    evidence_sample: list[Any] | None
+    status: str
+    created_at: str
+    reviewed_at: str | None
+    reviewed_by: str | None
+
+
+class PromotionCandidatesResponse(BaseModel):
+    candidates: list[PromotionCandidateResponse]
+
+
+class ReviewRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    decision: Literal["approve", "reject"]
+    reviewed_by: str = Field(min_length=1)
+
+
+class ReviewResponse(BaseModel):
+    candidate_id: str
+    status: str
