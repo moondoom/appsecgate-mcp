@@ -10,8 +10,6 @@ verdict (инвариант §3). Вход валидируется схемой
 from __future__ import annotations
 
 import json
-import os
-from pathlib import Path
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
@@ -19,13 +17,10 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 from appsecgate_mcp.server.app import mcp
 from appsecgate_mcp.server.logging_utils import _log_tool
 from appsecgate_mcp.server.tools.common import ensure_session
+from appsecgate_mcp.sync.pull import _pattern_cache_path
 
 _MAX_SUMMARY_CHARS = 4000
 _MAX_ASSESSMENTS = 50
-
-_PATTERN_CACHE = Path(
-    os.environ.get("APPSECGATE_PATTERN_CACHE", Path.home() / ".cache" / "appsecgate" / "patterns.json")
-)
 
 
 class _Strict(BaseModel):
@@ -168,10 +163,11 @@ async def submit_assessment(
 async def get_pattern_library() -> dict[str, Any]:
     """Return the local pattern library cache (last sync with master, ADR-0011 §7.1)."""
     await ensure_session()
-    if not _PATTERN_CACHE.is_file():
+    cache = _pattern_cache_path()
+    if not cache.is_file():
         return {"status": "ok", "patterns": [], "cache": "missing"}
     try:
-        data = json.loads(_PATTERN_CACHE.read_text(encoding="utf-8"))
+        data = json.loads(cache.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         return {"status": "error", "reason": f"pattern cache unreadable: {exc}"}
     patterns = data.get("patterns", data) if isinstance(data, dict) else data

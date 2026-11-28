@@ -37,7 +37,8 @@ class PullResult:
 
 def _pattern_cache_path() -> Path:
     """Кэш pattern library (тот же путь читает MCP-тул get_pattern_library)."""
-    default = Path.home() / ".cache" / "appsecgate" / "patterns.json"
+    data_home = Path(os.environ.get("APPSECGATE_MCP_HOME", str(Path.home() / ".appsecgate-mcp")))
+    default = data_home / "patterns.json"
     return Path(os.environ.get("APPSECGATE_PATTERN_CACHE", str(default)))
 
 

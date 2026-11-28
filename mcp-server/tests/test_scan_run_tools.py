@@ -240,7 +240,7 @@ def test_project_summary_lww_and_assessment_dedup(session):
 
 def test_pattern_library_cache(session, monkeypatch, tmp_path):
     cache = tmp_path / "patterns.json"
-    monkeypatch.setattr("appsecgate_mcp.server.tools.advisory._PATTERN_CACHE", cache)
+    monkeypatch.setenv("APPSECGATE_PATTERN_CACHE", str(cache))
 
     async def _go():
         await server._ensure_session()
