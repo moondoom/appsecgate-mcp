@@ -47,14 +47,23 @@ def test_rule2_reopened_wins_over_fixed():
     assert state.scan_count == 2
 
 
-def test_rule3_suppressed_ci_beats_everything():
-    """suppressed(ci) → SUPPRESSED; positive/negative/verify не меняют (правило 3)."""
+def test_rule3_approved_suppressed_ci_beats_everything():
+    """suppressed(ci) с APPROVED request_id → SUPPRESSED, affects_ci (правило 3).
+
+    ADR-0025 §4.2 (RBAC-5): workflow-emitted suppressed несёт request_id —
+    только такое ci/global подавление активно для CI.
+    """
     state, events = primed_state("SHOWN")
     state = fold_events(
         events
         + [
-            make_event("suppressed", scope="ci", at=shift_at(BASE_AT, 5), reason="CI-решение"),
-            make_event("reaffirmed", at=shift_at(BASE_AT, 6)),
+            make_event(
+                "suppressed",
+                scope="ci",
+                at=shift_at(BASE_AT, 5),
+                reason="CI-решение",
+                request_id="req-approved-1",
+            ),
             make_event("not_found_in_scope", at=shift_at(BASE_AT, 7)),
             make_event("verify_fixed", at=shift_at(BASE_AT, 8)),
         ],
@@ -66,6 +75,26 @@ def test_rule3_suppressed_ci_beats_everything():
     assert state.suppression_scope == "ci"
     assert state.affects_ci is True
     assert state.suppression_affects_ci is True
+
+
+def test_rule3_unapproved_ci_suppression_is_inert():
+    """Edge suppressed(ci/global) БЕЗ request_id — инертно (ADR-0025 §4.2).
+
+    Статус SUPPRESSED фиксирует intent, но affects_ci=False — подавление не
+    влияет на CI, пока не аппрувнуто («local suppression must not silence CI»).
+    """
+    state, events = primed_state("SHOWN")
+    state = fold_events(
+        events
+        + [make_event("suppressed", scope="ci", at=shift_at(BASE_AT, 5), reason="CI")],
+        project_key="proj",
+        fp=FP,
+    )
+    assert state is not None
+    assert state.status == "SUPPRESSED"
+    assert state.suppression_scope == "ci"
+    assert state.affects_ci is False
+    assert state.suppression_expires_at is None
 
 
 def test_rule3_reopened_after_suppression_new_cycle():

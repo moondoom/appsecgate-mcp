@@ -62,12 +62,15 @@ def apply_event(state: FindingState, event: MasterEvent) -> None:
     if event_type is EventType.NOT_FOUND_IN_SCOPE and event.missed_scan_count is not None:
         state.missed_scan_count = event.missed_scan_count
     if event_type is EventType.SUPPRESSED:
-        # Правила 3/4 §3.4: scope ci/global влияет на CI, local — только хранится.
+        # Правила 3/4 §3.4 + ADR-0025 §4.2 (RBAC-5): suppressed(ci/global)
+        # активен (affects_ci) только с ссылкой на APPROVED запрос —
+        # edge-originated ci/global без request_id инертен (как scope local),
+        # enforcement «local suppression must not silence CI».
         state.suppression_scope = event.scope
         state.suppression_expires_at = event.expires_at
         state.suppressed_at = event.at
         state.suppress_reason = event.reason
-        state.affects_ci = event.scope in CI_AFFECTING_SCOPES
+        state.affects_ci = event.scope in CI_AFFECTING_SCOPES and event.request_id is not None
     if event_type in (EventType.SUPPRESSION_EXPIRED, EventType.UNSUPPRESSED):
         state.suppression_scope = None
         state.suppression_expires_at = None
@@ -84,6 +87,12 @@ def apply_event(state: FindingState, event: MasterEvent) -> None:
     if event_type is EventType.UNSUPPRESSED:
         state.wont_fix_at = None
         state.wont_fix_reason = None
+        state.risk_accepted_at = None
+        state.risk_accept_request_id = None
+    if event_type is EventType.RISK_ACCEPTED:
+        # ADR-0025 §4.2: атрибуция approval-запроса в состоянии.
+        state.risk_accepted_at = event.at
+        state.risk_accept_request_id = event.request_id
     if event_type is EventType.VERIFY_FIXED:
         state.verified_status = "fixed"
         state.verified_at = event.at

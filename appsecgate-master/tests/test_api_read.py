@@ -36,13 +36,24 @@ def test_findings_reject_unknown_state(master_client: TestClient):
     assert response.status_code == 422
 
 
-def test_suppressions_return_only_active_ci_and_global(master_client: TestClient):
+def test_suppressions_return_only_approved_ci_and_global(master_client: TestClient):
+    """Edge pull отдаёт только APPROVED ci/global (ADR-0025 §4.3, RBAC-5).
+
+    suppressed с request_id моделирует workflow-эффект (аппрувнутое); без
+    request_id — edge-originated, инертно и в pull не попадает.
+    """
     events = []
     for fp, scope in [("ci-fp", "ci"), ("global-fp", "global"), ("local-fp", "local")]:
         events.extend(
             [
                 make_event("discovered", fp=fp),
-                make_event("suppressed", fp=fp, scope=scope, at=shift_at(BASE_AT, 1)),
+                make_event(
+                    "suppressed",
+                    fp=fp,
+                    scope=scope,
+                    at=shift_at(BASE_AT, 1),
+                    request_id="req-approved-1" if scope != "local" else None,
+                ),
             ]
         )
     events.extend(
@@ -54,7 +65,11 @@ def test_suppressions_return_only_active_ci_and_global(master_client: TestClient
                 scope="ci",
                 expires_at="2020-01-01T00:00:00Z",
                 at=shift_at(BASE_AT, 1),
+                request_id="req-approved-1",
             ),
+            make_event("discovered", fp="pending-fp"),
+            # Неаппрувнутое ci-подавление — инертно (§4.2), в pull не течёт.
+            make_event("suppressed", fp="pending-fp", scope="ci", at=shift_at(BASE_AT, 1)),
         ]
     )
     assert push(master_client, events).status_code == 200

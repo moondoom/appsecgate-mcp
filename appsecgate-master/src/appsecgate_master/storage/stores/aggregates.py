@@ -41,6 +41,8 @@ CREATE TABLE IF NOT EXISTS aggregates (
     verified_at            TEXT,
     status_updated_at      TEXT,
     last_seen_scan_id      TEXT,
+    risk_accepted_at       TEXT,
+    risk_accept_request_id TEXT,
     PRIMARY KEY (project_key, fp)
 );
 """
@@ -52,8 +54,8 @@ INSERT OR REPLACE INTO aggregates (
     last_seen_branch, last_seen_commit, scan_count, missed_scan_count,
     suppression_scope, suppression_expires_at, suppressed_at, suppress_reason,
     affects_ci, wont_fix_at, wont_fix_reason, verified_status, verified_at,
-    status_updated_at, last_seen_scan_id
-) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    status_updated_at, last_seen_scan_id, risk_accepted_at, risk_accept_request_id
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 """
 
 
@@ -82,6 +84,8 @@ def _state_to_params(state: FindingState) -> tuple[object, ...]:
         state.verified_at,
         state.status_updated_at,
         state.last_seen_scan_id,
+        state.risk_accepted_at,
+        state.risk_accept_request_id,
     )
 
 
@@ -98,7 +102,7 @@ class AggregateStore:
             columns = {
                 str(row["name"]) for row in await self.db.fetchall("PRAGMA table_info(aggregates)")
             }
-            if columns and "last_seen_scan_id" not in columns:
+            if columns and "risk_accept_request_id" not in columns:
                 # Агрегат — производный кэш (ADR-0006 §3.4): пересоздаём схему,
                 # данные пересобираются из append-only events (No-migration).
                 # PG (pre-release): пересоздание — пересозданием БД (ADR-0012).
@@ -189,4 +193,6 @@ def _row_to_state(row: sqlite3.Row) -> FindingState:
         verified_at=row["verified_at"],
         status_updated_at=row["status_updated_at"],
         last_seen_scan_id=row["last_seen_scan_id"],
+        risk_accepted_at=row["risk_accepted_at"],
+        risk_accept_request_id=row["risk_accept_request_id"],
     )

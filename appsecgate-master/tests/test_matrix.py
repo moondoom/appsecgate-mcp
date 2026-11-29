@@ -14,6 +14,7 @@ _EVENT_EXTRAS = {
     "suppressed": {"scope": "local"},
     "verify_wont_fix": {"note": "не планируется"},
     "unsuppressed": {"note": "снято"},
+    "risk_accepted": {"request_id": "req-approved-1"},  # ADR-0025 §4.2
 }
 
 

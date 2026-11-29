@@ -255,27 +255,29 @@ async def _decide(
         emit_effect = (
             decision == "approve"
             and new_state.state == "APPROVED"
-            and new_state.kind == "suppression"
+            and new_state.kind in {"suppression", "risk_accept"}
         )
         if emit_effect:
-            await _emit_suppression_effect(request, new_state, principal)
+            await _emit_lifecycle_effect(request, new_state, principal)
     return ApprovalDecisionResponse(request=_approval_response(new_state))
 
 
-async def _emit_suppression_effect(
+async def _emit_lifecycle_effect(
     request: Request, state: ApprovalState, principal: Principal
 ) -> None:
-    """Финальный аппрув suppression → событие suppressed с request_id (§4.2).
+    """Финальный аппрув → lifecycle-событие (§4.2, RBAC-5).
 
-    Только такое suppressed(ci/global) активно в fold; edge-originated без
-    APPROVED запроса инертно (enforcement «local suppression must not
-    silence CI», RBAC-5).
+    suppression → suppressed с request_id (только такое ci/global активно в
+    fold; edge-originated без APPROVED запроса инертно). risk_accept →
+    risk_accepted с request_id (новый терминальный статус RISK_ACCEPTED).
     """
-    assert state.fp is not None and state.scope is not None
+    event_type = (
+        EventType.SUPPRESSED if state.kind == "suppression" else EventType.RISK_ACCEPTED
+    )
     effect = MasterEvent(
         client_event_id=str(uuid.uuid4()),
         project_key=state.project_key,
-        event_type=EventType.SUPPRESSED,
+        event_type=event_type,
         at=_utc_now(),
         fp=state.fp,
         scope=state.scope,
@@ -286,6 +288,7 @@ async def _emit_suppression_effect(
         actor=principal.id,
         actor_role=principal.role.value,
     )
+    assert state.fp is not None
     await request.app.state.events.ingest([effect])
     await request.app.state.aggregates.rebuild_keys({(state.project_key, state.fp)})
 

@@ -16,6 +16,9 @@ STATUSES: tuple[str, ...] = (
     "REOPENED",
     "SUPPRESSED",
     "WONT_FIX",
+    # ADR-0025 §4.2 (RBAC-5): governed business decision, terminal до
+    # unsuppressed (как WONT_FIX), но branch-agnostic и с аппрувером.
+    "RISK_ACCEPTED",
 )
 
 # Scope suppression, влияющие на CI-вердикт (правило 3/4 §3.4).
@@ -48,6 +51,10 @@ class FindingState:
     # WONT_FIX (правило 6: терминален до unsuppressed).
     wont_fix_at: str | None = None
     wont_fix_reason: str | None = None
+    # RISK_ACCEPTED (ADR-0025 §4.2, RBAC-5): только через APPROVED
+    # risk_accept-запрос; терминален до unsuppressed (как WONT_FIX).
+    risk_accepted_at: str | None = None
+    risk_accept_request_id: str | None = None
     # verify_* вердикты.
     verified_status: str | None = None
     verified_at: str | None = None

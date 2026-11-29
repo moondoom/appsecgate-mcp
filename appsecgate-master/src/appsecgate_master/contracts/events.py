@@ -48,6 +48,9 @@ class EventType(enum.StrEnum):
     SUPPRESSION_EXPIRED = "suppression_expired"  # expires_at в прошлом
     UNSUPPRESSED = "unsuppressed"  # явное снятие suppression/WONT_FIX
     REOPENED = "reopened"  # positive-merge поверх FIXED (новый цикл)
+    # ADR-0025 §4.2 (RBAC-5): governed risk acceptance; эмитится только
+    # workflow после финального approval_approved risk_accept-запроса.
+    RISK_ACCEPTED = "risk_accepted"
     CONFIG_POLICY = "config_policy"  # справочная синхронизация политик (§5.1)
     TRIAGE_VERDICTED = "triage_verdicted"  # версионированный LLM/human verdict
     # ADR-0011 §9: scan_run observability (scan-level, без fp).
@@ -293,6 +296,8 @@ class MasterEvent(BaseModel):
             raise ValueError(f"finding event {self.event_type.value} requires fp")
         if self.event_type is EventType.SUPPRESSED and self.scope is None:
             raise ValueError("suppressed requires scope (local|ci|global)")
+        if self.event_type is EventType.RISK_ACCEPTED and not self.request_id:
+            raise ValueError("risk_accepted requires request_id (approval ссылка, ADR-0025 §4.2)")
         if self.event_type is EventType.VERIFY_WONT_FIX and not self.note:
             raise ValueError("verify_wont_fix requires note (причина WONT_FIX)")
         if self.event_type is EventType.UNSUPPRESSED and self.note is None:

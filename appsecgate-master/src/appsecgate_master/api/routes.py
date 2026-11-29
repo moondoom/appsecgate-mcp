@@ -145,7 +145,9 @@ async def list_suppressions(
             suppressed_at=item.suppressed_at,
         )
         for item in states
-        if item.suppression_scope in {"ci", "global"} and not _is_expired(item)
+        # ADR-0025 §4.3 (RBAC-5): edge pull получает только APPROVED
+        # ci/global подавления; неаппрувнутые инертны (affects_ci=False).
+        if item.suppression_scope in {"ci", "global"} and item.affects_ci and not _is_expired(item)
     ]
     return SuppressionsResponse(project=project, suppressions=suppressions)
 

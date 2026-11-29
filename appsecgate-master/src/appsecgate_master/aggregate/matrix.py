@@ -18,8 +18,9 @@ from __future__ import annotations
 from appsecgate_master.contracts.events import EventType
 
 # Статусы, на которых negative-merge (not_found_in_scope) не меняет статус
-# (инвариант ADR-0006 §2.1: not_found_in_scope не применяется к FIXED/SUPPRESSED/WONT_FIX).
-TERMINAL_NOOP: frozenset[str] = frozenset({"FIXED", "SUPPRESSED", "WONT_FIX"})
+# (инвариант ADR-0006 §2.1: not_found_in_scope не применяется к FIXED/SUPPRESSED/WONT_FIX
+# и RISK_ACCEPTED — ADR-0025 §4.2).
+TERMINAL_NOOP: frozenset[str] = frozenset({"FIXED", "SUPPRESSED", "WONT_FIX", "RISK_ACCEPTED"})
 
 # verify_* на WONT_FIX — no-op (инвариант §2.1).
 WONT_FIX_NOOP: frozenset[EventType] = frozenset(
@@ -36,6 +37,7 @@ TRANSITIONS: dict[tuple[str | None, EventType], str] = {
     ("SHOWN", EventType.VERIFY_NOT_FIXED): "SHOWN",
     ("SHOWN", EventType.VERIFY_WONT_FIX): "WONT_FIX",
     ("SHOWN", EventType.SUPPRESSED): "SUPPRESSED",
+    ("SHOWN", EventType.RISK_ACCEPTED): "RISK_ACCEPTED",  # ADR-0025 §4.2
     # POTENTIALLY_FIXED
     ("POTENTIALLY_FIXED", EventType.REAFFIRMED): "SHOWN",
     ("POTENTIALLY_FIXED", EventType.NOT_FOUND_IN_SCOPE): "POTENTIALLY_FIXED",
@@ -43,11 +45,13 @@ TRANSITIONS: dict[tuple[str | None, EventType], str] = {
     ("POTENTIALLY_FIXED", EventType.VERIFY_NOT_FIXED): "POTENTIALLY_FIXED",
     ("POTENTIALLY_FIXED", EventType.VERIFY_WONT_FIX): "WONT_FIX",
     ("POTENTIALLY_FIXED", EventType.SUPPRESSED): "SUPPRESSED",
+    ("POTENTIALLY_FIXED", EventType.RISK_ACCEPTED): "RISK_ACCEPTED",  # §4.2
     # FIXED
     ("FIXED", EventType.REAFFIRMED): "REOPENED",
     ("FIXED", EventType.NOT_FOUND_IN_SCOPE): "FIXED",
     ("FIXED", EventType.SUPPRESSED): "SUPPRESSED",
     ("FIXED", EventType.REOPENED): "REOPENED",  # правило 2 §3.4
+    ("FIXED", EventType.RISK_ACCEPTED): "RISK_ACCEPTED",  # §4.2
     # REOPENED
     ("REOPENED", EventType.REAFFIRMED): "REOPENED",
     ("REOPENED", EventType.NOT_FOUND_IN_SCOPE): "POTENTIALLY_FIXED",
@@ -55,11 +59,19 @@ TRANSITIONS: dict[tuple[str | None, EventType], str] = {
     ("REOPENED", EventType.VERIFY_NOT_FIXED): "REOPENED",
     ("REOPENED", EventType.VERIFY_WONT_FIX): "WONT_FIX",
     ("REOPENED", EventType.SUPPRESSED): "SUPPRESSED",
+    ("REOPENED", EventType.RISK_ACCEPTED): "RISK_ACCEPTED",  # §4.2
     # SUPPRESSED
     ("SUPPRESSED", EventType.SUPPRESSION_EXPIRED): "SHOWN",
     ("SUPPRESSED", EventType.UNSUPPRESSED): "SHOWN",
     ("SUPPRESSED", EventType.REOPENED): "REOPENED",  # правило 3 §3.4
+    # Повторный suppressed — обновление решения (LWW): аппрувнутое
+    # ci/global поверх инертного edge-intent активирует его (ADR-0025 §4.2).
+    ("SUPPRESSED", EventType.SUPPRESSED): "SUPPRESSED",
     # WONT_FIX
     ("WONT_FIX", EventType.SUPPRESSED): "SUPPRESSED",
     ("WONT_FIX", EventType.UNSUPPRESSED): "SHOWN",
+    # RISK_ACCEPTED (ADR-0025 §4.2): терминален до unsuppressed (дисциплина
+    # WONT_FIX); risk_accepted из SUPPRESSED/WONT_FIX — инвалид (нужен
+    # unsuppressed первым, mirroring ADR-0006 Q4) — ячейки «—» = no-op.
+    ("RISK_ACCEPTED", EventType.UNSUPPRESSED): "SHOWN",
 }

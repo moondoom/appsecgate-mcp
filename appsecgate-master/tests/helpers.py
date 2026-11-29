@@ -50,6 +50,7 @@ _EVENT_EXTRAS: dict[str, dict[str, Any]] = {
     "suppressed": {"scope": "local"},
     "verify_wont_fix": {"note": "wont fix: согласовано с командой"},
     "unsuppressed": {"note": "снято по решению команды"},
+    "risk_accepted": {"request_id": "req-approved-1"},
 }
 
 
@@ -66,6 +67,7 @@ def prime(status: str, *, project_key: str = "proj", fp: str = FP) -> list[Maste
         "REOPENED": ["discovered", "not_found_in_scope", "verify_fixed", "reopened"],
         "SUPPRESSED": ["discovered", "suppressed"],
         "WONT_FIX": ["discovered", "verify_wont_fix"],
+        "RISK_ACCEPTED": ["discovered", "risk_accepted"],
     }
     return [
         make_event(
