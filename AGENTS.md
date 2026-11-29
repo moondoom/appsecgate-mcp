@@ -57,7 +57,7 @@ Read the relevant docs section before any change.
 - `mcp-server/src/appsecgate_mcp/scanners/` — Semgrep, Gitleaks, TruffleHog, Trivy
 - `mcp-server/src/appsecgate_mcp/storage/` — SQLite schema, views; stores in
   `storage/stores/` (one class per module)
-- `mcp-server/tests/` — 704 tests, all green
+- `mcp-server/tests/` — 714 tests, all green
 - `config/default.yaml` — default config
 - `docs/` — architecture, ADRs, open tasks, reports
 
@@ -206,7 +206,7 @@ used for analysis only; do not launch a new corpus run without explicit approval
 Canonical image name: `moondoom/appsecgate-mcp:0.2.0` (set in `Makefile` and
 `docker-compose.yml`). Manual `docker build` with the wrong tag is forbidden.
 
-704 mcp-server + 263 appsecgate-master + 13 appsecgate-agent tests must be
+714 mcp-server + 274 appsecgate-master + 13 appsecgate-agent tests must be
 green. If a test fails — stop and investigate; NEVER "update the test to
 match the code".
 
@@ -250,7 +250,7 @@ references), with a justification comment in the test.
 ## Definition of Done
 Task is complete when:
 1. `make check` is green
-2. All 980 tests + new ones (if added) pass
+2. All 1001 tests + new ones (if added) pass
 3. Changes match one roadmap stage (`docs/open-tasks.md`)
 4. No invariant violated
 5. No new production deps
@@ -274,19 +274,6 @@ Any item missing — task NOT complete.
 - It's unclear which docs section the change belongs to
 - Open tasks live in `docs/open-tasks.md`, not in AGENTS.md
 
-## Agent File Access (Cline / AI agents)
-- Read files ONLY through built-in tools (`read_file`, `list_files`,
-  `search_files`)
-- Do NOT use `bash`/`execute_command` for `cat`, `ls`, `grep`, `find`, `head`,
-  `tail`, `wc`, `sed -n`, `awk`, or `ls foo && echo FOUND || echo NOT_FOUND`
-- `execute_command` allowed only for:
-  - `make` targets (`make check`, `make format`, `make docker-*`)
-  - git operations
-  - running tests/linter — but only via `make`
-- Working directory IS the project root. Use relative paths, no
-  `/home/animage/projects/...` prefix
-- To check file existence, use `list_files` or `search_files`, not
-  `ls ... || echo`
 ## Context & Cache Economy Protocol (Kimi Code)
 
 Mandatory in all sessions (owner directive, 2026-11-29). Goal: strict
@@ -343,6 +330,25 @@ this session = NEED_COMPACT.
   `.agent_cache/task.log` and poll every 3.5-4 minutes (strictly before
   the 5-minute TTL). With context <40K or a task >20 minutes, do not hold
   the session — end the turn and have a fresh subagent check the log.
+
+### Coding-phase economy (output tokens dominate)
+- During active coding the burn rate is driven by generation + thinking
+  (5.0x), not cache: ~150-240K output tokens can consume 20% of a 5-hour
+  window in ~20 minutes of dense edit/test cycles.
+- No subagents for local coding in 1-3 files of one module: one agent in a
+  continuous hot-cache stream. Every spawned subagent repays cold start
+  (system prompt + AGENTS.md + file reads at 1.0x; no cache is shared
+  between subagents). Subagents are only for parallel work across
+  different modules.
+- Batch edits: implement the whole logically-complete block in one pass,
+  then run checks once. No diff-per-line with tests after every line.
+- Targeted diffs only (edit/patch): never rewrite a whole 500-line file
+  to fix one function — full rewrites burn 5.0x output tokens.
+- After the spec is written and approved at high effort, switch to
+  `/effort low` (or `medium`) for implementation: code-by-spec at nearly
+  the same quality with 3-4x fewer thinking tokens.
+- Keep test failures and stack traces out of the context: redirect output
+  to `.agent_cache/task.log`, read only the tail on demand.
 
 ### Mandatory /compact reminders
 1. NEED_COMPACT (>110K): write progress, decisions, changed files, and
