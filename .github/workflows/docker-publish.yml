@@ -45,9 +45,7 @@ jobs:
           context: mcp-server
           file: mcp-server/Dockerfile
           push: true
-          tags: |
-            moondoom/appsecgate-mcp:${{ steps.meta.outputs.version }}
-            ${{ contains(steps.meta.outputs.version, '-') && '' || 'moondoom/appsecgate-mcp:latest' }}
+          tags: moondoom/appsecgate-mcp:${{ steps.meta.outputs.version }}
 
       - name: Build and push master
         id: master
@@ -56,13 +54,55 @@ jobs:
           context: appsecgate-master
           file: appsecgate-master/Dockerfile
           push: true
-          tags: |
+          tags: moondoom/appsecgate-master:${{ steps.meta.outputs.version }}
+
+      - name: Tag latest for stable releases only
+        if: ${{ !contains(steps.meta.outputs.version, '-') }}
+        run: |
+          docker buildx imagetools create \
+            --tag moondoom/appsecgate-mcp:latest \
+            moondoom/appsecgate-mcp:${{ steps.meta.outputs.version }}
+          docker buildx imagetools create \
+            --tag moondoom/appsecgate-master:latest \
             moondoom/appsecgate-master:${{ steps.meta.outputs.version }}
-            ${{ contains(steps.meta.outputs.version, '-') && '' || 'moondoom/appsecgate-master:latest' }}
+
+      - name: Restore stable latest tags after RC1 mispublish
+        if: ${{ steps.meta.outputs.version == '0.2.0-rc1' }}
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          docker buildx imagetools create \
+            --tag moondoom/appsecgate-mcp:latest \
+            moondoom/appsecgate-mcp:0.1.0
+          python3 - <<'PY'
+          import json
+          import os
+          import urllib.request
+
+          login = urllib.request.Request(
+              "https://hub.docker.com/v2/users/login",
+              data=json.dumps({
+                  "username": os.environ["DOCKERHUB_USERNAME"],
+                  "password": os.environ["DOCKERHUB_TOKEN"],
+              }).encode(),
+              headers={"Content-Type": "application/json"},
+          )
+          with urllib.request.urlopen(login) as response:
+              token = json.load(response)["token"]
+          delete = urllib.request.Request(
+              "https://hub.docker.com/v2/repositories/moondoom/appsecgate-master/tags/latest",
+              method="DELETE",
+              headers={"Authorization": f"Bearer {token}"},
+          )
+          with urllib.request.urlopen(delete):
+              pass
+          PY
 
       - name: Smoke mcp-server image
         run: |
           docker run --rm --network=none --read-only \
+            --tmpfs=/home/appsecgate/.cache:rw,mode=1777 \
             moondoom/appsecgate-mcp:${{ steps.meta.outputs.version }} --help
 
       - name: Print image digests
