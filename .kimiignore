@@ -1,0 +1,25 @@
+# Agent session cache (digests, SESSION_STATE.md, task logs)
+.agent_cache/
+
+# Build artifacts and dependencies
+build/
+dist/
+node_modules/
+.venv/
+**/__pycache__/
+.pytest_cache/
+.ruff_cache/
+
+# Logs and dumps
+*.log
+*.tmp
+tmp/
+*.db
+*.sqlite
+*.sqlite3
+
+# Experiment corpora and runtime artifacts
+experiments/tp-0001/repos/
+experiments/tp-0001/runtime/
+experiments/tp-0001/artifacts/
+bi-dev-artifacts/

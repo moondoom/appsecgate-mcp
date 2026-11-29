@@ -94,3 +94,6 @@ experiments/tp-0001/fixtures/private-map.json
 
 # Dev BI verification artifacts (Playwright screenshots)
 bi-dev-artifacts/
+
+# Agent session cache (digests, keep-alive state, task logs)
+.agent_cache/
