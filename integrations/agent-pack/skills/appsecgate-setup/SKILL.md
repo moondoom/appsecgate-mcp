@@ -54,6 +54,7 @@ if [ ! -x "$PACK/scripts/setup" ]; then
     "$RELEASE/agent-pack-$PACK_VERSION.zip.sha256" --output "$ARCHIVE.sha256"
   (cd "$PACK_HOME/$PACK_VERSION" && sha256sum --check "$ARCHIVE.sha256")
   python3 -m zipfile -e "$ARCHIVE" "$PACK_HOME/$PACK_VERSION"
+  chmod u+x "$PACK/scripts/setup" "$PACK/scripts/doctor"
 fi
 test -x "$PACK/scripts/setup" && test -x "$PACK/scripts/doctor"
 python3 -c 'import json, sys; p = json.load(open(sys.argv[1], encoding="utf-8")); assert p["pack_version"] == sys.argv[2]' \
