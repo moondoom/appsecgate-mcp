@@ -56,6 +56,8 @@ def _sql(statement: str) -> str:
             # ADR-0025 (RBAC-2): identity tables.
             "roles": "name",
             "project_memberships": "user_id, project_key",
+            # ADR-0025 (RBAC-4): approval read-model.
+            "approval_requests": "request_id",
         }
         conflict = conflicts.get(table, "project_key, fp")
         assignments = ", ".join(f"{column}=EXCLUDED.{column}" for column in columns)
@@ -295,6 +297,7 @@ class PostgresDatabase:
             "events",
             "audit_log",
             "aggregates",
+            "approval_requests",
             "scan_runs",
             "triage_summaries",
             "project_summaries",

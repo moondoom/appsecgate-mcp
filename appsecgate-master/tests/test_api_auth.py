@@ -74,6 +74,11 @@ def test_openapi_contains_all_ms4_routes(master_client: TestClient):
         "/v1/keys",
         "/v1/keys/{key_id}",
         "/v1/keys/{key_id}/revoke",
+        # ADR-0025 §7 (RBAC-4): approval workflows.
+        "/v1/approvals",
+        "/v1/approvals/{request_id}/approve",
+        "/v1/approvals/{request_id}/reject",
+        "/v1/approvals/{request_id}/withdraw",
     }
     assert paths["/v1/events"]["post"]["responses"]["200"]
 

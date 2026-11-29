@@ -243,6 +243,73 @@ class AuditPushResponse(BaseModel):
     duplicates: int
 
 
+# --- ADR-0025 §7 (RBAC-4): approval workflows -------------------------------
+
+
+class ApprovalCreateRequest(BaseModel):
+    """Создание approval request (§4.1).
+
+    kind suppression: fp + scope (ci → chain [maintainer], global →
+    [maintainer, appsec]); risk_accept: fp; diff: branch + commit —
+    durable composite diff id (provisional owner ruling 2026-11-29, §10 q5).
+    ``client_event_id`` опционален (idempotency, ADR-0012 §6.6); без него
+    сервер генерирует UUID.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    kind: Literal["suppression", "risk_accept", "diff"]
+    fp: str | None = None
+    scope: Literal["ci", "global"] | None = None
+    branch: str | None = None
+    commit: str | None = None
+    reason: str | None = None
+    expires_at: str | None = None
+    client_event_id: str | None = None
+
+
+class ApprovalResponse(BaseModel):
+    request_id: str
+    project_key: str
+    kind: str
+    state: str
+    chain: list[str]
+    current_step: str | None
+    fp: str | None
+    scope: str | None
+    branch: str | None
+    commit: str | None
+    reason: str | None
+    expires_at: str | None
+    requester: str | None
+    created_at: str | None
+    resolver: str | None
+    resolver_role: str | None
+    resolved_at: str | None
+    comment: str | None
+
+
+class ApprovalCreateResponse(BaseModel):
+    request: ApprovalResponse
+    outcome: str  # accepted | duplicate (idempotent replay, ADR-0012 §6.6)
+
+
+class ApprovalsResponse(BaseModel):
+    approvals: list[ApprovalResponse]
+
+
+class ApprovalDecisionRequest(BaseModel):
+    """Комментарий approve/reject (ADR-0025 §4.1)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    comment: str | None = None
+
+
+class ApprovalDecisionResponse(BaseModel):
+    request: ApprovalResponse
+
+
 # --- ADR-0025 §2.5 (RBAC-2): управление API-ключами -------------------------
 
 

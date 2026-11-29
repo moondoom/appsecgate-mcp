@@ -56,11 +56,26 @@ class EventType(enum.StrEnum):
     TRIAGE_SUMMARY = "triage_summary"  # advisory LLM-триаж прогона
     PROJECT_SUMMARY = "project_summary"  # advisory LLM-описание проекта
     ASSESSMENT_SUMMARY = "assessment_summary"  # advisory оценка pattern (на pattern)
+    # ADR-0025 §4.1 (RBAC-4): approval workflows (агрегат approval_request).
+    APPROVAL_REQUESTED = "approval_requested"  # создание запроса → PENDING
+    APPROVAL_APPROVED = "approval_approved"  # аппрув шага; последний → APPROVED
+    APPROVAL_REJECTED = "approval_rejected"  # отказ → REJECTED (terminal)
+    APPROVAL_WITHDRAWN = "approval_withdrawn"  # отзыв запросчиком → WITHDRAWN
 
     @classmethod
     def finding_types(cls) -> set[EventType]:
-        """Все типы, кроме справочного config_policy и scan-level (ADR-0011)."""
-        return set(cls) - {cls.CONFIG_POLICY} - cls.scan_types()
+        """Finding-события (исключая config_policy, scan-level и approvals)."""
+        return set(cls) - {cls.CONFIG_POLICY} - cls.scan_types() - cls.approval_types()
+
+    @classmethod
+    def approval_types(cls) -> set[EventType]:
+        """Approval-события ADR-0025 §4.1: агрегат keyed by (project, request_id)."""
+        return {
+            cls.APPROVAL_REQUESTED,
+            cls.APPROVAL_APPROVED,
+            cls.APPROVAL_REJECTED,
+            cls.APPROVAL_WITHDRAWN,
+        }
 
     @classmethod
     def scan_types(cls) -> set[EventType]:
@@ -227,6 +242,21 @@ class MasterEvent(BaseModel):
     source: Literal["llm", "deterministic"] | None = None
     evidence_refs: list[dict[str, Any]] | None = None
 
+    # --- ADR-0025 §4.1 (RBAC-4): approval workflows ---------------------
+    # Агрегат approval_request keyed by (project, request_id). kind:
+    # suppression (target fp+scope) | risk_accept (target fp) | diff
+    # (target = composite (project, branch, commit) — provisional owner
+    # ruling 2026-11-29, §10 question 5).
+    request_id: str | None = None
+    approval_kind: Literal["suppression", "risk_accept", "diff"] | None = None
+    chain: list[str] | None = None  # ordered required approver roles (suppression)
+    comment: str | None = None  # комментарий approve/reject
+    # Снапшот actor'а и его роли на момент события (§5): fold детерминирован,
+    # поздние demotion не переписывают историю. Выставляется сервером при
+    # приёме workflow-событий, не доверяется клиенту.
+    actor: str | None = None
+    actor_role: str | None = None
+
     @field_validator("at", "expires_at", "started_at", "completed_at")
     @classmethod
     def _validate_utc(cls, value: str | None) -> str | None:
@@ -257,6 +287,8 @@ class MasterEvent(BaseModel):
             return self
         if self.event_type in EventType.scan_types():
             return self._check_scan_event_fields()
+        if self.event_type in EventType.approval_types():
+            return self._check_approval_fields()
         if not self.fp:
             raise ValueError(f"finding event {self.event_type.value} requires fp")
         if self.event_type is EventType.SUPPRESSED and self.scope is None:
@@ -269,6 +301,22 @@ class MasterEvent(BaseModel):
             (self.verdict_id, self.run_id, self.verdict, self.verdict_source, self.review_status)
         ):
             raise ValueError("triage_verdicted requires verdict identity and classification")
+        return self
+
+    def _check_approval_fields(self) -> MasterEvent:
+        """Обязательные поля approval-событий (ADR-0025 §4.1)."""
+        if not self.request_id:
+            raise ValueError(f"{self.event_type.value} requires request_id")
+        if self.event_type is not EventType.APPROVAL_REQUESTED:
+            return self
+        if self.approval_kind is None:
+            raise ValueError("approval_requested requires approval_kind")
+        if self.approval_kind == "suppression" and not (self.fp and self.scope):
+            raise ValueError("suppression request requires fp and scope")
+        if self.approval_kind == "risk_accept" and not self.fp:
+            raise ValueError("risk_accept request requires fp")
+        if self.approval_kind == "diff" and not (self.branch and self.commit):
+            raise ValueError("diff request requires branch and commit (composite diff id)")
         return self
 
     def _check_scan_event_fields(self) -> MasterEvent:

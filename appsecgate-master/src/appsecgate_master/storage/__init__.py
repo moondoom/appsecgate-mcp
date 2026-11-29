@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from appsecgate_master.storage.db import Database
 from appsecgate_master.storage.stores.aggregates import AggregateStore
+from appsecgate_master.storage.stores.approvals import ApprovalStore
 from appsecgate_master.storage.stores.audit import AuditLogStore
 from appsecgate_master.storage.stores.auth import AuthStore
 from appsecgate_master.storage.stores.events import MasterEventStore
@@ -13,6 +14,7 @@ from appsecgate_master.storage.stores.scan_runs import ScanRunsStore
 
 __all__ = [
     "AggregateStore",
+    "ApprovalStore",
     "AuditLogStore",
     "AuthStore",
     "Database",
@@ -34,6 +36,7 @@ async def init_schema(db: Database) -> None:
     await AuditLogStore(db).init_schema()
     await MasterEventStore(db).init_schema()
     await AggregateStore(db).init_schema()
+    await ApprovalStore(db).init_schema()
     await KnowledgeStore(db).init_schema()
     await ScanRunsStore(db).init_schema()
     await PatternStore(db).init_schema()

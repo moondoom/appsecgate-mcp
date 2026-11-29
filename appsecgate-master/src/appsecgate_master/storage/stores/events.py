@@ -32,12 +32,14 @@ CREATE TABLE IF NOT EXISTS events (
     project_key     TEXT NOT NULL,
     event_type      TEXT NOT NULL,
     fp              TEXT,
+    request_id      TEXT,              -- approval aggregate (ADR-0025 §4.1, RBAC-4)
     at              TEXT NOT NULL,     -- UTC ISO-8601
     payload         TEXT NOT NULL,     -- redacted JSON (MasterEvent)
     received_at     TEXT NOT NULL      -- UTC ISO-8601
 );
 CREATE INDEX IF NOT EXISTS idx_events_project_at ON events (project_key, at);
 CREATE INDEX IF NOT EXISTS idx_events_project_fp ON events (project_key, fp);
+CREATE INDEX IF NOT EXISTS idx_events_request ON events (project_key, request_id);
 CREATE TRIGGER IF NOT EXISTS trg_events_append_only_update
 BEFORE UPDATE ON events
 BEGIN SELECT RAISE(ABORT, 'events is append-only'); END;
@@ -76,6 +78,16 @@ class MasterEventStore:
         self.audit = AuditLogStore(db)
 
     async def init_schema(self) -> None:
+        from appsecgate_master.storage.postgres import PostgresDatabase
+
+        if not isinstance(self.db, PostgresDatabase):
+            columns = {
+                str(row["name"]) for row in await self.db.fetchall("PRAGMA table_info(events)")
+            }
+            if columns and "request_id" not in columns:
+                # Схема пересоздаётся с нуля (No-migration, ADR-0025 RBAC-4:
+                # колонка request_id). PG — пересоздание БД (ADR-0012).
+                await self.db.execute("DROP TABLE events")
         await self.db.execute_script(_EVENTS_DDL)
 
     async def ingest(self, events: Sequence[MasterEvent]) -> list[IngestOutcome]:
@@ -104,14 +116,15 @@ class MasterEventStore:
             return IngestOutcome(event.client_event_id, "rejected:redaction")
 
         inserted = await self.db.execute_rowcount(
-            "INSERT INTO events (client_event_id, event_id, project_key, event_type, fp, at,"
-            " payload, received_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO events (client_event_id, event_id, project_key, event_type, fp,"
+            " request_id, at, payload, received_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 event.client_event_id,
                 event.event_id,
                 event.project_key,
                 event.event_type.value,
                 event.fp,
+                event.request_id,
                 event.at,
                 event.model_dump_json(),
                 received_at,

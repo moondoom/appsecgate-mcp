@@ -9,11 +9,13 @@ from fastapi import FastAPI
 
 from appsecgate_master.api.config import MasterSettings
 from appsecgate_master.api.routes import router
+from appsecgate_master.api.routes_approvals import router as approvals_router
 from appsecgate_master.api.routes_keys import router as keys_router
 from appsecgate_master.api.routes_scans import router as scans_router
 from appsecgate_master.mcp import create_master_mcp
 from appsecgate_master.storage import (
     AggregateStore,
+    ApprovalStore,
     AuditLogStore,
     AuthStore,
     MasterEventStore,
@@ -38,6 +40,7 @@ def create_app(settings: MasterSettings | None = None) -> FastAPI:
         app.state.auth = AuthStore(db)
         app.state.events = MasterEventStore(db)
         app.state.aggregates = AggregateStore(db)
+        app.state.approvals = ApprovalStore(db)
         app.state.audit = AuditLogStore(db)
         app.state.scan_runs = ScanRunsStore(db)
         app.state.patterns = PatternStore(db)
@@ -53,6 +56,7 @@ def create_app(settings: MasterSettings | None = None) -> FastAPI:
     )
     app.state.settings = resolved
     app.include_router(router)
+    app.include_router(approvals_router)
     app.include_router(keys_router)
     app.include_router(scans_router)
     mcp_app = create_master_mcp(app)
