@@ -64,6 +64,23 @@ Kimi CLI 2.8.1 и **Pi >=1.0.0,<2.0.0** (evidence:
 docker pull moondoom/appsecgate-mcp:0.2.0
 ```
 
+### Kimi Code и Pi: управляемая установка Agent Pack
+
+Установите переносимые skills (выберите своего агента):
+
+```bash
+npx skills add https://github.com/moondoom/appsecgate-mcp \
+  --skill appsecgate --skill appsecgate-setup --agent kimi-code-cli --yes
+# Для Pi используйте: --agent pi
+```
+
+Затем напишите агенту: **«Установи AppSecGate для текущего проекта»**. Setup-skill
+даёт точный URL релиза Agent Pack 0.2.0-rc1, после подтверждения устанавливает его в
+пользовательский кэш, проверяет SHA-256 и запускает подтверждённые setup и doctor.
+Для Pi он также предоставляет шаг нативной установки `pi install`. Сами skills не
+устанавливают ни MCP server, ни Pi extension. Подробнее —
+в [руководстве Agent Pack](integrations/agent-pack/README.md#skills-first-guided-installation).
+
 ### Claude Code
 
 Добавьте в `<project>/.mcp.json`:

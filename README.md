@@ -64,6 +64,23 @@ never write to your source tree.
 docker pull moondoom/appsecgate-mcp:0.2.0
 ```
 
+### Kimi Code and Pi: guided Agent Pack
+
+Install the portable skills (choose your agent):
+
+```bash
+npx skills add https://github.com/moondoom/appsecgate-mcp \
+  --skill appsecgate --skill appsecgate-setup --agent kimi-code-cli --yes
+# For Pi, use: --agent pi
+```
+
+Then ask the agent: **"Install AppSecGate for the current project."** The setup
+skill provides an exact Agent Pack 0.2.0-rc1 release URL, installs it into the user
+cache only after confirmation, verifies its SHA-256 checksum, and runs the
+confirmed setup and doctor. For Pi it also supplies the native `pi install`
+step. Skills alone do not install the MCP server or Pi extension. See the
+[Agent Pack guide](integrations/agent-pack/README.md#skills-first-guided-installation).
+
 ### Claude Code
 
 Add to `<project>/.mcp.json`:

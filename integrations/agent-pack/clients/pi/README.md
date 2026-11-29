@@ -22,16 +22,30 @@ never writes configuration itself.
 
 ## Install and setup
 
+A skills-first installation is also supported:
+
+```sh
+npx skills add https://github.com/moondoom/appsecgate-mcp \
+  --skill appsecgate --skill appsecgate-setup --agent pi --yes
+```
+
+Then ask Pi to install AppSecGate for the current project. The setup skill
+provides the exact versioned release URL, user-cache destination and checksum
+verification for the Agent Pack. This skills command alone installs neither the
+MCP server nor this extension.
+
 ```sh
 # 1. Install the package into the trusted project (Pi project trust applies).
-pi install <path-or-ref-to-this-package>
+# The setup skill supplies PACK after an existing pack is located or the
+# explicitly confirmed, checksum-verified release bootstrap completes.
+pi install "$PACK/clients/pi"
 
 # 2. Explicit, confirmed setup writes .pi/mcp.json (never automatic).
-integrations/agent-pack/scripts/setup --client pi --project . --plan-only
-integrations/agent-pack/scripts/setup --approve-plan <digest> --project .
+"$PACK/scripts/setup" --client pi --project . --plan-only
+"$PACK/scripts/setup" --approve-plan <digest> --project .
 
 # 3. Verify through real MCP calls.
-integrations/agent-pack/scripts/doctor --client pi --project .
+"$PACK/scripts/doctor" --client pi --project .
 ```
 
 Automatic skill loading is best effort. Explicit invocation

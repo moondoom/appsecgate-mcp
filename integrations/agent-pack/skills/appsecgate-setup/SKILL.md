@@ -26,34 +26,77 @@ confirms every plan before anything is written.
   refuses project-id mismatches and duplicate AppSecGate entries with a
   migration plan instead of overwriting them.
 
+## Locate or bootstrap Agent Pack
+
+A skills-only installation (for example, `npx skills add`) does not include the
+setup/doctor executables or a native client package. Never guess `<pack>`.
+
+If the current checkout contains `integrations/agent-pack/scripts/setup`, set
+`PACK` to the absolute path of `integrations/agent-pack` and continue. Otherwise,
+show the following exact Agent Pack 0.2.0 bootstrap plan and obtain explicit user
+confirmation before running it. It writes only to the user cache, downloads over
+HTTPS, verifies the release checksum before extraction, and does not configure a
+project:
+
+```sh
+PACK_VERSION=0.2.0
+RELEASE_VERSION=0.2.0-rc1
+PACK_HOME="${XDG_CACHE_HOME:-$HOME/.cache}/appsecgate/agent-pack"
+PACK="$PACK_HOME/$PACK_VERSION/agent-pack-$PACK_VERSION"
+ARCHIVE="$PACK_HOME/$PACK_VERSION/agent-pack-$PACK_VERSION.zip"
+RELEASE="https://github.com/moondoom/appsecgate-mcp/releases/download/v$RELEASE_VERSION"
+
+if [ ! -x "$PACK/scripts/setup" ]; then
+  mkdir -p "$PACK_HOME/$PACK_VERSION"
+  curl --proto '=https' --tlsv1.2 --fail --location \
+    "$RELEASE/agent-pack-$PACK_VERSION.zip" --output "$ARCHIVE"
+  curl --proto '=https' --tlsv1.2 --fail --location \
+    "$RELEASE/agent-pack-$PACK_VERSION.zip.sha256" --output "$ARCHIVE.sha256"
+  (cd "$PACK_HOME/$PACK_VERSION" && sha256sum --check "$ARCHIVE.sha256")
+  python3 -m zipfile -e "$ARCHIVE" "$PACK_HOME/$PACK_VERSION"
+fi
+test -x "$PACK/scripts/setup" && test -x "$PACK/scripts/doctor"
+python3 -c 'import json, sys; p = json.load(open(sys.argv[1], encoding="utf-8")); assert p["pack_version"] == sys.argv[2]' \
+  "$PACK/manifest/compatibility.json" "$PACK_VERSION"
+```
+
+If the release is unavailable, the checksum fails, or a partial installation
+blocks extraction, stop and report the error; do not fall back to `main`, a
+floating version, or an unverified archive. Use this absolute `PACK` in every
+command below.
+
 ## Steps
 
 1. Detect the environment: Python 3.12+ on the host, Docker, the current
    project root, and any existing AppSecGate configuration
    (for Kimi Code: `.kimi-code/mcp.json` in the project root).
-2. Build and surface a plan:
+2. For Pi only, present `pi install "$PACK/clients/pi"` and install the native
+   package only after explicit confirmation. Pi project trust still applies.
+   Generic MCP clients need no wrapper; the Kimi plugin is optional for MCP
+   setup and is required only for its native hooks and session integration.
+3. Build and surface a plan:
 
    ```sh
-   <pack>/scripts/setup --client <client> --project <root> --plan-only
+   "$PACK/scripts/setup" --client <client> --project <root> --plan-only
    ```
 
    Show the user the rendered plan and its system-computed digest. The plan
    binds the client, project root/id, exact configuration changes, pinned
    image digest, pack version, and an expiry.
-3. Apply only after explicit confirmation:
+4. Apply only after explicit confirmation:
    - interactive: run setup without `--plan-only`; it prints the plan and
      requires typing `yes`;
-   - headless: `<pack>/scripts/setup --approve-plan <digest> --project <root>`.
+   - headless: `"$PACK/scripts/setup" --approve-plan <digest> --project <root>`.
      The digest is one-time; a missing, expired, or mismatched digest is
      refused.
-4. Verify with real MCP calls:
+5. Verify with real MCP calls:
 
    ```sh
-   <pack>/scripts/doctor --client <client> --project <root>
+   "$PACK/scripts/doctor" --client <client> --project <root>
    ```
 
    Report the per-category result (`setup`, `project`, `environment`,
    `compatibility`, `scanner`). Setup is complete only when doctor is ready.
-5. If doctor is `not_ready`, follow each check's `next_action`. A missing
+6. If doctor is `not_ready`, follow each check's `next_action`. A missing
    image yields the exact approved pull command for the pinned digest —
    present it; never pull without user confirmation.

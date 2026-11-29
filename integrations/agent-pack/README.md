@@ -53,8 +53,9 @@ Code CLI run passes; see `conformance/kimi/README.md`.
   - `appsecgate/references/tools.md` — **generated** progressive-disclosure
     tool reference (from live `mcp-server` registrations + README table;
     drift fails the build)
-  - `appsecgate-setup/SKILL.md` — explicit-invocation setup guidance; the
-    skill executes nothing, every change goes through confirmed setup
+  - `appsecgate-setup/SKILL.md` — explicit-invocation setup guidance with a
+    versioned, checksum-verified release bootstrap; the skill executes nothing,
+    every retrieval and configuration change requires confirmation
   - `tools/generate_tool_reference.py` — stdlib generator/consistency check
 - `clients/kimi/` — Kimi Code reference plugin (AP-1): manifest with the
   shared skills, text-only `sessionStart.skill`, one PostToolUse reminder
@@ -73,6 +74,32 @@ integrations/agent-pack/scripts/setup --client generic --project /path/to/repo \
                        # derived canonically (16-hex, server-equivalent)
 integrations/agent-pack/scripts/setup --approve-plan <digest> --project /path/to/repo
 integrations/agent-pack/scripts/doctor --client generic --project /path/to/repo
+```
+
+### Skills-first guided installation
+
+Install only the portable skills when using an Agent Skills installer:
+
+```sh
+npx skills add https://github.com/moondoom/appsecgate-mcp \
+  --skill appsecgate --skill appsecgate-setup --agent pi --yes
+```
+
+For Kimi Code, replace `--agent pi` with `--agent kimi-code-cli`. This command
+does not install the MCP server or the Pi extension. Ask the agent to **install
+AppSecGate for the current project**. The setup skill then locates an existing
+pack or presents the exact 0.2.0-rc1 distribution bootstrap (pack version
+0.2.0), verifies its
+checksum, installs the native Pi package when applicable, and continues through
+confirmed setup and doctor. Downloading the pack and installing a client package
+are separate explicitly confirmed operations.
+
+The bootstrap downloads these release assets into the user cache, never into the
+scanned project:
+
+```text
+https://github.com/moondoom/appsecgate-mcp/releases/download/v0.2.0-rc1/agent-pack-0.2.0.zip
+https://github.com/moondoom/appsecgate-mcp/releases/download/v0.2.0-rc1/agent-pack-0.2.0.zip.sha256
 ```
 
 `--project-id` is an optional override and must be canonical
@@ -95,10 +122,11 @@ back after the post-apply doctor.
 | Target | What it does |
 |--------|--------------|
 | `make check` | tests + reference drift check + Kimi plugin build + Kimi conformance suite |
-| `make test` | the 53 core `unittest` tests |
+| `make test` | the core `unittest` suite |
 | `make references` / `references-check` | regenerate / verify the tool reference |
 | `make kimi-plugin` | assemble `clients/kimi/dist/appsecgate/` |
 | `make conformance-kimi` | run the ADR-0022 §12 Kimi harness suite |
+| `make dist` | build a reproducible base ZIP and external SHA-256 sidecar |
 
 The installation skill executes nothing: configuration changes happen only
 through an explicit interactive confirmation or a one-time approved plan

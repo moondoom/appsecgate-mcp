@@ -5,7 +5,7 @@ on:
     tags: ["v*.*.*"]
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   docker:
@@ -24,12 +24,13 @@ jobs:
         run: |
           set -euo pipefail
           V="${{ steps.meta.outputs.version }}"
-          grep -q "^version = \"$V\"" mcp-server/pyproject.toml
-          grep -q "^__version__ = \"$V\"" mcp-server/src/appsecgate_mcp/__init__.py
-          grep -q "^version = \"$V\"" appsecgate-master/pyproject.toml
-          grep -q "^__version__ = \"$V\"" appsecgate-master/src/appsecgate_master/__init__.py
-          grep -q "^version = \"$V\"" appsecgate-agent/pyproject.toml
-          grep -q "\"version\": \"$V\"" server.json
+          BASE="${V%%-*}"
+          grep -q "^version = \"$BASE\"" mcp-server/pyproject.toml
+          grep -q "^__version__ = \"$BASE\"" mcp-server/src/appsecgate_mcp/__init__.py
+          grep -q "^version = \"$BASE\"" appsecgate-master/pyproject.toml
+          grep -q "^__version__ = \"$BASE\"" appsecgate-master/src/appsecgate_master/__init__.py
+          grep -q "^version = \"$BASE\"" appsecgate-agent/pyproject.toml
+          grep -q "\"version\": \"$BASE\"" server.json
 
       - name: Log in to Docker Hub
         uses: docker/login-action@v3
@@ -46,7 +47,7 @@ jobs:
           push: true
           tags: |
             moondoom/appsecgate-mcp:${{ steps.meta.outputs.version }}
-            moondoom/appsecgate-mcp:latest
+            ${{ contains(steps.meta.outputs.version, '-') && '' || 'moondoom/appsecgate-mcp:latest' }}
 
       - name: Build and push master
         id: master
@@ -57,7 +58,7 @@ jobs:
           push: true
           tags: |
             moondoom/appsecgate-master:${{ steps.meta.outputs.version }}
-            moondoom/appsecgate-master:latest
+            ${{ contains(steps.meta.outputs.version, '-') && '' || 'moondoom/appsecgate-master:latest' }}
 
       - name: Smoke mcp-server image
         run: |
@@ -68,6 +69,31 @@ jobs:
         run: |
           echo "mcp: ${{ steps.mcp.outputs.digest }}"
           echo "master: ${{ steps.master.outputs.digest }}"
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build Agent Pack with the published image digest
+        run: |
+          python3 integrations/agent-pack/build.py \
+            --image-digest "${{ steps.mcp.outputs.digest }}" \
+            --output release/agent-pack-0.2.0.zip
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          args=(--generate-notes --verify-tag --title "AppSecGate ${{ steps.meta.outputs.version }}")
+          if [[ "${GITHUB_REF_NAME}" == *-* ]]; then
+            args+=(--prerelease)
+          fi
+          gh release create "${GITHUB_REF_NAME}" \
+            release/agent-pack-0.2.0.zip \
+            release/agent-pack-0.2.0.zip.sha256 \
+            "${args[@]}"
 
       - name: Update Docker Hub description
         uses: peter-evans/dockerhub-description@v4

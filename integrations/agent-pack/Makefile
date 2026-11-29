@@ -1,4 +1,4 @@
-.PHONY: check test references references-check kimi-plugin conformance-kimi
+.PHONY: check test references references-check kimi-plugin conformance-kimi dist
 
 PYTHON ?= python3
 
@@ -18,3 +18,6 @@ kimi-plugin:
 
 conformance-kimi:
 	$(PYTHON) conformance/kimi/run.py
+
+dist:
+	$(PYTHON) build.py
