@@ -162,7 +162,13 @@ def test_skills_front_matter_and_guardrails() -> None:
 
 def test_skills_reference_real_mcp_tools_only() -> None:
     real_tools = _real_mcp_tools()
-    assert real_tools == {"describe_schema", "query_findings_db"}
+    assert real_tools == {
+        "describe_schema",
+        "query_findings_db",
+        # ADR-0025 §7 (RBAC-7): read tools approvals/policy.
+        "list_approvals",
+        "get_policy",
+    }
     for skill in _skill_files():
         text = skill.read_text(encoding="utf-8")
         # Numbered tool-call items in the "Tool calls" section, backticked.

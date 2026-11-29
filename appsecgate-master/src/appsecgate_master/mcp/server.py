@@ -185,6 +185,71 @@ def create_master_mcp(master_app: FastAPI) -> Any:
         )
         return result
 
+    @server.tool()
+    async def list_approvals(
+        state: str | None = None,
+        kind: str | None = None,
+        request: Request = _REQUEST,
+    ) -> dict[str, Any]:
+        """Approval queue read tool (ADR-0025 §7, RBAC-7).
+
+        Любая роль с finding:view:team; проект — из Bearer-контекста
+        (read-модель MCP однопроектная). Фильтры: state (PENDING/APPROVED/
+        REJECTED/WITHDRAWN), kind (suppression/risk_accept/diff).
+        """
+        denied = _forbidden(request, Permission.FINDING_VIEW_TEAM)
+        if denied is not None:
+            return denied
+        project = request.scope["project_key"]
+        approvals = await master_app.state.approvals.list(project, state=state, kind=kind)
+        return {
+            "status": "ok",
+            "project_key": project,
+            "approvals": [
+                {
+                    "request_id": item.request_id,
+                    "kind": item.kind,
+                    "state": item.state,
+                    "current_step": item.current_step,
+                    "fp": item.fp,
+                    "scope": item.scope,
+                    "branch": item.branch,
+                    "commit": item.commit,
+                    "reason": item.reason,
+                    "requester": item.requester,
+                    "created_at": item.created_at,
+                    "resolver": item.resolver,
+                    "resolver_role": item.resolver_role,
+                    "resolved_at": item.resolved_at,
+                    "comment": item.comment,
+                }
+                for item in approvals
+            ],
+        }
+
+    @server.tool()
+    async def get_policy(request: Request = _REQUEST) -> dict[str, Any]:
+        """Эффективная RBAC-матрица + POLICY_VERSION (policy:view, §3/§7)."""
+        denied = _forbidden(request, Permission.POLICY_VIEW)
+        if denied is not None:
+            return denied
+        from appsecgate_master.security.policy import (
+            POLICY_VERSION,
+            ROLE_PERMISSIONS,
+            Role,
+        )
+
+        return {
+            "status": "ok",
+            "policy_version": POLICY_VERSION,
+            "matrix": {
+                permission.value: sorted(
+                    role.value for role in Role if permission in ROLE_PERMISSIONS[role]
+                )
+                for permission in Permission
+            },
+        }
+
     return server.http_app(
         path="/",
         middleware=[ASGIMiddleware(BearerMiddleware, master_app=master_app)],

@@ -41,6 +41,9 @@ async def test_mcp_schema_and_read_only_query(master_client):
                 assert {tool.name for tool in tools.tools} == {
                     "describe_schema",
                     "query_findings_db",
+                    # ADR-0025 §7 (RBAC-7): read tools approvals/policy.
+                    "list_approvals",
+                    "get_policy",
                 }
                 schema = await session.call_tool("describe_schema", {})
                 assert schema.structuredContent["status"] == "ok"
