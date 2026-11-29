@@ -23,10 +23,24 @@ from collections.abc import Sequence
 from appsecgate_master.aggregate.matrix import TRANSITIONS
 from appsecgate_master.aggregate.state import CI_AFFECTING_SCOPES, FindingState
 from appsecgate_master.contracts.events import EventType, MasterEvent
+from appsecgate_master.security.policy import decision_rank
 
 # События, увеличивающие scan_count (positive-merge).
 _POSITIVE_MERGE: frozenset[EventType] = frozenset(
     {EventType.DISCOVERED, EventType.REAFFIRMED, EventType.REOPENED}
+)
+
+# ADR-0025 §5 (RBAC-6, правило 7): decision-class события, взвешиваемые по
+# рангу роли actor'а (снапшот actor_role в payload). Scan-originated события
+# (discovered, reaffirmed, not_found_in_scope, verify_fixed, reopened) не
+# взвешиваются никогда — ground truth beats opinion.
+_DECISION_EVENTS: frozenset[EventType] = frozenset(
+    {
+        EventType.SUPPRESSED,
+        EventType.UNSUPPRESSED,
+        EventType.RISK_ACCEPTED,
+        EventType.VERIFY_WONT_FIX,
+    }
 )
 
 
@@ -52,6 +66,14 @@ def apply_event(state: FindingState, event: MasterEvent) -> None:
     new_status = TRANSITIONS.get((state.status, event_type))
     if new_status is None:
         return  # ячейка «—»: no-op
+    if event_type in _DECISION_EVENTS:
+        # Правило 7 §5 (RBAC-6): decision-событие применяется, только если
+        # ранг его роли не ниже ранга уже выигравшего decision'а (высшая
+        # роль побеждает независимо от at; равные — LWW по правилу 5).
+        rank = decision_rank(event.actor_role)
+        if rank < state._decision_role_rank:
+            return
+        state._decision_role_rank = rank
 
     state.status = new_status
     state.status_updated_at = event.at
@@ -77,8 +99,9 @@ def apply_event(state: FindingState, event: MasterEvent) -> None:
         state.suppressed_at = None
         state.suppress_reason = None
         state.affects_ci = True
-    if event_type is EventType.REOPENED:
-        # Правило 3 §3.4: reopened после suppressed — новый цикл, подавление снято.
+    if event_type is EventType.REOPENED or new_status == "REOPENED":
+        # Правило 3 §3.4 + amended правило 3 (ADR-0025 §5): reopened/
+        # reaffirmed после suppressed — новый цикл, подавление снято.
         state.suppression_scope = None
         state.suppression_expires_at = None
         state.suppressed_at = None

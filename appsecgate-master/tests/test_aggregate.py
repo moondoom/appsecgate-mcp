@@ -85,8 +85,7 @@ def test_rule3_unapproved_ci_suppression_is_inert():
     """
     state, events = primed_state("SHOWN")
     state = fold_events(
-        events
-        + [make_event("suppressed", scope="ci", at=shift_at(BASE_AT, 5), reason="CI")],
+        events + [make_event("suppressed", scope="ci", at=shift_at(BASE_AT, 5), reason="CI")],
         project_key="proj",
         fp=FP,
     )

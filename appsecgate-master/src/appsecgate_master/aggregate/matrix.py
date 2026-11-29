@@ -64,6 +64,10 @@ TRANSITIONS: dict[tuple[str | None, EventType], str] = {
     ("SUPPRESSED", EventType.SUPPRESSION_EXPIRED): "SHOWN",
     ("SUPPRESSED", EventType.UNSUPPRESSED): "SHOWN",
     ("SUPPRESSED", EventType.REOPENED): "REOPENED",  # правило 3 §3.4
+    # Amended правило 3 (ADR-0025 §5, RBAC-6): reaffirmed после suppressed
+    # реактивирует находку — «suppress-then-still-present hides forever»
+    # закрыт; suppression остаётся в логе, positive-merge перезапускает цикл.
+    ("SUPPRESSED", EventType.REAFFIRMED): "REOPENED",
     # Повторный suppressed — обновление решения (LWW): аппрувнутое
     # ci/global поверх инертного edge-intent активирует его (ADR-0025 §4.2).
     ("SUPPRESSED", EventType.SUPPRESSED): "SUPPRESSED",

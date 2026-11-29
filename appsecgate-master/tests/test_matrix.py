@@ -68,11 +68,15 @@ def test_not_found_in_scope_on_terminal_is_noop(status: str):
 
 
 def test_suppression_lifecycle_matrix():
-    """SUPPRESSED→SHOWN только через suppression_expired/unsuppressed."""
+    """SUPPRESSED→SHOWN через suppression_expired/unsuppressed; reaffirmed —
+    amended правило 3 (ADR-0025 §5): реактивация в REOPENED (новый цикл)."""
     state, _ = primed_state("SUPPRESSED")
-    for event_type in ("reaffirmed", "not_found_in_scope", "verify_fixed"):
+    for event_type in ("not_found_in_scope", "verify_fixed"):
         _apply_extra(state, event_type)
         assert state.status == "SUPPRESSED"
+    _apply_extra(state, "reaffirmed")
+    assert state.status == "REOPENED"
+    state, _ = primed_state("SUPPRESSED")
     _apply_extra(state, "suppression_expired")
     assert state.status == "SHOWN"
     _apply_extra(state, "suppressed")

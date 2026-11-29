@@ -13,7 +13,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from enum import StrEnum
 
-POLICY_VERSION = "1.1.0"
+POLICY_VERSION = "1.2.0"
 
 
 class Role(StrEnum):
@@ -110,6 +110,30 @@ _MATRIX: dict[Permission, frozenset[Role]] = {
 }
 
 ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = _grants(_MATRIX)
+
+# ADR-0025 §5 (RBAC-6, fold rule 7): ранг роли для decision-class событий.
+# Вышестоящая роль побеждает независимо от at; ранг берётся из снапшота
+# actor_role в payload события (demotion не переписывает историю). События
+# без снапшота (edge-originated) — ранг 0. Scan-originated события никогда
+# не взвешиваются — ground truth.
+ROLE_RANK: dict[Role, int] = {
+    Role.ADMIN: 5,
+    Role.AUDITOR: 4,
+    Role.APPSEC: 3,
+    Role.MAINTAINER: 2,
+    Role.DEVELOPER: 1,
+}
+
+
+def decision_rank(role_name: str | None) -> int:
+    """Ранг actor_role-снапшота; неизвестная/отсутствующая роль → 0."""
+    if role_name is None:
+        return 0
+    try:
+        return ROLE_RANK[Role(role_name)]
+    except ValueError:
+        return 0
+
 
 # Апрувы требуют user-bound identity (ADR-0025 §2.4): сервисные ключи
 # никогда не аппрувят, чтобы audit всегда называл человека-аппрувера.

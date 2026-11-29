@@ -63,6 +63,9 @@ class FindingState:
     last_seen_scan_id: str | None = None
     # Служебное: событие, выполнившее последний переход.
     _last_event_type: str | None = field(default=None, repr=False)
+    # ADR-0025 §5 (RBAC-6, правило 7): ранг выигравшего decision-события.
+    # Не персистится — каждый rebuild пересчитывает fold из events.
+    _decision_role_rank: int = field(default=0, repr=False)
 
     @property
     def suppression_affects_ci(self) -> bool:

@@ -271,9 +271,7 @@ async def _emit_lifecycle_effect(
     fold; edge-originated без APPROVED запроса инертно). risk_accept →
     risk_accepted с request_id (новый терминальный статус RISK_ACCEPTED).
     """
-    event_type = (
-        EventType.SUPPRESSED if state.kind == "suppression" else EventType.RISK_ACCEPTED
-    )
+    event_type = EventType.SUPPRESSED if state.kind == "suppression" else EventType.RISK_ACCEPTED
     effect = MasterEvent(
         client_event_id=str(uuid.uuid4()),
         project_key=state.project_key,
