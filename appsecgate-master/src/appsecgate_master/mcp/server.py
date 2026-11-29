@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
-import secrets
 import time
 from typing import Any
 
@@ -13,10 +12,12 @@ from starlette.middleware import Middleware as ASGIMiddleware
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 
+from appsecgate_master.api.auth import resolve_bearer
 from appsecgate_master.security.policy import (
     Permission,
     is_allowed,
     resolve_legacy_principal,
+    resolve_user_principal,
 )
 from appsecgate_master.storage.postgres import set_project
 from appsecgate_master.storage.query import run_query
@@ -82,19 +83,6 @@ _SCHEMA = {
 _CALLS: dict[str, list[float]] = {}
 
 
-async def _authenticate(app: FastAPI, authorization: str) -> str | None:
-    if not authorization.lower().startswith("bearer "):
-        return None
-    bearer = authorization[7:]
-    settings = app.state.settings
-    if settings.database_url is not None:
-        return await app.state.db.authenticate_key(bearer)
-    for project, api_key in settings.api_keys.items():
-        if secrets.compare_digest(bearer, api_key):
-            return project
-    return None
-
-
 class BearerMiddleware:
     def __init__(self, app: Any, *, master_app: FastAPI) -> None:
         self.app = app
@@ -105,17 +93,41 @@ class BearerMiddleware:
             await self.app(scope, receive, send)
             return
         headers = {key.decode().lower(): value.decode() for key, value in scope["headers"]}
-        project = await _authenticate(self.master_app, headers.get("authorization", ""))
+        authorization = headers.get("authorization", "")
+        principal, project = await self._resolve(authorization)
         if project is None:
             response = JSONResponse({"detail": "missing or invalid bearer token"}, status_code=401)
             await response(scope, receive, send)
             return
         scope["project_key"] = project
-        # ADR-0025 RBAC-1: principal для deny-by-default проверок в тулах.
-        scope["principal"] = resolve_legacy_principal(project)
+        # ADR-0025 RBAC-1/2: principal для deny-by-default проверок в тулах;
+        # None (неизвестная роль/scope) → отказ на уровне тулов, не 401.
+        scope["principal"] = principal
         if self.master_app.state.settings.database_url is not None:
             set_project(project)
         await self.app(scope, receive, send)
+
+    async def _resolve(self, authorization: str) -> tuple[Any, str | None]:
+        """Bearer → (principal, project). Read-модель MCP однопроектная:
+
+        user-bound ключ допустим только с ровно одним membership-грантом
+        (несколько/ноль грантов → fail-closed 401; мультипроектный read
+        остаётся у REST, ADR-0025 §10 open question 2).
+        """
+        if not authorization.lower().startswith("bearer "):
+            return None, None
+        context = await resolve_bearer(self.master_app, authorization[7:])
+        if context is None:
+            return None, None
+        if context.is_user:
+            assert context.user_id is not None
+            if len(context.memberships) != 1:
+                return None, None
+            project, role_name = next(iter(context.memberships.items()))
+            return resolve_user_principal(context.user_id, project, role_name), project
+        assert context.project_key is not None
+        principal = resolve_legacy_principal(context.project_key, context.scope, context.key_id)
+        return principal, context.project_key
 
 
 def _forbidden(request: Request, permission: Permission) -> dict[str, Any] | None:

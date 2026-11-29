@@ -241,3 +241,53 @@ class AuditPushResponse(BaseModel):
     project: str
     recorded: int
     duplicates: int
+
+
+# --- ADR-0025 §2.5 (RBAC-2): управление API-ключами -------------------------
+
+
+class KeyCreateRequest(BaseModel):
+    """Создание ключа: service (project+scope) или user-bound (user_id).
+
+    Ровно одна ветка: ``project_key``+``scope`` для CI/service-агентов
+    (expires_at обязателен, ≤ 90 дней — §2.5a) или ``user_id`` для
+    workstation-агентов (гранты из project_memberships, §2.5b).
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    label: str = Field(min_length=1)
+    project_key: str | None = None
+    scope: Literal["reader", "writer", "admin"] | None = None
+    user_id: int | None = None
+    expires_at: str | None = None  # UTC ISO-8601
+    scan_run_id: str | None = None  # optional per-run attribution (§2.5a)
+
+
+class KeyResponse(BaseModel):
+    key_id: str
+    project_key: str | None
+    user_id: int | None
+    scope: str | None
+    label: str
+    created_by: str
+    created_at: str
+    expires_at: str | None
+    revoked_at: str | None
+    scan_run_id: str | None
+
+
+class KeyCreateResponse(BaseModel):
+    """Raw-ключ возвращается один раз при создании; дальше — только sha256."""
+
+    key: str
+    record: KeyResponse
+
+
+class KeysResponse(BaseModel):
+    keys: list[KeyResponse]
+
+
+class KeyRevokeResponse(BaseModel):
+    key_id: str
+    revoked_at: str

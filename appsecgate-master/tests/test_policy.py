@@ -40,6 +40,7 @@ EXPECTED: dict[Permission, frozenset[Role]] = {
     Permission.METRICS_VIEW_ALL: frozenset({S, A, X}),
     Permission.AUDIT_VIEW: frozenset({A, X}),
     Permission.USER_MANAGE: frozenset({X}),
+    Permission.KEY_MANAGE: frozenset({X}),
     Permission.RISK_ACCEPT: frozenset({A, X}),
     Permission.APPROVAL_REQUEST: frozenset({D, M, S, X}),
 }

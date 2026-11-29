@@ -14,6 +14,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 
 from appsecgate_master.api.auth import (
+    AuthContext,
     authenticate,
     authenticate_admin,
     authorize_project,
@@ -40,7 +41,7 @@ from appsecgate_master.api.schemas import (
 from appsecgate_master.security.policy import Permission, Principal
 
 router = APIRouter()
-Authenticated = Annotated[str, Depends(authenticate)]
+Authenticated = Annotated[AuthContext, Depends(authenticate)]
 Admin = Annotated[str, Depends(authenticate_admin)]
 Project = Annotated[str, Query(min_length=1)]
 

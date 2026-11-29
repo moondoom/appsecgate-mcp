@@ -1,6 +1,6 @@
 # ADR-0025: Master RBAC and approval workflows
 
-**Status:** Accepted (owner approved implementation 2026-11-28); RBAC-1 implemented 2026-11-28
+**Status:** Accepted (owner approved implementation 2026-11-28); RBAC-1 implemented 2026-11-28, RBAC-2 implemented 2026-11-29
 **Date:** 2026-11-28
 **File:** `docs/adr/ADR-0025-master-rbac-and-approval-workflows.md`
 **Context:** Phase 3 (product vision §5.3). Phase 2 delivered the auth foundation (ADR-0012 §6.9): per-project API keys, RLS with a principal-agnostic `app.current_can_access_project()`, and empty `users`/`roles`/`project_memberships`/`sessions` tables created specifically so Phase 3 needs no schema migration. This ADR defines the role/permission model, the approval workflows, and their interaction with the event-sourced finding lifecycle (ADR-0006).
@@ -220,7 +220,7 @@ Master MCP (read-only per ADR-0013/0015) gains read tools for the approvals queu
 | # | Content | Depends on |
 |---|---|---|
 | **RBAC-1** | Policy module: permission enum, `ROLE_PERMISSIONS`, `POLICY_VERSION`; `require_permission` dependency; deny-by-default wiring on all existing REST routes and read-only master MCP tools. Tests: every §5.3.1 matrix cell allow/deny; unknown role → 403. **Implemented 2026-11-28** (`security/policy.py`, POLICY_VERSION 1.0.0). | — |
-| **RBAC-2** | Identity: `api_keys.user_id` column, user-bound key auth, membership resolution, scope→role mapping for legacy keys. Tests: legacy key regression matrix (§2.4); user key with memberships in two projects and different roles. | RBAC-1 |
+| **RBAC-2** | Identity: `api_keys.user_id` column, user-bound key auth, membership resolution, scope→role mapping for legacy keys. Tests: legacy key regression matrix (§2.4); user key with memberships in two projects and different roles. **Implemented 2026-11-29** (`storage/stores/auth.py`, `api/routes_keys.py`, extended `api/auth.py` `AuthContext`; admin-only key-management endpoints `/v1/keys` with scope ceiling, ≤90-day cap for service keys, revocation; audit `auth_key_issued`/`auth_key_revoked`/`auth_revoked`/`auth_expired`; POLICY_VERSION 1.1.0 adds `key:manage` → admin). | RBAC-1 |
 | **RBAC-3** | RLS/parity: activate `user` branch of `current_can_access_project`; SQLite store principal filtering; dual-backend parity suite. Tests: user without membership → empty result (not 403); unset context → 0 rows, both backends. | RBAC-2 |
 | **RBAC-4** | Approval event types + fold + request aggregate; REST endpoints §7. Tests: state machine transitions incl. duplicate/replay, terminal-state rejection, two-step suppression chain, dedup by `client_event_id`. | RBAC-1 |
 | **RBAC-5** | Lifecycle extension: `RISK_ACCEPTED` status + `risk_accepted` event, matrix and gate changes (§4.2); approved-only suppression pull filter (§4.3). Tests: full §2.1 matrix re-run, gate row for `RISK_ACCEPTED`, unapproved ci/global suppression inert in fold, pull endpoint filter. | RBAC-4 |

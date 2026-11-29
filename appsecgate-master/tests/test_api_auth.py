@@ -70,6 +70,10 @@ def test_openapi_contains_all_ms4_routes(master_client: TestClient):
         "/v1/pattern-library/{pattern_id}",
         "/v1/pattern-promotion/candidates",
         "/v1/pattern-promotion/{candidate_id}/review",
+        # ADR-0025 §2.5 (RBAC-2): key management.
+        "/v1/keys",
+        "/v1/keys/{key_id}",
+        "/v1/keys/{key_id}/revoke",
     }
     assert paths["/v1/events"]["post"]["responses"]["200"]
 

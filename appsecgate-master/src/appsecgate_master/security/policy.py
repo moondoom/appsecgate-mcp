@@ -13,7 +13,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from enum import StrEnum
 
-POLICY_VERSION = "1.0.0"
+POLICY_VERSION = "1.1.0"
 
 
 class Role(StrEnum):
@@ -57,6 +57,8 @@ class Permission(StrEnum):
     RISK_ACCEPT = "risk:accept"
     EVENT_INGEST = "event:ingest"
     APPROVAL_REQUEST = "approval:request"
+    # Управление API-ключами (ADR-0025 §2.5, RBAC-2): только admin.
+    KEY_MANAGE = "key:manage"
 
 
 _ALL_ROLES = frozenset(Role)
@@ -96,6 +98,7 @@ _MATRIX: dict[Permission, frozenset[Role]] = {
     Permission.METRICS_VIEW_ALL: _EXPERT_ROLES,
     Permission.AUDIT_VIEW: frozenset({Role.AUDITOR, Role.ADMIN}),
     Permission.USER_MANAGE: frozenset({Role.ADMIN}),
+    Permission.KEY_MANAGE: frozenset({Role.ADMIN}),
     Permission.RISK_ACCEPT: frozenset({Role.AUDITOR, Role.ADMIN}),
     # Запросы создают Developer/Maintainer/AppSec (ADR-0025 §4.1); admin —
     # escape hatch; auditor только аттестует, не запрашивает.
@@ -148,23 +151,48 @@ def is_allowed(principal: Principal, permission: Permission) -> bool:
     return permission in effective_permissions(principal)
 
 
-def resolve_legacy_principal(project_key: str, scope: str | None = None) -> Principal | None:
+def resolve_legacy_principal(
+    project_key: str, scope: str | None = None, key_id: str | None = None
+) -> Principal | None:
     """Сервисный principal из legacy API-ключа (ADR-0025 §2.4).
 
     Неизвестный scope → None (fail-closed). Отсутствующий scope →
     ``LEGACY_DEFAULT_SCOPE``: ключи Phase 2 — full-access, поведение
-    сохраняется до записи scope в RBAC-2.
+    сохраняется; fallback заменяется записанным scope, как только он
+    зафиксирован в ``api_keys`` (RBAC-2). ``key_id`` — атрибуция audit
+    actor'а (§2.5); без него id выводится из project_key (старое поведение).
     """
     grant = LEGACY_SCOPE_GRANTS.get(scope or LEGACY_DEFAULT_SCOPE)
     if grant is None:
         return None
     role, extra = grant
     return Principal(
-        id=f"api-key:{project_key}",
+        id=f"api-key:{key_id or project_key}",
         project_key=project_key,
         role=role,
         is_service=True,
         extra_permissions=extra,
+    )
+
+
+def resolve_user_principal(
+    user_id: int | str, project_key: str, role_name: str
+) -> Principal | None:
+    """User-bound principal из membership-гранта (ADR-0025 §2.2).
+
+    Неизвестная роль → None (fail-closed, deny-by-default §2.3). Апрувы
+    доступны только user-bound identity (§2.4): ``is_service=False``,
+    поэтому ``effective_permissions`` не срезает ``APPROVAL_PERMISSIONS``.
+    """
+    try:
+        role = Role(role_name)
+    except ValueError:
+        return None
+    return Principal(
+        id=f"user:{user_id}",
+        project_key=project_key,
+        role=role,
+        is_service=False,
     )
 
 

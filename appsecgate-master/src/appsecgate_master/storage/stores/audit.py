@@ -98,6 +98,27 @@ class AuditLogStore:
             (client_event_id, project_key, tool, "agent_action", status, at),
         )
 
+    async def record_auth_event(
+        self,
+        *,
+        project_key: str,
+        key_id: str,
+        event_type: str,
+        outcome: str,
+        at: str | None = None,
+    ) -> None:
+        """Аудит идентичностей (ADR-0012 §6.9.5, ADR-0025 §2.5, RBAC-2).
+
+        ``event_type``: auth_key_issued | auth_key_revoked | auth_revoked |
+        auth_expired. ``fp``-колонка несёт ``key_id`` (атрибуция actor'а).
+        """
+        received_at = at or datetime.now(UTC).isoformat()
+        await self.db.execute(
+            "INSERT INTO audit_log (client_event_id, project_key, fp, event_type, outcome,"
+            " received_at) VALUES (?, ?, ?, ?, ?, ?)",
+            (str(uuid.uuid4()), project_key, key_id, event_type, outcome, received_at),
+        )
+
     async def list(
         self,
         *,

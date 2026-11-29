@@ -38,6 +38,9 @@ def _sql(statement: str) -> str:
             "assessment_summaries": "scan_run_id, pattern_id",
             "pattern_library": "pattern_id",
             "pattern_promotion_candidates": "candidate_id",
+            # ADR-0025 (RBAC-2): identity tables.
+            "roles": "name",
+            "project_memberships": "user_id, project_key",
         }
         conflict = conflicts.get(table, "project_key, fp")
         assignments = ", ".join(f"{column}=EXCLUDED.{column}" for column in columns)
@@ -154,8 +157,12 @@ class PostgresDatabase:
             await asyncio.to_thread(connection.close)
 
     async def authenticate_key(self, api_key: str) -> str | None:
+        """Legacy-lookup (project_key); полная запись — через AuthStore (RBAC-2)."""
         digest = hashlib.sha256(api_key.encode()).hexdigest()
-        row = await self.fetchone("SELECT project_key FROM api_keys WHERE key_hash = %s", (digest,))
+        row = await self.fetchone(
+            "SELECT project_key FROM api_keys WHERE key_hash = %s AND revoked_at IS NULL",
+            (digest,),
+        )
         return str(row["project_key"]) if row else None
 
     async def init_security(self, api_keys: dict[str, str]) -> None:
@@ -165,26 +172,50 @@ class PostgresDatabase:
                 key TEXT PRIMARY KEY, value TEXT NOT NULL
             );
             CREATE TABLE IF NOT EXISTS api_keys (
-                key_hash TEXT PRIMARY KEY,
-                project_key TEXT NOT NULL UNIQUE,
+                key_id TEXT PRIMARY KEY,
+                key_hash TEXT UNIQUE NOT NULL,
+                project_key TEXT,
+                user_id BIGINT,
+                scope TEXT,
+                label TEXT NOT NULL,
+                created_by TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                expires_at TEXT,
+                revoked_at TEXT,
+                scan_run_id TEXT
+            );
+            CREATE TABLE IF NOT EXISTS users (
+                id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                username TEXT UNIQUE NOT NULL,
                 created_at TEXT NOT NULL
             );
-            CREATE TABLE IF NOT EXISTS users (id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY);
             CREATE TABLE IF NOT EXISTS roles (name TEXT PRIMARY KEY);
             CREATE TABLE IF NOT EXISTS project_memberships (
-                user_id BIGINT, project_key TEXT, role_name TEXT
+                user_id BIGINT, project_key TEXT, role_name TEXT,
+                UNIQUE (user_id, project_key)
             );
             CREATE TABLE IF NOT EXISTS sessions (
                 id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY
             );
             """
         )
+        from appsecgate_master.storage.stores.auth import hash_key
+
         for project, api_key in api_keys.items():
-            digest = hashlib.sha256(api_key.encode()).hexdigest()
+            # Legacy config-ключи Phase 2: scope отсутствует → LEGACY_DEFAULT_SCOPE
+            # (ADR-0025 §2.4, goal G4 — поведение не меняется).
             await self.execute(
-                "INSERT INTO api_keys (key_hash, project_key, created_at) VALUES (%s, %s, %s) "
-                "ON CONFLICT (key_hash) DO NOTHING",
-                (digest, project, "1970-01-01T00:00:00Z"),
+                "INSERT INTO api_keys (key_id, key_hash, project_key, label, created_by,"
+                " created_at) VALUES (%s, %s, %s, %s, %s, %s)"
+                " ON CONFLICT (key_id) DO NOTHING",
+                (
+                    f"legacy:{project}",
+                    hash_key(api_key),
+                    project,
+                    "legacy-config",
+                    "system",
+                    "1970-01-01T00:00:00Z",
+                ),
             )
         await self.execute_script(
             """

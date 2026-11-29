@@ -9,7 +9,12 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from fastapi.responses import JSONResponse
 
 from appsecgate_master.aggregate.state import STATUSES, FindingState
-from appsecgate_master.api.auth import authenticate, authorize_project, require_permission
+from appsecgate_master.api.auth import (
+    AuthContext,
+    authenticate,
+    authorize_project,
+    require_permission,
+)
 from appsecgate_master.api.schemas import (
     AuditPushRequest,
     AuditPushResponse,
@@ -28,7 +33,7 @@ from appsecgate_master.contracts.events import EventType
 from appsecgate_master.security.policy import Permission, Principal
 
 router = APIRouter()
-Authenticated = Annotated[str, Depends(authenticate)]
+Authenticated = Annotated[AuthContext, Depends(authenticate)]
 Project = Annotated[str, Query(min_length=1)]
 
 # ADR-0025 RBAC-1: каждый маршрут объявляет требуемое право (deny-by-default).
@@ -62,7 +67,7 @@ async def push_events(
     authenticated: Authenticated,
     _allowed: EventIngest,
 ) -> JSONResponse:
-    if any(event.project_key != authenticated for event in payload.events):
+    if any(event.project_key != authenticated.project_key for event in payload.events):
         authorize_project(authenticated, "another-project")
 
     async with request.app.state.db.transaction():
@@ -194,20 +199,23 @@ async def push_audit(
     store = request.app.state.audit
     recorded = 0
     duplicates = 0
+    assert authenticated.project_key is not None  # EVENT_INGEST — service-only
     for entry in payload.entries:
         _utc_datetime(entry.at)
         if await store.has_event(entry.client_event_id):
             duplicates += 1
             continue
         await store.record_agent_action(
-            project_key=authenticated,
+            project_key=authenticated.project_key,
             client_event_id=entry.client_event_id,
             tool=entry.tool,
             status=entry.status,
             at=entry.at,
         )
         recorded += 1
-    return AuditPushResponse(project=authenticated, recorded=recorded, duplicates=duplicates)
+    return AuditPushResponse(
+        project=authenticated.project_key, recorded=recorded, duplicates=duplicates
+    )
 
 
 @router.get("/healthz", response_model=HealthResponse)
