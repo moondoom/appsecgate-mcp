@@ -93,16 +93,24 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          args=(--generate-notes --verify-tag --title "AppSecGate ${{ steps.meta.outputs.version }}")
-          if [[ "${GITHUB_REF_NAME}" == *-* ]]; then
-            args+=(--prerelease)
+          if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
+            gh release upload "${GITHUB_REF_NAME}" \
+              release/agent-pack-0.2.0.zip \
+              release/agent-pack-0.2.0.zip.sha256 \
+              --clobber
+          else
+            args=(--generate-notes --verify-tag --title "AppSecGate ${{ steps.meta.outputs.version }}")
+            if [[ "${GITHUB_REF_NAME}" == *-* ]]; then
+              args+=(--prerelease)
+            fi
+            gh release create "${GITHUB_REF_NAME}" \
+              release/agent-pack-0.2.0.zip \
+              release/agent-pack-0.2.0.zip.sha256 \
+              "${args[@]}"
           fi
-          gh release create "${GITHUB_REF_NAME}" \
-            release/agent-pack-0.2.0.zip \
-            release/agent-pack-0.2.0.zip.sha256 \
-            "${args[@]}"
 
       - name: Update Docker Hub description
+        continue-on-error: true
         uses: peter-evans/dockerhub-description@v4
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}

@@ -17,11 +17,15 @@ EXCLUDED_DIRS = {"dist", "__pycache__", ".pytest_cache", ".ruff_cache", "node_mo
 
 
 def release_files() -> list[tuple[str, Path]]:
-    files = [("LICENSE", ROOT.parents[1] / "LICENSE")]
+    packaged_license = ROOT / "LICENSE"
+    license_path = packaged_license if packaged_license.is_file() else ROOT.parents[1] / "LICENSE"
+    files = [("LICENSE", license_path)]
     for path in ROOT.rglob("*"):
         if not path.is_file() or path.suffix == ".pyc":
             continue
         relative = path.relative_to(ROOT)
+        if relative.as_posix() == "LICENSE":
+            continue
         if any(part in EXCLUDED_DIRS for part in relative.parts):
             continue
         files.append((relative.as_posix(), path))
