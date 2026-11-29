@@ -12,10 +12,25 @@ import psycopg
 from psycopg.rows import dict_row
 
 _PROJECT: ContextVar[str] = ContextVar("appsecgate_master_project", default="")
+_PRINCIPAL_TYPE: ContextVar[str] = ContextVar("appsecgate_master_principal_type", default="")
+_PRINCIPAL_ID: ContextVar[str] = ContextVar("appsecgate_master_principal_id", default="")
 _TX_CONNECTION: ContextVar[Any] = ContextVar("appsecgate_master_pg_connection", default=None)
 
 
 def set_project(project_key: str) -> None:
+    """Сервисный контекст (api_key): проект жёстко привязан к ключу."""
+    set_principal("api_key", "", project_key)
+
+
+def set_principal(principal_type: str, principal_id: str, project_key: str) -> None:
+    """Principal-контекст для RLS (ADR-0012 §6.9.3, ADR-0025 §6, RBAC-3).
+
+    Выставляется на запрос: ``api_key`` (project-bound ключ) или ``user``
+    (user-bound ключ, user_id из memberships). RLS-функция
+    ``app.current_can_access_project()`` резолвит ветку по типу.
+    """
+    _PRINCIPAL_TYPE.set(principal_type)
+    _PRINCIPAL_ID.set(principal_id)
     _PROJECT.set(project_key)
 
 
@@ -73,7 +88,13 @@ class PostgresDatabase:
     def _connect(self) -> Any:
         connection = psycopg.connect(self.dsn, row_factory=dict_row)
         project = _PROJECT.get()
-        connection.execute("SELECT set_config('app.project_key', %s, false)", (project,))
+        connection.execute("SELECT set_config('app.current_project', %s, false)", (project,))
+        connection.execute(
+            "SELECT set_config('app.principal_type', %s, false)", (_PRINCIPAL_TYPE.get(),)
+        )
+        connection.execute(
+            "SELECT set_config('app.principal_id', %s, false)", (_PRINCIPAL_ID.get(),)
+        )
         if self.app_role and project:
             # Только project-scoped запросы: init/auth/admin идут под владельцем.
             connection.execute(f"SET ROLE {self.app_role}")
@@ -235,9 +256,41 @@ class PostgresDatabase:
                 FOR EACH ROW EXECUTE FUNCTION reject_mutation();
                 """
             )
-        # RLS project-isolation (ADR-0012). Глобальные справочные таблицы
-        # (pattern_library, pattern_promotion_candidates, cve_*) — без RLS:
-        # project_key у них нет, записи — только через admin API (ADR-0011 §10).
+        # RLS project-isolation (ADR-0012 §6.9.3). Principal-агностичная
+        # функция: ветка api_key — жёсткая привязка проекта; ветка user —
+        # membership (активируется в Phase 3, ADR-0025 §6, RBAC-3).
+        # Fail-closed: без контекста — 0 строк. Политики не меняются.
+        await self.execute_script(
+            """
+            CREATE SCHEMA IF NOT EXISTS app;
+            CREATE OR REPLACE FUNCTION app.current_can_access_project(p_project_key TEXT)
+            RETURNS BOOLEAN
+            LANGUAGE plpgsql STABLE
+            AS $func$
+            DECLARE
+                v_type TEXT := current_setting('app.principal_type', true);
+                v_id   TEXT := current_setting('app.principal_id', true);
+                v_proj TEXT := current_setting('app.current_project', true);
+            BEGIN
+                IF v_type = 'api_key' THEN
+                    RETURN p_project_key = v_proj AND v_proj IS NOT NULL;
+                END IF;
+                IF v_type = 'user' AND v_id IS NOT NULL THEN
+                    RETURN EXISTS (
+                        SELECT 1 FROM project_memberships
+                        WHERE user_id = v_id::bigint AND project_key = p_project_key
+                    );
+                END IF;
+                RETURN FALSE;
+            EXCEPTION WHEN OTHERS THEN
+                RETURN FALSE;  -- fail-closed: невалидный principal_id
+            END;
+            $func$;
+            """
+        )
+        # Глобальные справочные таблицы (pattern_library,
+        # pattern_promotion_candidates, cve_*) — без RLS: project_key у них
+        # нет, записи — только через admin API (ADR-0011 §10).
         for table in (
             "events",
             "audit_log",
@@ -253,8 +306,8 @@ class PostgresDatabase:
                 ALTER TABLE {table} FORCE ROW LEVEL SECURITY;
                 DROP POLICY IF EXISTS project_isolation ON {table};
                 CREATE POLICY project_isolation ON {table}
-                USING (project_key = current_setting('app.project_key', true))
-                WITH CHECK (project_key = current_setting('app.project_key', true));
+                USING (app.current_can_access_project(project_key))
+                WITH CHECK (app.current_can_access_project(project_key));
                 """
             )
         if self.app_role:

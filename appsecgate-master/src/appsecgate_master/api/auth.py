@@ -119,6 +119,24 @@ async def resolve_bearer(app: FastAPI, raw_key: str) -> AuthContext | None:
     return None
 
 
+def _apply_pg_principal(settings: MasterSettings, context: AuthContext, project: str) -> None:
+    """Выставить RLS principal-контекст на PG (ADR-0012 §6.9.4, RBAC-3).
+
+    api_key-ветка: project привязан к ключу. user-ветка: principal_id =
+    user_id, current_project = целевой проект запроса — функция
+    ``app.current_can_access_project()`` проверяет membership.
+    """
+    if settings.database_url is None:
+        return
+    from appsecgate_master.storage.postgres import set_principal
+
+    if context.is_user:
+        assert context.user_id is not None
+        set_principal("user", str(context.user_id), project)
+    else:
+        set_principal("api_key", context.key_id or "", project)
+
+
 async def authenticate(
     request: Request,
     credentials: Annotated[HTTPAuthorizationCredentials | None, Security(_BEARER)] = None,
@@ -131,9 +149,7 @@ async def authenticate(
         raise _unauthorized()
     settings: MasterSettings = request.app.state.settings
     if settings.database_url is not None and context.project_key is not None:
-        from appsecgate_master.storage.postgres import set_project
-
-        set_project(context.project_key)
+        _apply_pg_principal(settings, context, context.project_key)
     return context
 
 
@@ -217,6 +233,11 @@ def require_permission(permission: Permission):
         principal = _resolve_principal(authenticated, request, permission)
         if principal is None or not is_allowed(principal, permission):
             raise _forbidden(permission)
+        # User-bound ключ: RLS-контекст выставляется на целевой проект
+        # запроса (сервисный контекст уже выставлен в authenticate).
+        if authenticated.is_user and principal.project_key is not None:
+            settings: MasterSettings = request.app.state.settings
+            _apply_pg_principal(settings, authenticated, principal.project_key)
         return principal
 
     return _dependency
