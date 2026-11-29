@@ -36,7 +36,7 @@ services:
       retries: 20
 
   master:
-    image: moondoom/appsecgate-master:0.1.0
+    image: moondoom/appsecgate-master:0.2.0
     container_name: appsecgate-bi-dev-master
     user: "1000:1000"
     read_only: true
@@ -76,6 +76,7 @@ services:
     volumes:
       - ./appsecgate-master/bi/dev/grafana/provisioning:/etc/grafana/provisioning:ro
       - ./appsecgate-master/bi/grafana/dashboard.json:/etc/grafana/dashboards/dashboard.json:ro
+      - ./appsecgate-master/bi/grafana/dashboard-projects.json:/etc/grafana/dashboards/dashboard-projects.json:ro
       - bi-dev-grafana-data:/var/lib/grafana
     depends_on:
       postgres:

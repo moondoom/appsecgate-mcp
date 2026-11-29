@@ -1,0 +1,112 @@
+{
+  "scope": "arithmetic consistency of published aggregates only; primary artifacts absent",
+  "total_checks": 15,
+  "failed": [],
+  "checks": [
+    {
+      "check": "verdicts_total",
+      "source": "REPORT funnel: 435 TP + 70 NR + 59 FP",
+      "computed": 564,
+      "expected": 564,
+      "status": "ok"
+    },
+    {
+      "check": "shown_minus_verdicts",
+      "source": "REPORT: 574 shown - 564 verdicts = 10 without verdict",
+      "computed": 10,
+      "expected": 10,
+      "status": "ok"
+    },
+    {
+      "check": "reviewed_pool",
+      "source": "REPORT: reviewed TP/NR = 435 + 70",
+      "computed": 505,
+      "expected": 505,
+      "status": "ok"
+    },
+    {
+      "check": "final_split",
+      "source": "REPORT: final 389 TP + 116 FP = reviewed pool",
+      "computed": 505,
+      "expected": 505,
+      "status": "ok"
+    },
+    {
+      "check": "model_tp_precision",
+      "source": "REPORT sec.4: 80.0% of 435 model TP stayed TP (348)",
+      "computed": 80.0,
+      "expected": 80.0,
+      "status": "ok"
+    },
+    {
+      "check": "nr_promotion_closure",
+      "source": "derived: 348 kept TP + (389-348) promoted NR; NR remainder 70-41=29 FP; 87 flips + 29 = 116",
+      "computed": 116,
+      "expected": 116,
+      "status": "ok"
+    },
+    {
+      "check": "category_sum",
+      "source": "FINDINGS: 371 SCA + 13 IaC + 4 secrets + 1 SAST",
+      "computed": 389,
+      "expected": 389,
+      "status": "ok"
+    },
+    {
+      "check": "share_SCA",
+      "source": "FINDINGS: 371/389",
+      "computed": 95.4,
+      "expected": 95.4,
+      "status": "ok"
+    },
+    {
+      "check": "share_IaC",
+      "source": "FINDINGS: 13/389",
+      "computed": 3.3,
+      "expected": 3.3,
+      "status": "ok"
+    },
+    {
+      "check": "share_secrets",
+      "source": "FINDINGS: 4/389",
+      "computed": 1.0,
+      "expected": 1.0,
+      "status": "ok"
+    },
+    {
+      "check": "share_SAST",
+      "source": "FINDINGS: 1/389",
+      "computed": 0.3,
+      "expected": 0.3,
+      "status": "ok"
+    },
+    {
+      "check": "sca_severity_sum",
+      "source": "FINDINGS: 157 critical + 214 high",
+      "computed": 371,
+      "expected": 371,
+      "status": "ok"
+    },
+    {
+      "check": "sca_ecosystem_sum",
+      "source": "FINDINGS: 276 npm + 82 PyPI + 11 Go + 2 crates.io",
+      "computed": 371,
+      "expected": 371,
+      "status": "ok"
+    },
+    {
+      "check": "iac_rule_sum",
+      "source": "FINDINGS: DS-0002 6 + DS-0029 6 + AWS-0104 1",
+      "computed": 13,
+      "expected": 13,
+      "status": "ok"
+    },
+    {
+      "check": "gate_repeat_cycles",
+      "source": "REPORT: 10 cycles x 8 tests",
+      "computed": 80,
+      "expected": 80,
+      "status": "ok"
+    }
+  ]
+}

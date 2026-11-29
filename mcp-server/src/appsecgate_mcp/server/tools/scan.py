@@ -9,6 +9,7 @@ from typing import Any
 from appsecgate_mcp.git import GitError, git_changed_files
 from appsecgate_mcp.models.finding import ScanResult
 from appsecgate_mcp.server.app import mcp
+from appsecgate_mcp.server.freshness import FRESHNESS_SCOPES, compute_scope_revision
 from appsecgate_mcp.server.logging_utils import _log_tool
 from appsecgate_mcp.server.output import (
     _build_diff_output,
@@ -47,6 +48,16 @@ async def _mark_scan_seen(state: SessionState, result: ScanResult) -> None:
         logger.warning("mark_scan_seen failed for scan_run_id=%s", scan_run_id)
 
 
+async def _register_scan(state: SessionState, result: ScanResult) -> None:
+    """Регистрирует результат + системную ревизию содержимого scope (AP-0)."""
+    state.register(result)
+    scope = "full" if result.meta.mode == "project" else result.meta.mode
+    if scope in FRESHNESS_SCOPES:
+        state.scan_revisions[scope] = await compute_scope_revision(
+            state.project_path, scope, result.meta.scanned_files
+        )
+
+
 @mcp.tool()
 @_log_tool
 async def scan_file(path: str) -> dict[str, Any]:
@@ -63,7 +74,7 @@ async def scan_file(path: str) -> dict[str, Any]:
         return {"error": f"file not found: {path}", "findings": [], "summary": {"total": 0}}
     rel = str(resolved.relative_to(Path(state.project_path).resolve()))
     result = await state.coordinator.scan([rel], mode="file")
-    state.register(result)
+    await _register_scan(state, result)
     await _mark_scan_seen(state, result)
     output = await _build_scan_output(state, result)
     # K3: весь ответ scan_file попадает агенту → mark_shown.
@@ -84,9 +95,12 @@ async def scan_diff() -> dict[str, Any]:
         empty = ScanResult()
         empty.meta.mode = "diff"
         empty.meta.scanned_files = []
+        # Пустой валидный diff — тоже завершённый скан: регистрируем ревизию,
+        # чтобы check_gate(scope="diff") отличал его от отсутствия скана (AP-0).
+        await _register_scan(state, empty)
         return await _build_diff_output(state, empty)
     result = await state.coordinator.scan(files, mode="diff")
-    state.register(result)
+    await _register_scan(state, result)
     await _mark_scan_seen(state, result)
     output = await _build_diff_output(state, result)
     # K3: в ответ scan_diff вошли top-20 → mark_shown по ним.
@@ -105,7 +119,7 @@ async def scan_project() -> dict[str, Any]:
     """
     state = await ensure_session()
     result = await state.coordinator.scan(["."], mode="project")
-    state.register(result)
+    await _register_scan(state, result)
     await _mark_scan_seen(state, result)
     report = await _build_project_report(state, result)
     # K3: в ответ scan_project вошли TOP-10 → mark_shown по ним.

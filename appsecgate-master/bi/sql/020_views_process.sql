@@ -5,18 +5,28 @@ BEGIN;
 
 -- Top Noisy Rules / FPR per rule, trailing 30 days, from triage_verdicted
 -- event payloads (rule-bearing verdicts only).
+-- Same taxonomy as 010_views_funnel.sql: when scanner is absent from the
+-- payload, the rule namespace decides (CVE-/GHSA- → cve, DS-\d+ → iac,
+-- gitleaks-style secret rule names → secret). The secret keywords match rule
+-- NAMES only, never credential values.
 CREATE OR REPLACE VIEW bi.bi_noisy_rules AS
 SELECT
     e.project_key,
     e.payload::jsonb ->> 'rule_id' AS rule_id,
     e.payload::jsonb ->> 'scanner' AS scanner,
     CASE
-        WHEN e.payload::jsonb ->> 'cve_id' IS NOT NULL THEN 'cve'
+        WHEN e.payload::jsonb ->> 'cve_id' IS NOT NULL
+            OR e.payload::jsonb ->> 'rule_id' ~ '^(CVE-|GHSA-)' THEN 'cve'
         WHEN e.payload::jsonb ->> 'scanner' IN ('gitleaks', 'trufflehog') THEN 'secret'
-        WHEN lower(e.payload::jsonb ->> 'rule_id') ~ '(iac|terraform|docker|k8s|kubernetes)'
+        WHEN lower(e.payload::jsonb ->> 'rule_id') ~
+            '(iac|terraform|docker|k8s|kubernetes|^ds-[0-9]+)'
             THEN 'iac'
         WHEN e.payload::jsonb ->> 'scanner' LIKE 'trivy%' THEN 'sca'
         WHEN e.payload::jsonb ->> 'scanner' ~ '^(semgrep|opengrep|sarif:)' THEN 'sast'
+        WHEN e.payload::jsonb ->> 'rule_id' ~ '^(home\.appsecgate|opt\.appsecgate)' THEN 'sast'
+        WHEN lower(e.payload::jsonb ->> 'rule_id') ~
+            '(api-key|private-key|access-token|secret|password|auth-header|credential)'
+            THEN 'secret'
         ELSE 'sast'
     END AS category,
     COUNT(*) FILTER (WHERE e.payload::jsonb ->> 'verdict' = 'FALSE_POSITIVE') AS fp_count,
@@ -35,7 +45,7 @@ WHERE e.event_type = 'triage_verdicted'
   AND NULLIF(e.at, '')::timestamptz >= now() - interval '30 days'
 GROUP BY 1, 2, 3, 4;
 
-COMMENT ON VIEW bi.bi_noisy_rules IS 'bi_dataset_version 0.1.0 (ADR-0026)';
+COMMENT ON VIEW bi.bi_noisy_rules IS 'bi_dataset_version 0.1.1 (ADR-0026)';
 
 -- Suppression Debt: active suppressions with age and expiry anomalies.
 -- suppress_reason is excluded: free text, redacted at ingest but still
@@ -59,7 +69,7 @@ SELECT
 FROM aggregates a
 WHERE a.suppression_scope IS NOT NULL;
 
-COMMENT ON VIEW bi.bi_suppression_debt IS 'bi_dataset_version 0.1.0 (ADR-0026)';
+COMMENT ON VIEW bi.bi_suppression_debt IS 'bi_dataset_version 0.1.1 (ADR-0026)';
 
 -- Local Catch Rate / escape proxy (approximation, see README): shown-local
 -- lifecycle events per day. Precise CI-escape marking requires a future
@@ -78,7 +88,7 @@ FROM events e
 WHERE e.fp IS NOT NULL
 GROUP BY 1, 2;
 
-COMMENT ON VIEW bi.bi_local_catch IS 'bi_dataset_version 0.1.0 (ADR-0026)';
+COMMENT ON VIEW bi.bi_local_catch IS 'bi_dataset_version 0.1.1 (ADR-0026)';
 
 -- Ingest health / rejection rates / MCP tool-call volume from audit_log.
 CREATE OR REPLACE VIEW bi.bi_audit_activity AS
@@ -93,6 +103,6 @@ SELECT
 FROM audit_log l
 GROUP BY 1, 2, 3;
 
-COMMENT ON VIEW bi.bi_audit_activity IS 'bi_dataset_version 0.1.0 (ADR-0026)';
+COMMENT ON VIEW bi.bi_audit_activity IS 'bi_dataset_version 0.1.1 (ADR-0026)';
 
 COMMIT;

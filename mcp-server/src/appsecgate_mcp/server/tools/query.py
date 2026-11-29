@@ -12,7 +12,7 @@ from appsecgate_mcp.server.app import mcp
 from appsecgate_mcp.server.logging_utils import _log_tool
 from appsecgate_mcp.server.tools.common import ensure_session
 from appsecgate_mcp.server.tools.config import _atomic_write
-from appsecgate_mcp.storage.query import ReadOnlyQueryError, run_query
+from appsecgate_mcp.storage.query import ReadOnlyQueryError, _validate_project_id, run_query
 
 
 @mcp.tool()
@@ -76,6 +76,11 @@ async def export_snapshot(
         return {"status": "error", "reason": f"unsupported format: {format}"}
     if state.project_id is None or "shown" not in state.databases:
         return {"status": "error", "reason": "session not initialized"}
+    if project_id is not None:
+        try:
+            _validate_project_id(project_id)
+        except ReadOnlyQueryError as exc:
+            return {"status": "error", "reason": str(exc)}
 
     pid = project_id or state.project_id
     db_path = state.databases["shown"].path

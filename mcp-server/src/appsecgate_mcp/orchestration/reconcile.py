@@ -52,7 +52,8 @@ async def negative_merge(
 
     Переходы выполняются только для находок в охвате тула и той же ветки
     (§2.4); при ``branch="<unknown>"`` — по ``project_id`` с предупреждением
-    (К10). ``FIXED``/``SUPPRESSED``/``WONT_FIX`` не трогаются (К7);
+    (К10). ``FIXED``/``SUPPRESSED``/``WONT_FIX``/``RISK_ACCEPTED`` не
+    трогаются (К7; RISK_ACCEPTED терминален до ``unsuppressed``, ADR-0025 §4.2);
     deleted-файлы (в охвате, но не отсканированы) переводят активные
     статусы с ``missed_scan_count=1``.
 
@@ -90,7 +91,7 @@ async def negative_merge(
         if fp in found_fingerprints:
             continue
         status = cand["status"]
-        if status in ("FIXED", "SUPPRESSED", "WONT_FIX"):
+        if status in ("FIXED", "SUPPRESSED", "WONT_FIX", "RISK_ACCEPTED"):
             continue  # К7: не трогаем
         if cand["file_path"] in deleted_files:
             updates.append((fp, "POTENTIALLY_FIXED", 1))

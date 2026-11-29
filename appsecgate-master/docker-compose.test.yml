@@ -1,0 +1,19 @@
+# Одноразовый изолированный PostgreSQL 16 для test conformance (MASTER-PG-01).
+# НЕ dev/prod БД: tmpfs-данные, отдельный project name, порт 55432, down -v.
+services:
+  postgres-test:
+    image: postgres:16
+    container_name: appsecgate-master-pg-test
+    environment:
+      POSTGRES_USER: appsecgate_test
+      POSTGRES_PASSWORD: appsecgate_test
+      POSTGRES_DB: appsecgate_test
+    ports:
+      - "55432:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U appsecgate_test -d appsecgate_test"]
+      interval: 1s
+      timeout: 3s
+      retries: 30

@@ -1,0 +1,20 @@
+{
+  "name": "@appsecgate/pi-agent-pack",
+  "version": "0.2.0",
+  "description": "AppSecGate Full Agent Pack for Pi: project-scoped MCP registration plus the portable appsecgate skills",
+  "license": "MIT",
+  "keywords": [
+    "pi-package"
+  ],
+  "pi": {
+    "extensions": [
+      "./extensions/*.ts"
+    ],
+    "skills": [
+      "./skills"
+    ]
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*"
+  }
+}

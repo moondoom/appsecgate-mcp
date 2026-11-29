@@ -10,6 +10,7 @@ from typing import Any
 import yaml
 from pydantic import ValidationError
 
+from appsecgate_mcp import MCP_CONTRACT_VERSION, __version__
 from appsecgate_mcp.config.loader import PROJECT_CONFIG_REL, ConfigLoader, deep_merge
 from appsecgate_mcp.config.models import Config
 from appsecgate_mcp.server.app import mcp
@@ -77,9 +78,16 @@ async def _reinitialize(state: SessionState) -> None:
 @mcp.tool()
 @_log_tool
 async def get_config() -> dict[str, Any]:
-    """Return the active (merged) session configuration."""
+    """Return the active (merged) session configuration.
+
+    Additive compatibility metadata (ADR-0022 §9): ``server_version`` —
+    версия пакета, ``mcp_contract_version`` — версия MCP-контракта tools.
+    """
     state = await ensure_session()
-    return state.config.model_dump(mode="json")
+    data = state.config.model_dump(mode="json")
+    data["server_version"] = __version__
+    data["mcp_contract_version"] = MCP_CONTRACT_VERSION
+    return data
 
 
 @mcp.tool()

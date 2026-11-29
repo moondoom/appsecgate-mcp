@@ -9,11 +9,60 @@ from appsecgate_mcp.git import GitError, git_current_branch, git_current_commit
 from appsecgate_mcp.models.finding import SARIF_SCANNER_PREFIX
 from appsecgate_mcp.orchestration.gate import GateEngine, GateReason, GateSummary
 from appsecgate_mcp.server.app import mcp
+from appsecgate_mcp.server.freshness import compute_scope_revision
 from appsecgate_mcp.server.logging_utils import _log_tool
+from appsecgate_mcp.server.session import SessionState
 from appsecgate_mcp.server.tools.common import ensure_session
 
 GateScope = Literal["file", "diff", "full"]
 GatePolicy = Literal["warn", "block", "escalate", "fix"]
+
+#: Scan-tool, восстанавливающий freshness scope (ADR-0022 §13, AP-0).
+_SCAN_TOOL_BY_SCOPE = {"file": "scan_file", "diff": "scan_diff", "full": "scan_project"}
+
+
+def _rescan_action(scope: str) -> str:
+    return f"run {_SCAN_TOOL_BY_SCOPE[scope]} and then check_gate(scope=\"{scope}\") again"
+
+
+async def _incomplete_reason(
+    state: SessionState, scope: str, result: Any
+) -> dict[str, Any] | None:
+    """Fail-incomplete guards: no_scan / stale_scan / incomplete_scan.
+
+    Скан без ревизии (записанный не через scan-тулы) freshness-проверку
+    не проходит по определению — проверяется только записанная ревизия.
+    """
+    if result is None:
+        return {
+            "type": "no_scan",
+            "reason": f"no {scope} scan was registered in this session",
+            "action": _rescan_action(scope),
+        }
+    recorded = state.scan_revisions.get(scope)
+    if recorded is not None:
+        current = await compute_scope_revision(
+            state.project_path, scope, list(recorded.covered_files)
+        )
+        if not recorded.matches(current):
+            return {
+                "type": "stale_scan",
+                "reason": (
+                    "covered files or git state changed since the last "
+                    f"{scope} scan; the previous result is not freshness evidence"
+                ),
+                "action": _rescan_action(scope),
+            }
+    if result.meta.errors:
+        return {
+            "type": "incomplete_scan",
+            "reason": (
+                f"the last {scope} scan completed with "
+                f"{len(result.meta.errors)} scanner error(s)"
+            ),
+            "action": _rescan_action(scope),
+        }
+    return None
 
 
 def _recommended_action(summary: GateSummary, policy: GatePolicy) -> str:
@@ -36,6 +85,10 @@ async def check_gate(scope: GateScope = "diff", policy: GatePolicy = "block") ->
     scope: file | diff | full. policy: warn | block | escalate | fix.
     The result is advisory: policy controls recommended_action, while should_fail
     always reflects the gate matrix. Uses local shown_findings state only.
+    Without a matching scan of this scope the result is incomplete (no_scan);
+    if covered files or git state changed since the scan it is stale_scan.
+    Incomplete results carry can_complete=false and recommended_action=rescan —
+    never a clean pass (ADR-0022 §13, AP-0).
     """
     state = await ensure_session()
     assert state.config is not None
@@ -67,12 +120,22 @@ async def check_gate(scope: GateScope = "diff", policy: GatePolicy = "block") ->
 
     engine = GateEngine(state.config, shown_store=state.shown_store, branch=branch)
     summary = await engine.evaluate_all(findings, mode="ci")
+
+    incomplete = await _incomplete_reason(state, scope, result)
+    if incomplete is not None:
+        # Никогда не «clean/pass»: advisory-результат без свежего скана —
+        # can_complete=false и действие rescan (ADR-0022 §13, AP-0).
+        warnings.append(f"gate incomplete: {incomplete['type']}")
     return {
         "should_fail": summary.should_fail,
         "by_reason": summary.by_reason,
         "blocked_fps": [d.fingerprint for d in summary.blocked],
         "warned_fps": [d.fingerprint for d in summary.warned],
-        "recommended_action": _recommended_action(summary, policy),
+        "recommended_action": (
+            "rescan" if incomplete is not None else _recommended_action(summary, policy)
+        ),
+        "can_complete": incomplete is None,
+        "incomplete": incomplete,
         "meta": {
             "policy": policy,
             "scope": scope,

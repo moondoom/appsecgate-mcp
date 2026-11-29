@@ -23,6 +23,9 @@ from appsecgate_master.storage.postgres import set_principal
 from appsecgate_master.storage.query import run_query
 
 _REQUEST = CurrentRequest()
+# Версия column-allowlist'ов describe_schema: bump при любом изменении
+# _SCHEMA (semver-дата; consumers могут pin'ить ожидания схемы).
+_SCHEMA_VERSION = "2026-11-29.2"
 _SCHEMA = {
     "v_triage_verdicts": [
         "project_key",
@@ -79,6 +82,55 @@ _SCHEMA = {
     ],
     "v_cve": ["cve_id", "payload", "source", "fetched_at", "content_hash"],
     "v_cve_affected": ["cve_id", "ecosystem", "package", "payload"],
+    # Operational views (0.2.0) — storage/stores/operational.py.
+    # Free-text поля не экспонируются; suppress_reason — осознанное
+    # исключение (untrusted, ADR-0026 §5).
+    "v_findings": [
+        "project_key",
+        "fp",
+        "status",
+        "severity",
+        "first_seen_at",
+        "last_seen_at",
+        "first_seen_branch",
+        "first_seen_commit",
+        "last_seen_branch",
+        "last_seen_commit",
+        "scan_count",
+        "missed_scan_count",
+        "verified_status",
+        "verified_at",
+        "status_updated_at",
+        "last_seen_scan_id",
+        "risk_accepted_at",
+    ],
+    "v_suppressions": [
+        "project_key",
+        "fp",
+        "severity",
+        "status",
+        "suppression_scope",
+        "suppressed_at",
+        "suppression_expires_at",
+        "affects_ci",
+        "suppress_reason",
+        "last_seen_branch",
+    ],
+    "v_scan_runs": [
+        "scan_run_id",
+        "project_key",
+        "branch",
+        "commit_sha",
+        "scope",
+        "started_at",
+        "completed_at",
+        "status",
+        "verdict",
+        "agent_version",
+        "mcp_version",
+        "counters_json",
+    ],
+    "v_gate_policy": ["project_key", "policy", "at"],
 }
 _CALLS: dict[str, list[float]] = {}
 
@@ -151,7 +203,12 @@ def create_master_mcp(master_app: FastAPI) -> Any:
         denied = _forbidden(request, Permission.FINDING_VIEW_TEAM)
         if denied is not None:
             return denied
-        return {"status": "ok", "views": _SCHEMA, "project_key": request.scope["project_key"]}
+        return {
+            "status": "ok",
+            "schema_version": _SCHEMA_VERSION,
+            "views": _SCHEMA,
+            "project_key": request.scope["project_key"],
+        }
 
     @server.tool()
     async def query_findings_db(

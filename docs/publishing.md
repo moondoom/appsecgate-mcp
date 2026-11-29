@@ -156,13 +156,13 @@ Latent Space, Ben's Bites, TLDR — не «питч», а «воспроизво
 
 ### 6.1. Namespace и теги
 
-Namespace — ваш Docker ID: `<username>/appsecgate-mcp:0.1.0`. Теги: `0.1.0` (иммутабельный) + `latest`. Включить **Immutable Tags** в настройках репозитория.
+Namespace — ваш Docker ID: `<username>/appsecgate-mcp:0.2.0`. Теги: `0.2.0` (иммутабельный) + `latest`. Включить **Immutable Tags** в настройках репозитория.
 
 ### 6.2. GitHub Actions
 
 Два workflow:
 - `ci.yml` — тесты и линт на каждый push/PR.
-- `docker-publish.yml` — сборка и push по тегу `v*.*.*`, плюс шаг `peter-evans/dockerhub-description@v4` для синхронизации README.
+- `docker-publish.yml` — сборка и push по тегу `v*.*.*` обоих образов (`moondoom/appsecgate-mcp:<version>` и `moondoom/appsecgate-master:<version>`, плюс `latest`), проверка соответствия тега версиям пакетов, smoke `--help` для mcp-образа и печать digest'ов, плюс шаг `peter-evans/dockerhub-description@v4` для синхронизации README.
 
 Секреты: `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN` (PAT с Read & Write). Альтернатива — GHCR через `GITHUB_TOKEN` без дополнительных секретов.
 
@@ -208,7 +208,7 @@ Namespace — ваш Docker ID: `<username>/appsecgate-mcp:0.1.0`. Теги: `0.
 ### Docker Hub
 - [ ] PAT (Read & Write)
 - [ ] Репозиторий `<username>/appsecgate-mcp`
-- [ ] CI зелёный → тег `v0.1.0` → workflow
+- [ ] CI зелёный → тег `v0.2.0` → workflow
 - [ ] Синхронизация описания через `peter-evans/dockerhub-description@v4`
 - [ ] Immutable Tags
 
@@ -234,7 +234,7 @@ smithery mcp publish "https://your-server.com/mcp" -n @your-org/appsecgate-mcp
 
 # Docker Hub (ручной fallback)
 echo $DOCKER_HUB_TOKEN | docker login -u $DOCKER_HUB_USERNAME --password-stdin
-docker tag <username>/appsecgate-mcp:0.1.0 <username>/appsecgate-mcp:latest
-docker push <username>/appsecgate-mcp:0.1.0
+docker tag <username>/appsecgate-mcp:0.2.0 <username>/appsecgate-mcp:latest
+docker push <username>/appsecgate-mcp:0.2.0
 docker push <username>/appsecgate-mcp:latest
 ```

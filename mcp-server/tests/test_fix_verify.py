@@ -36,7 +36,7 @@ def _finding(fp: str, *, file_path: str = "a.py") -> Finding:
 def _setup(tmp_path: Path) -> tuple[Database, Path, ShownFindingsStore, FixAttemptsStore]:
     db = Database(tmp_path / "shown.db")
     db.connect()
-    shown = ShownFindingsStore(db, "pid-1")
+    shown = ShownFindingsStore(db, "1a2b3c4d5e6f7081")
     shown.init_schema()
     FindingIdentityStore(db).init_schema()
     FindingContextStore(db).init_schema()
@@ -62,7 +62,7 @@ class _StubState:
     def __init__(self, shown, attempts, db) -> None:
         self.shown_store = shown
         self.fix_attempts_store = attempts
-        self.project_id = "pid-1"
+        self.project_id = "1a2b3c4d5e6f7081"
         self.session_id = "sess-1"
         self.coordinator = _StubCoordinator()
 
@@ -147,7 +147,7 @@ async def test_verify_fix_wont_fix_records_attempt(tmp_path, monkeypatch):
     assert out["status"] == "ok"
     assert out["verified_status"] == "wont_fix"
     assert st.coordinator.scan_calls == {}
-    attempts_list = await attempts.list_for("pid-1", "fp-1")
+    attempts_list = await attempts.list_for("1a2b3c4d5e6f7081", "fp-1")
     assert len(attempts_list) == 1
     assert attempts_list[0]["verified_status"] == "WONT_FIX"
     assert attempts_list[0]["note"] == "accepted risk"
@@ -275,7 +275,7 @@ async def test_v_verification_coverage(tmp_path):
     await shown.record_shown(_finding("fp-1"), logical_id="lid-1")
     await shown.record_shown(_finding("fp-2"), logical_id="lid-2")
     await attempts.record(
-        project_id="pid-1",
+        project_id="1a2b3c4d5e6f7081",
         logical_id="lid-1",
         fingerprint="fp-1",
         rule_id="test.rule",
@@ -285,7 +285,7 @@ async def test_v_verification_coverage(tmp_path):
         note="",
         session_id="sess-1",
     )
-    result = run_query(path, "SELECT * FROM v_verification_coverage", None, "pid-1")
+    result = run_query(path, "SELECT * FROM v_verification_coverage", None, "1a2b3c4d5e6f7081")
     assert result["row_count"] == 1
     row = result["rows"][0]
     assert row["total_findings"] == 2
@@ -298,7 +298,7 @@ async def test_v_attempts_view(tmp_path):
     db, path, shown, attempts = _setup(tmp_path)
     await shown.record_shown(_finding("fp-1"), logical_id="lid-1")
     await attempts.record(
-        project_id="pid-1",
+        project_id="1a2b3c4d5e6f7081",
         logical_id="lid-1",
         fingerprint="fp-1",
         rule_id="test.rule",
@@ -308,7 +308,7 @@ async def test_v_attempts_view(tmp_path):
         note="done",
         session_id="sess-1",
     )
-    result = run_query(path, "SELECT * FROM v_attempts", None, "pid-1")
+    result = run_query(path, "SELECT * FROM v_attempts", None, "1a2b3c4d5e6f7081")
     assert result["row_count"] == 1
     assert result["rows"][0]["logical_id"] == "lid-1"
     assert result["rows"][0]["verified_status"] == "fixed"
@@ -324,7 +324,7 @@ async def test_retention_purges_stale_shown_only(tmp_path):
         "  status, status_updated_at, missed_scan_count,"
         "  first_seen_at, last_seen_at, scan_count,"
         "  first_shown_at, last_shown_at, show_count)"
-        " VALUES (?, 'pid-1', 'test.rule', 'a.py', 'high', 'semgrep', 'sast',"
+        " VALUES (?, '1a2b3c4d5e6f7081', 'test.rule', 'a.py', 'high', 'semgrep', 'sast',"
         "  ?, ?, 0, ?, ?, 1, ?, ?, 1)",
         (
             "fp-old",
@@ -342,7 +342,7 @@ async def test_retention_purges_stale_shown_only(tmp_path):
         "  status, status_updated_at, missed_scan_count,"
         "  first_seen_at, last_seen_at, scan_count,"
         "  first_shown_at, last_shown_at, show_count)"
-        " VALUES (?, 'pid-1', 'test.rule', 'a.py', 'high', 'semgrep', 'sast',"
+        " VALUES (?, '1a2b3c4d5e6f7081', 'test.rule', 'a.py', 'high', 'semgrep', 'sast',"
         "  ?, ?, 0, ?, ?, 1, ?, ?, 1)",
         (
             "fp-fixed",
@@ -364,7 +364,7 @@ async def test_retention_purges_stale_shown_only(tmp_path):
 async def test_versioned_views_exist(tmp_path):
     db, path, _shown, _attempts = _setup(tmp_path)
     for name in ("v_findings", "v_attempts", "v_summary", "v_verification_coverage", "v_projects"):
-        result = run_query(path, f"SELECT * FROM {name}_v1", None, "pid-1")
+        result = run_query(path, f"SELECT * FROM {name}_v1", None, "1a2b3c4d5e6f7081")
         assert isinstance(result["rows"], list)
     db.close()
 

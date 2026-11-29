@@ -1,0 +1,3107 @@
+{
+ "source_tree": "/home/animage/projects/tp-0001/tp/tp-0001",
+ "generated_by": "funnel_analysis.py (R100-02)",
+ "funnel_stages": {
+  "repos": 100,
+  "files": 58446,
+  "lines": 13485009,
+  "raw": 4931,
+  "shown": 574,
+  "verdict_tp": 435,
+  "verdict_nr": 70,
+  "verdict_fp": 59,
+  "verdicted": 564,
+  "unverdicted_shown": 10,
+  "reviewed_rows": 505,
+  "raw_to_shown_loss": 4357
+ },
+ "unverdicted_repos": [
+  {
+   "repo": "CloddsBot",
+   "shown": 10,
+   "verdicted": 9
+  },
+  {
+   "repo": "next-shadcn-admin-dashboard",
+   "shown": 3,
+   "verdicted": 0
+  },
+  {
+   "repo": "open-claude-cowork",
+   "shown": 10,
+   "verdicted": 6
+  },
+  {
+   "repo": "whiteboard",
+   "shown": 10,
+   "verdicted": 8
+  }
+ ],
+ "dedup_vs_truncation": {
+  "note": "shown = min(10, raw - dedup_removed). Exact split unidentifiable where shown==10.",
+  "dedup_removed_exact": 0,
+  "ambiguous_loss_capped_repos": 4357,
+  "truncation_upper_bound": 4357,
+  "total_loss_check": 4357,
+  "repo_classes": {
+   "raw>10_capped": 50,
+   "raw<=10_pure_dedup": 50
+  },
+  "capped_repos_n": 50,
+  "capped_repos": [
+   {
+    "repo": "bitcore",
+    "raw": 904,
+    "contrast": true
+   },
+   {
+    "repo": "dr-claw",
+    "raw": 609,
+    "contrast": false
+   },
+   {
+    "repo": "zep",
+    "raw": 256,
+    "contrast": true
+   },
+   {
+    "repo": "WuKongIM",
+    "raw": 224,
+    "contrast": true
+   },
+   {
+    "repo": "babysitter",
+    "raw": 168,
+    "contrast": false
+   },
+   {
+    "repo": "atopile",
+    "raw": 162,
+    "contrast": false
+   },
+   {
+    "repo": "WindsurfAPI",
+    "raw": 136,
+    "contrast": false
+   },
+   {
+    "repo": "overseerr",
+    "raw": 132,
+    "contrast": true
+   },
+   {
+    "repo": "saas-starter-kit",
+    "raw": 125,
+    "contrast": true
+   },
+   {
+    "repo": "PilotDeck",
+    "raw": 121,
+    "contrast": false
+   },
+   {
+    "repo": "costrict",
+    "raw": 115,
+    "contrast": false
+   },
+   {
+    "repo": "openbot",
+    "raw": 107,
+    "contrast": true
+   },
+   {
+    "repo": "aci",
+    "raw": 101,
+    "contrast": false
+   },
+   {
+    "repo": "pilot",
+    "raw": 93,
+    "contrast": false
+   },
+   {
+    "repo": "llms-txt-hub",
+    "raw": 91,
+    "contrast": false
+   },
+   {
+    "repo": "CodeWiki",
+    "raw": 85,
+    "contrast": false
+   },
+   {
+    "repo": "Scriberr",
+    "raw": 81,
+    "contrast": false
+   },
+   {
+    "repo": "dandi",
+    "raw": 81,
+    "contrast": false
+   },
+   {
+    "repo": "PriceGhost",
+    "raw": 77,
+    "contrast": false
+   },
+   {
+    "repo": "poml",
+    "raw": 73,
+    "contrast": true
+   },
+   {
+    "repo": "vibetunnel",
+    "raw": 73,
+    "contrast": false
+   },
+   {
+    "repo": "checkmate",
+    "raw": 72,
+    "contrast": false
+   },
+   {
+    "repo": "tsdoc",
+    "raw": 70,
+    "contrast": true
+   },
+   {
+    "repo": "dataset-viewer",
+    "raw": 69,
+    "contrast": false
+   },
+   {
+    "repo": "Haven",
+    "raw": 68,
+    "contrast": false
+   },
+   {
+    "repo": "SwanLab",
+    "raw": 63,
+    "contrast": false
+   },
+   {
+    "repo": "whisper-writer",
+    "raw": 58,
+    "contrast": false
+   },
+   {
+    "repo": "CloddsBot",
+    "raw": 55,
+    "contrast": false
+   },
+   {
+    "repo": "JKVideo",
+    "raw": 55,
+    "contrast": true
+   },
+   {
+    "repo": "youtube-automation-agent",
+    "raw": 47,
+    "contrast": true
+   },
+   {
+    "repo": "agentcraft",
+    "raw": 43,
+    "contrast": false
+   },
+   {
+    "repo": "APIPark",
+    "raw": 40,
+    "contrast": false
+   },
+   {
+    "repo": "3d-resources",
+    "raw": 39,
+    "contrast": false
+   },
+   {
+    "repo": "nodeterm",
+    "raw": 39,
+    "contrast": false
+   },
+   {
+    "repo": "claude-tap",
+    "raw": 36,
+    "contrast": false
+   },
+   {
+    "repo": "opentabs",
+    "raw": 34,
+    "contrast": false
+   },
+   {
+    "repo": "CVE-2025-55182-research",
+    "raw": 32,
+    "contrast": false
+   },
+   {
+    "repo": "Huatuo-Llama-Med-Chinese",
+    "raw": 29,
+    "contrast": true
+   },
+   {
+    "repo": "GPTZero",
+    "raw": 29,
+    "contrast": false
+   },
+   {
+    "repo": "FuckClaude",
+    "raw": 24,
+    "contrast": false
+   },
+   {
+    "repo": "desloppify",
+    "raw": 20,
+    "contrast": false
+   },
+   {
+    "repo": "Rackula",
+    "raw": 15,
+    "contrast": false
+   },
+   {
+    "repo": "dev-resources",
+    "raw": 15,
+    "contrast": false
+   },
+   {
+    "repo": "react-sortable-tree",
+    "raw": 15,
+    "contrast": true
+   },
+   {
+    "repo": "AzuraCast",
+    "raw": 14,
+    "contrast": false
+   },
+   {
+    "repo": "scraping-apis-for-devs",
+    "raw": 14,
+    "contrast": false
+   },
+   {
+    "repo": "dockerode",
+    "raw": 13,
+    "contrast": true
+   },
+   {
+    "repo": "ui",
+    "raw": 12,
+    "contrast": true
+   },
+   {
+    "repo": "whiteboard",
+    "raw": 12,
+    "contrast": false
+   },
+   {
+    "repo": "ntfy",
+    "raw": 11,
+    "contrast": true
+   }
+  ]
+ },
+ "report_crosscheck": {
+  "report_dirs": 114,
+  "repos_with_report": 100,
+  "sum_report_findings": 574,
+  "funnel_shown": 574,
+  "mismatches": [],
+  "gate_should_fail_repos": 70
+ },
+ "triage_verdicts": {
+  "TRUE_POSITIVE": 389,
+  "FALSE_POSITIVE": 116
+ },
+ "by_scanner": {
+  "trivy": {
+   "n": 407,
+   "tp": 384,
+   "fp": 23,
+   "fp_rate": 0.057,
+   "fp_rate_ci95": [
+    0.0379,
+    0.0834
+   ]
+  },
+  "gitleaks": {
+   "n": 79,
+   "tp": 4,
+   "fp": 75,
+   "fp_rate": 0.949,
+   "fp_rate_ci95": [
+    0.8769,
+    0.9801
+   ]
+  },
+  "semgrep": {
+   "n": 19,
+   "tp": 1,
+   "fp": 18,
+   "fp_rate": 0.947,
+   "fp_rate_ci95": [
+    0.7536,
+    0.9906
+   ]
+  }
+ },
+ "by_severity": {
+  "high": {
+   "n": 340,
+   "tp": 231,
+   "fp": 109,
+   "fp_rate": 0.321,
+   "fp_rate_ci95": [
+    0.2732,
+    0.372
+   ]
+  },
+  "critical": {
+   "n": 164,
+   "tp": 158,
+   "fp": 6,
+   "fp_rate": 0.037,
+   "fp_rate_ci95": [
+    0.0169,
+    0.0775
+   ]
+  },
+  "medium": {
+   "n": 1,
+   "tp": 0,
+   "fp": 1,
+   "fp_rate": 1.0,
+   "fp_rate_ci95": [
+    0.2065,
+    1.0
+   ]
+  }
+ },
+ "by_rule": {
+  "generic-api-key": {
+   "n": 52,
+   "tp": 4,
+   "fp": 48,
+   "fp_rate": 0.923,
+   "fp_rate_ci95": [
+    0.8183,
+    0.9697
+   ]
+  },
+  "appsecgate-generic-password-assignment": {
+   "n": 20,
+   "tp": 0,
+   "fp": 20,
+   "fp_rate": 1.0,
+   "fp_rate_ci95": [
+    0.8389,
+    1.0
+   ]
+  },
+  "CVE-2026-90711": {
+   "n": 15,
+   "tp": 15,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.2039
+   ]
+  },
+  "DS-0002": {
+   "n": 14,
+   "tp": 6,
+   "fp": 8,
+   "fp_rate": 0.571,
+   "fp_rate_ci95": [
+    0.3259,
+    0.7862
+   ]
+  },
+  "CVE-2026-102276": {
+   "n": 14,
+   "tp": 12,
+   "fp": 2,
+   "fp_rate": 0.143,
+   "fp_rate_ci95": [
+    0.0401,
+    0.3994
+   ]
+  },
+  "CVE-2026-102278": {
+   "n": 12,
+   "tp": 10,
+   "fp": 2,
+   "fp_rate": 0.167,
+   "fp_rate_ci95": [
+    0.047,
+    0.448
+   ]
+  },
+  "CVE-2026-111181": {
+   "n": 12,
+   "tp": 11,
+   "fp": 1,
+   "fp_rate": 0.083,
+   "fp_rate_ci95": [
+    0.0149,
+    0.3539
+   ]
+  },
+  "opt.appsecgate.rules.opengrep-community.lgpl.javascript.eval.rules_lgpl_javascript_eval_rule-yaml-deserialize": {
+   "n": 9,
+   "tp": 0,
+   "fp": 9,
+   "fp_rate": 1.0,
+   "fp_rate_ci95": [
+    0.7009,
+    1.0
+   ]
+  },
+  "CVE-2026-59873": {
+   "n": 9,
+   "tp": 8,
+   "fp": 1,
+   "fp_rate": 0.111,
+   "fp_rate_ci95": [
+    0.0199,
+    0.435
+   ]
+  },
+  "CVE-2026-75604": {
+   "n": 8,
+   "tp": 7,
+   "fp": 1,
+   "fp_rate": 0.125,
+   "fp_rate_ci95": [
+    0.0224,
+    0.4709
+   ]
+  },
+  "opt.appsecgate.rules.opengrep-community.lgpl.javascript.ssrf.rules_lgpl_javascript_ssrf_rule-node-ssrf": {
+   "n": 8,
+   "tp": 0,
+   "fp": 8,
+   "fp_rate": 1.0,
+   "fp_rate_ci95": [
+    0.6756,
+    1.0
+   ]
+  },
+  "CVE-2026-101898": {
+   "n": 7,
+   "tp": 7,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    -0.0,
+    0.3543
+   ]
+  },
+  "DS-0029": {
+   "n": 7,
+   "tp": 6,
+   "fp": 1,
+   "fp_rate": 0.143,
+   "fp_rate_ci95": [
+    0.0257,
+    0.5131
+   ]
+  },
+  "GHSA-2464-fhr4-w9xw": {
+   "n": 7,
+   "tp": 7,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    -0.0,
+    0.3543
+   ]
+  },
+  "GHSA-2xp9-vwfh-vxw4": {
+   "n": 7,
+   "tp": 7,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    -0.0,
+    0.3543
+   ]
+  },
+  "CVE-2026-101901": {
+   "n": 6,
+   "tp": 6,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.3903
+   ]
+  },
+  "CVE-2026-63374": {
+   "n": 5,
+   "tp": 5,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.4345
+   ]
+  },
+  "CVE-2026-112393": {
+   "n": 5,
+   "tp": 5,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.4345
+   ]
+  },
+  "CVE-2026-112398": {
+   "n": 5,
+   "tp": 5,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.4345
+   ]
+  },
+  "CVE-2026-112403": {
+   "n": 5,
+   "tp": 5,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.4345
+   ]
+  },
+  "CVE-2025-7783": {
+   "n": 5,
+   "tp": 5,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.4345
+   ]
+  },
+  "DS-0031": {
+   "n": 4,
+   "tp": 0,
+   "fp": 4,
+   "fp_rate": 1.0,
+   "fp_rate_ci95": [
+    0.5101,
+    1.0
+   ]
+  },
+  "CVE-2026-112900": {
+   "n": 4,
+   "tp": 4,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.4899
+   ]
+  },
+  "CVE-2026-96639": {
+   "n": 4,
+   "tp": 4,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.4899
+   ]
+  },
+  "GHSA-673q-mjm6-r5xr": {
+   "n": 4,
+   "tp": 4,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.4899
+   ]
+  },
+  "GHSA-vcvr-r3jv-pc5j": {
+   "n": 4,
+   "tp": 4,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.4899
+   ]
+  },
+  "CVE-2026-111767": {
+   "n": 4,
+   "tp": 4,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.4899
+   ]
+  },
+  "CVE-2026-111768": {
+   "n": 4,
+   "tp": 4,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.4899
+   ]
+  },
+  "CVE-2026-9277": {
+   "n": 4,
+   "tp": 4,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.4899
+   ]
+  },
+  "CVE-2026-13149": {
+   "n": 4,
+   "tp": 4,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.4899
+   ]
+  },
+  "CVE-2026-101916": {
+   "n": 3,
+   "tp": 3,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.5615
+   ]
+  },
+  "CVE-2026-109383": {
+   "n": 3,
+   "tp": 3,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.5615
+   ]
+  },
+  "CVE-2026-112942": {
+   "n": 3,
+   "tp": 3,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.5615
+   ]
+  },
+  "CVE-2026-14257": {
+   "n": 3,
+   "tp": 3,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.5615
+   ]
+  },
+  "CVE-2026-102422": {
+   "n": 3,
+   "tp": 3,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.5615
+   ]
+  },
+  "GHSA-cg2g-xh64-v4q7": {
+   "n": 3,
+   "tp": 3,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.5615
+   ]
+  },
+  "CVE-2026-104850": {
+   "n": 3,
+   "tp": 3,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.5615
+   ]
+  },
+  "CVE-2025-58754": {
+   "n": 3,
+   "tp": 3,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.5615
+   ]
+  },
+  "CVE-2025-29927": {
+   "n": 3,
+   "tp": 3,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.5615
+   ]
+  },
+  "CVE-2026-73420": {
+   "n": 3,
+   "tp": 3,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.5615
+   ]
+  },
+  "CVE-2023-30533": {
+   "n": 3,
+   "tp": 3,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.5615
+   ]
+  },
+  "CVE-2024-22363": {
+   "n": 3,
+   "tp": 3,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.5615
+   ]
+  },
+  "CVE-2023-45133": {
+   "n": 3,
+   "tp": 3,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.5615
+   ]
+  },
+  "appsecgate-private-key-block": {
+   "n": 3,
+   "tp": 0,
+   "fp": 3,
+   "fp_rate": 1.0,
+   "fp_rate_ci95": [
+    0.4385,
+    1.0
+   ]
+  },
+  "CVE-2025-47913": {
+   "n": 2,
+   "tp": 2,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.6576
+   ]
+  },
+  "CVE-2026-41242": {
+   "n": 2,
+   "tp": 2,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.6576
+   ]
+  },
+  "CVE-2024-45296": {
+   "n": 2,
+   "tp": 2,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.6576
+   ]
+  },
+  "CVE-2023-6572": {
+   "n": 2,
+   "tp": 2,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.6576
+   ]
+  },
+  "CVE-2023-6730": {
+   "n": 2,
+   "tp": 2,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.6576
+   ]
+  },
+  "CVE-2024-1728": {
+   "n": 2,
+   "tp": 2,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.6576
+   ]
+  },
+  "CVE-2025-23042": {
+   "n": 2,
+   "tp": 2,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.6576
+   ]
+  },
+  "CVE-2023-51449": {
+   "n": 2,
+   "tp": 2,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.6576
+   ]
+  },
+  "CVE-2023-7018": {
+   "n": 2,
+   "tp": 2,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.6576
+   ]
+  },
+  "CVE-2024-0964": {
+   "n": 2,
+   "tp": 2,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.6576
+   ]
+  },
+  "CVE-2024-11392": {
+   "n": 2,
+   "tp": 2,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.6576
+   ]
+  },
+  "CVE-2024-11393": {
+   "n": 2,
+   "tp": 2,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.6576
+   ]
+  },
+  "CVE-2024-11394": {
+   "n": 2,
+   "tp": 2,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.6576
+   ]
+  },
+  "CVE-2026-21884": {
+   "n": 2,
+   "tp": 2,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.6576
+   ]
+  },
+  "CVE-2026-22029": {
+   "n": 2,
+   "tp": 2,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.6576
+   ]
+  },
+  "CVE-2026-23745": {
+   "n": 2,
+   "tp": 2,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.6576
+   ]
+  },
+  "CVE-2026-23950": {
+   "n": 2,
+   "tp": 2,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.6576
+   ]
+  },
+  "CVE-2025-67221": {
+   "n": 2,
+   "tp": 2,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.6576
+   ]
+  },
+  "CVE-2026-102268": {
+   "n": 2,
+   "tp": 2,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.6576
+   ]
+  },
+  "GHSA-6q48-6c7w-9gw2": {
+   "n": 2,
+   "tp": 2,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.6576
+   ]
+  },
+  "CVE-2026-112390": {
+   "n": 2,
+   "tp": 2,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.6576
+   ]
+  },
+  "CVE-2026-112392": {
+   "n": 2,
+   "tp": 2,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.6576
+   ]
+  },
+  "CVE-2021-44906": {
+   "n": 2,
+   "tp": 2,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.6576
+   ]
+  },
+  "CVE-2025-6545": {
+   "n": 2,
+   "tp": 2,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.6576
+   ]
+  },
+  "CVE-2025-59343": {
+   "n": 2,
+   "tp": 2,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.6576
+   ]
+  },
+  "CVE-2025-64756": {
+   "n": 2,
+   "tp": 2,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.6576
+   ]
+  },
+  "CVE-2026-12866": {
+   "n": 2,
+   "tp": 2,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.6576
+   ]
+  },
+  "CVE-2024-4367": {
+   "n": 2,
+   "tp": 2,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.6576
+   ]
+  },
+  "CVE-2026-4926": {
+   "n": 2,
+   "tp": 2,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.6576
+   ]
+  },
+  "CVE-2026-113872": {
+   "n": 2,
+   "tp": 2,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.6576
+   ]
+  },
+  "CVE-2026-48779": {
+   "n": 2,
+   "tp": 2,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.6576
+   ]
+  },
+  "private-key": {
+   "n": 2,
+   "tp": 0,
+   "fp": 2,
+   "fp_rate": 1.0,
+   "fp_rate_ci95": [
+    0.3424,
+    1.0
+   ]
+  },
+  "CVE-2026-12143": {
+   "n": 2,
+   "tp": 2,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.6576
+   ]
+  },
+  "CVE-2025-55182": {
+   "n": 2,
+   "tp": 2,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.6576
+   ]
+  },
+  "CVE-2025-55184": {
+   "n": 2,
+   "tp": 2,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.6576
+   ]
+  },
+  "CVE-2026-13676": {
+   "n": 2,
+   "tp": 2,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.6576
+   ]
+  },
+  "CVE-2026-16221": {
+   "n": 2,
+   "tp": 2,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.6576
+   ]
+  },
+  "CVE-2025-71329": {
+   "n": 2,
+   "tp": 2,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.6576
+   ]
+  },
+  "CVE-2025-71330": {
+   "n": 2,
+   "tp": 2,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.6576
+   ]
+  },
+  "CVE-2026-114139": {
+   "n": 2,
+   "tp": 2,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.6576
+   ]
+  },
+  "opt.appsecgate.rules.opengrep-community.python.exec.python_exec_rule-subprocess-popen-shell-true": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2022-40897": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2024-6345": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2025-47273": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "GHSA-r277-6w6q-xmqw": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2024-45338": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2025-1975": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2025-22869": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2026-100349": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2026-100352": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2026-100354": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2026-109869": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2026-111755": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2026-111497": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2025-6176": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "GHSA-26w7-cxv4-gfx2": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2026-67213": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2026-67214": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2026-69152": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2026-73566": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2026-27699": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2026-102990": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2025-66418": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2025-66471": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2026-96760": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2025-62727": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2025-66416": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2026-102267": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2020-7769": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2021-23369": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2021-23383": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2021-3918": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2021-42740": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2025-6547": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2026-104846": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2026-59940": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2025-48387": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2026-102828": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2026-102829": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2026-61824": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2026-115905": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2026-102823": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2024-21538": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2026-26996": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2026-27903": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2026-27904": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2026-32141": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2026-33228": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "gcp-api-key": {
+   "n": 1,
+   "tp": 0,
+   "fp": 1,
+   "fp_rate": 1.0,
+   "fp_rate_ci95": [
+    0.2065,
+    1.0
+   ]
+  },
+  "CVE-2026-93749": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2026-102989": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2026-75899": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2026-75931": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2025-9288": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2022-25881": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2022-25883": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "GHSA-mrv2-3pqr-j5jr": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "AWS-0104": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2026-33815": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2026-33816": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "GCP-0015": {
+   "n": 1,
+   "tp": 0,
+   "fp": 1,
+   "fp_rate": 1.0,
+   "fp_rate_ci95": [
+    0.2065,
+    1.0
+   ]
+  },
+  "GCP-0061": {
+   "n": 1,
+   "tp": 0,
+   "fp": 1,
+   "fp_rate": 1.0,
+   "fp_rate_ci95": [
+    0.2065,
+    1.0
+   ]
+  },
+  "CVE-2023-45311": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2021-32803": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2021-32804": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2021-37701": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2021-37712": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2021-37713": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2026-24842": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2026-41066": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2026-48818": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2026-49476": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2026-49477": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2026-54283": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2026-54466": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2024-21536": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2024-37890": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2024-4068": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2025-12816": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2025-66031": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2022-24999": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2026-29074": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2026-4800": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2026-59869": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2026-73088": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2026-73089": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2026-73650": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2026-84370": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2026-84375": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2026-24053": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2026-25725": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2026-33068": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2026-39861": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2023-50447": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2025-43859": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2023-37920": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2023-43804": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2025-59288": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2025-65945": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2026-118664": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2026-101894": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2026-53486": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2026-78676": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2026-111064": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2026-111066": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2026-112397": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "github-pat": {
+   "n": 1,
+   "tp": 0,
+   "fp": 1,
+   "fp_rate": 1.0,
+   "fp_rate_ci95": [
+    0.2065,
+    1.0
+   ]
+  },
+  "DS-0001": {
+   "n": 1,
+   "tp": 0,
+   "fp": 1,
+   "fp_rate": 1.0,
+   "fp_rate_ci95": [
+    0.2065,
+    1.0
+   ]
+  },
+  "CVE-2026-102282": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2026-41248": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2026-18446": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2026-54290": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2026-6321": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "CVE-2026-48713": {
+   "n": 1,
+   "tp": 1,
+   "fp": 0,
+   "fp_rate": 0.0,
+   "fp_rate_ci95": [
+    0.0,
+    0.7935
+   ]
+  },
+  "opt.appsecgate.rules.opengrep-community.lgpl.javascript.eval.rules_lgpl_javascript_eval_rule-eval-nodejs": {
+   "n": 1,
+   "tp": 0,
+   "fp": 1,
+   "fp_rate": 1.0,
+   "fp_rate_ci95": [
+    0.2065,
+    1.0
+   ]
+  }
+ },
+ "top_files": [
+  {
+   "file": "FuckClaude:pnpm-lock.yaml",
+   "n": 10
+  },
+  {
+   "file": "Huatuo-Llama-Med-Chinese:requirements.txt",
+   "n": 10
+  },
+  {
+   "file": "checkmate:package-lock.json",
+   "n": 10
+  },
+  {
+   "file": "costrict:pnpm-lock.yaml",
+   "n": 10
+  },
+  {
+   "file": "dev-resources:package-lock.json",
+   "n": 10
+  },
+  {
+   "file": "overseerr:yarn.lock",
+   "n": 10
+  },
+  {
+   "file": "react-sortable-tree:yarn.lock",
+   "n": 10
+  },
+  {
+   "file": "tsdoc:common/config/rush/pnpm-lock.yaml",
+   "n": 10
+  },
+  {
+   "file": "ui:yarn.lock",
+   "n": 10
+  },
+  {
+   "file": "youtube-automation-agent:package-lock.json",
+   "n": 10
+  },
+  {
+   "file": "GPTZero:requirements.txt",
+   "n": 10
+  },
+  {
+   "file": "JKVideo:package-lock.json",
+   "n": 10
+  },
+  {
+   "file": "babysitter:package-lock.json",
+   "n": 10
+  },
+  {
+   "file": "claude-tap:uv.lock",
+   "n": 10
+  },
+  {
+   "file": "dr-claw:package-lock.json",
+   "n": 10
+  }
+ ],
+ "top_basenames": [
+  {
+   "file": "package-lock.json",
+   "n": 165
+  },
+  {
+   "file": "pnpm-lock.yaml",
+   "n": 62
+  },
+  {
+   "file": "requirements.txt",
+   "n": 42
+  },
+  {
+   "file": "uv.lock",
+   "n": 40
+  },
+  {
+   "file": "yarn.lock",
+   "n": 35
+  },
+  {
+   "file": "bun.lock",
+   "n": 21
+  },
+  {
+   "file": "Dockerfile",
+   "n": 19
+  },
+  {
+   "file": "go.mod",
+   "n": 11
+  },
+  {
+   "file": "test_pushover.py",
+   "n": 8
+  },
+  {
+   "file": "app-platform.js",
+   "n": 7
+  },
+  {
+   "file": "chat-reuse.test.js",
+   "n": 7
+  },
+  {
+   "file": "rename_folders.js",
+   "n": 5
+  },
+  {
+   "file": "Dockerfile.executor",
+   "n": 4
+  },
+  {
+   "file": "add-candidates.js",
+   "n": 3
+  },
+  {
+   "file": "categorize-unclassified.js",
+   "n": 3
+  }
+ ],
+ "reviewed_per_repo": {
+  "repos_with_reviewed": 67,
+  "max": 10,
+  "top10_repos": [
+   [
+    "3d-resources",
+    10
+   ],
+   [
+    "FuckClaude",
+    10
+   ],
+   [
+    "Haven",
+    10
+   ],
+   [
+    "Huatuo-Llama-Med-Chinese",
+    10
+   ],
+   [
+    "PilotDeck",
+    10
+   ],
+   [
+    "PriceGhost",
+    10
+   ],
+   [
+    "Scriberr",
+    10
+   ],
+   [
+    "aci",
+    10
+   ],
+   [
+    "agentcraft",
+    10
+   ],
+   [
+    "bitcore",
+    10
+   ]
+  ]
+ },
+ "cohort_density": {
+  "vibe": {
+   "repos": 70,
+   "lines": 10097158,
+   "raw": {
+    "n": 2841,
+    "per_100k": 28.14,
+    "ci": [
+     27.11,
+     29.19
+    ]
+   },
+   "shown": {
+    "n": 407,
+    "per_100k": 4.03,
+    "ci": [
+     3.65,
+     4.44
+    ]
+   },
+   "model_tp": {
+    "n": 308,
+    "per_100k": 3.05,
+    "ci": [
+     2.72,
+     3.41
+    ]
+   },
+   "shown_per_repo_mean": 5.81,
+   "raw_per_repo_mean": 40.59
+  },
+  "contrast": {
+   "repos": 30,
+   "lines": 3387851,
+   "raw": {
+    "n": 2090,
+    "per_100k": 61.69,
+    "ci": [
+     59.07,
+     64.39
+    ]
+   },
+   "shown": {
+    "n": 167,
+    "per_100k": 4.93,
+    "ci": [
+     4.21,
+     5.74
+    ]
+   },
+   "model_tp": {
+    "n": 127,
+    "per_100k": 3.75,
+    "ci": [
+     3.12,
+     4.46
+    ]
+   },
+   "shown_per_repo_mean": 5.57,
+   "raw_per_repo_mean": 69.67
+  }
+ },
+ "triage_tp_density": {
+  "vibe": {
+   "n": 269,
+   "per_100k": 2.66,
+   "ci": [
+    2.36,
+    3.0
+   ]
+  },
+  "contrast": {
+   "n": 120,
+   "per_100k": 3.54,
+   "ci": [
+    2.94,
+    4.24
+   ]
+  }
+ },
+ "reviewed_tp_rate": {
+  "vibe": {
+   "n": 357,
+   "tp": 269,
+   "rate": 0.7535,
+   "ci95": [
+    0.7063,
+    0.7954
+   ]
+  },
+  "contrast": {
+   "n": 148,
+   "tp": 120,
+   "rate": 0.8108,
+   "ci95": [
+    0.7402,
+    0.8657
+   ]
+  }
+ },
+ "by_lang": {
+  "go": {
+   "repos": 5,
+   "lines": 1969237,
+   "raw": {
+    "n": 404,
+    "per_100k": 20.52,
+    "ci": [
+     18.56,
+     22.62
+    ]
+   },
+   "shown": {
+    "n": 36,
+    "per_100k": 1.83,
+    "ci": [
+     1.28,
+     2.53
+    ]
+   }
+  },
+  "java": {
+   "repos": 1,
+   "lines": 59457,
+   "raw": {
+    "n": 43,
+    "per_100k": 72.32,
+    "ci": [
+     52.34,
+     97.41
+    ]
+   },
+   "shown": {
+    "n": 10,
+    "per_100k": 16.82,
+    "ci": [
+     8.06,
+     30.93
+    ]
+   }
+  },
+  "javascript": {
+   "repos": 23,
+   "lines": 3369209,
+   "raw": {
+    "n": 1247,
+    "per_100k": 37.01,
+    "ci": [
+     34.99,
+     39.12
+    ]
+   },
+   "shown": {
+    "n": 142,
+    "per_100k": 4.21,
+    "ci": [
+     3.55,
+     4.97
+    ]
+   }
+  },
+  "php": {
+   "repos": 1,
+   "lines": 167939,
+   "raw": {
+    "n": 14,
+    "per_100k": 8.34,
+    "ci": [
+     4.56,
+     13.99
+    ]
+   },
+   "shown": {
+    "n": 10,
+    "per_100k": 5.95,
+    "ci": [
+     2.85,
+     10.95
+    ]
+   }
+  },
+  "python": {
+   "repos": 42,
+   "lines": 1574347,
+   "raw": {
+    "n": 887,
+    "per_100k": 56.34,
+    "ci": [
+     52.69,
+     60.17
+    ]
+   },
+   "shown": {
+    "n": 147,
+    "per_100k": 9.34,
+    "ci": [
+     7.89,
+     10.97
+    ]
+   }
+  },
+  "typescript": {
+   "repos": 28,
+   "lines": 6344820,
+   "raw": {
+    "n": 2336,
+    "per_100k": 36.82,
+    "ci": [
+     35.34,
+     38.34
+    ]
+   },
+   "shown": {
+    "n": 229,
+    "per_100k": 3.61,
+    "ci": [
+     3.16,
+     4.11
+    ]
+   }
+  }
+ },
+ "by_size_lines": {
+  "10k-50k": {
+   "repos": 20,
+   "lines": 480309,
+   "raw": {
+    "n": 743,
+    "per_100k": 154.69,
+    "ci": [
+     143.77,
+     166.23
+    ]
+   },
+   "shown": {
+    "n": 123,
+    "per_100k": 25.61,
+    "ci": [
+     21.28,
+     30.56
+    ]
+   }
+  },
+  "50k-200k": {
+   "repos": 21,
+   "lines": 2337561,
+   "raw": {
+    "n": 1666,
+    "per_100k": 71.27,
+    "ci": [
+     67.89,
+     74.78
+    ]
+   },
+   "shown": {
+    "n": 171,
+    "per_100k": 7.32,
+    "ci": [
+     6.26,
+     8.5
+    ]
+   }
+  },
+  "<10k": {
+   "repos": 44,
+   "lines": 145762,
+   "raw": {
+    "n": 325,
+    "per_100k": 222.97,
+    "ci": [
+     199.38,
+     248.58
+    ]
+   },
+   "shown": {
+    "n": 133,
+    "per_100k": 91.24,
+    "ci": [
+     76.4,
+     108.14
+    ]
+   }
+  },
+  ">=200k": {
+   "repos": 15,
+   "lines": 10521377,
+   "raw": {
+    "n": 2197,
+    "per_100k": 20.88,
+    "ci": [
+     20.02,
+     21.77
+    ]
+   },
+   "shown": {
+    "n": 147,
+    "per_100k": 1.4,
+    "ci": [
+     1.18,
+     1.64
+    ]
+   }
+  }
+ },
+ "by_stars": {
+  "100-1k": {
+   "repos": 18,
+   "lines": 989951,
+   "raw": {
+    "n": 442,
+    "per_100k": 44.65,
+    "ci": [
+     40.58,
+     49.01
+    ]
+   },
+   "shown": {
+    "n": 75,
+    "per_100k": 7.58,
+    "ci": [
+     5.96,
+     9.5
+    ]
+   }
+  },
+  "<100": {
+   "repos": 2,
+   "lines": 31624,
+   "raw": {
+    "n": 73,
+    "per_100k": 230.84,
+    "ci": [
+     180.94,
+     290.25
+    ]
+   },
+   "shown": {
+    "n": 11,
+    "per_100k": 34.78,
+    "ci": [
+     17.33,
+     62.23
+    ]
+   }
+  },
+  ">=1k": {
+   "repos": 80,
+   "lines": 12463434,
+   "raw": {
+    "n": 4416,
+    "per_100k": 35.43,
+    "ci": [
+     34.39,
+     36.49
+    ]
+   },
+   "shown": {
+    "n": 488,
+    "per_100k": 3.92,
+    "ci": [
+     3.58,
+     4.28
+    ]
+   }
+  }
+ },
+ "by_contributors": {
+  "6-50": {
+   "repos": 24,
+   "lines": 6994785,
+   "raw": {
+    "n": 1816,
+    "per_100k": 25.96,
+    "ci": [
+     24.78,
+     27.18
+    ]
+   },
+   "shown": {
+    "n": 188,
+    "per_100k": 2.69,
+    "ci": [
+     2.32,
+     3.1
+    ]
+   }
+  },
+  "<=5": {
+   "repos": 27,
+   "lines": 579663,
+   "raw": {
+    "n": 410,
+    "per_100k": 70.73,
+    "ci": [
+     64.05,
+     77.92
+    ]
+   },
+   "shown": {
+    "n": 106,
+    "per_100k": 18.29,
+    "ci": [
+     14.97,
+     22.12
+    ]
+   }
+  },
+  ">50": {
+   "repos": 9,
+   "lines": 1772233,
+   "raw": {
+    "n": 342,
+    "per_100k": 19.3,
+    "ci": [
+     17.31,
+     21.46
+    ]
+   },
+   "shown": {
+    "n": 60,
+    "per_100k": 3.39,
+    "ci": [
+     2.58,
+     4.36
+    ]
+   }
+  },
+  "unknown": {
+   "repos": 40,
+   "lines": 4138328,
+   "raw": {
+    "n": 2363,
+    "per_100k": 57.1,
+    "ci": [
+     54.82,
+     59.45
+    ]
+   },
+   "shown": {
+    "n": 220,
+    "per_100k": 5.32,
+    "ci": [
+     4.64,
+     6.07
+    ]
+   }
+  }
+ },
+ "cap_saturation": {
+  "repos_at_cap": 51,
+  "repos_raw_gt_cap": 50,
+  "share_shown_from_capped": 0.889
+ },
+ "verdict_changes": [
+  {
+   "from": "TRUE_POSITIVE",
+   "to": "FALSE_POSITIVE",
+   "n": 93
+  },
+  {
+   "from": "NEEDS_REVIEW",
+   "to": "TRUE_POSITIVE",
+   "n": 47
+  },
+  {
+   "from": "NEEDS_REVIEW",
+   "to": "FALSE_POSITIVE",
+   "n": 23
+  }
+ ],
+ "auto_vs_human": {
+  "human_reviewed_rows": 23,
+  "auto_tp_confirmed": 0
+ },
+ "master_checks": {
+  "files": 100,
+  "repos_with_master_events": 70,
+  "repos_without_master_events": 30,
+  "edge_eq_master_all": true,
+  "duplicates_total": 0,
+  "sum_master_events": 4554,
+  "note": "30 repos with master_count=0 matches owner-documented pg1 70/100 key coverage"
+ },
+ "rules_with_both_tp_fp": {
+  "generic-api-key": {
+   "n": 52,
+   "tp": 4,
+   "fp": 48,
+   "fp_rate": 0.923,
+   "fp_rate_ci95": [
+    0.8183,
+    0.9697
+   ]
+  },
+  "DS-0002": {
+   "n": 14,
+   "tp": 6,
+   "fp": 8,
+   "fp_rate": 0.571,
+   "fp_rate_ci95": [
+    0.3259,
+    0.7862
+   ]
+  },
+  "CVE-2026-102276": {
+   "n": 14,
+   "tp": 12,
+   "fp": 2,
+   "fp_rate": 0.143,
+   "fp_rate_ci95": [
+    0.0401,
+    0.3994
+   ]
+  },
+  "CVE-2026-102278": {
+   "n": 12,
+   "tp": 10,
+   "fp": 2,
+   "fp_rate": 0.167,
+   "fp_rate_ci95": [
+    0.047,
+    0.448
+   ]
+  },
+  "CVE-2026-111181": {
+   "n": 12,
+   "tp": 11,
+   "fp": 1,
+   "fp_rate": 0.083,
+   "fp_rate_ci95": [
+    0.0149,
+    0.3539
+   ]
+  },
+  "CVE-2026-59873": {
+   "n": 9,
+   "tp": 8,
+   "fp": 1,
+   "fp_rate": 0.111,
+   "fp_rate_ci95": [
+    0.0199,
+    0.435
+   ]
+  },
+  "CVE-2026-75604": {
+   "n": 8,
+   "tp": 7,
+   "fp": 1,
+   "fp_rate": 0.125,
+   "fp_rate_ci95": [
+    0.0224,
+    0.4709
+   ]
+  },
+  "DS-0029": {
+   "n": 7,
+   "tp": 6,
+   "fp": 1,
+   "fp_rate": 0.143,
+   "fp_rate_ci95": [
+    0.0257,
+    0.5131
+   ]
+  }
+ }
+}

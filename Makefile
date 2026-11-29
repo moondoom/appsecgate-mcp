@@ -2,10 +2,10 @@ SERVER_DIR     := mcp-server
 MASTER_DIR     := appsecgate-master
 AGENT_DIR      := appsecgate-agent
 IMAGE          ?= moondoom/appsecgate-mcp
-VERSION        ?= 0.1.0
+VERSION        ?= 0.2.0
 TAG            ?= $(IMAGE):$(VERSION)
 MASTER_IMAGE   ?= moondoom/appsecgate-master
-MASTER_VERSION ?= 0.1.0
+MASTER_VERSION ?= 0.2.0
 MASTER_TAG     ?= $(MASTER_IMAGE):$(MASTER_VERSION)
 PROJECT_PATH   ?= $(CURDIR)
 WITH_JAVA_DB   ?= false
@@ -220,13 +220,7 @@ experiment-dev-wait: ## Дождаться исходных development containe
 	docker wait appsecgate-agent-dev-v2-gemmaq3-p2-CodeWiki \
 		appsecgate-agent-dev-v2-gemmaq3-p2-zep
 
-experiment-corpus-prepare: ## Подготовить 300 репозиториев и agent300-manifest.json
-	cd experiments/tp-0001 && python3 prepare_agent_corpus.py
-
-experiment-agent300-master: ## Поднять master со всеми project keys для 300
-	cd experiments/tp-0001 && python3 start_agent_master.py
-
-experiment-semgrep-rules-prepare: ## Скачать оптимизированные внешние Semgrep-правила для 300
+experiment-semgrep-rules-prepare: ## Скачать оптимизированные внешние Semgrep-правила для research corpus
 	mcp-server/.venv/bin/appsecgate-mcp rules install \
 		--data-dir experiments/tp-0001/runtime/research-rules \
 		--source semgrep --source trailofbits --profile agent300 --accept-licenses
@@ -251,24 +245,12 @@ experiment-semgrep-rules-validate: ## Проверить внешние прав
 		$(TAG) -c \
 		"from appsecgate_mcp.config.loader import ConfigLoader; c = ConfigLoader().load('/workspace'); ids = {b.id for b in c.resolved_rules.bundles}; assert {'external/semgrep', 'external/trailofbits'} <= ids; print(c.resolved_rules.ruleset_hash, sorted(ids))"
 
-experiment-run-config: ## Сформировать frozen run config и project keys для 300
-	cd experiments/tp-0001 && python3 prepare_agent_run_config.py
-
 experiment-cve-prepare: ## Сформировать и импортировать замороженный OSV snapshot
 	cd experiments/tp-0001 && python3 prepare_cve_snapshot.py $(CVE_ARGS)
 	docker cp experiments/tp-0001/runtime/cve-input.json \
 		appsecgate-agent300-master:/tmp/cve-input.json
 	docker exec appsecgate-agent300-master \
 		python -m appsecgate_master.cve_ingest /tmp/cve-input.json
-
-experiment-readiness-check: ## Проверить готовность 300 без запуска основного корпуса
-	cd experiments/tp-0001 && python3 check_agent_readiness.py
-
-experiment-agent300-preflight: ## Запустить preflight 300 без sync для CVE manifest
-	cd experiments/tp-0001 && RESEARCH_SEMGREP_RULES=1 python3 run_agent300.py --label agent300-preflight --no-sync
-
-experiment-agent300-run: ## Запустить замороженный основной корпус 300
-	cd experiments/tp-0001 && RESEARCH_SEMGREP_RULES=1 python3 run_agent300.py --label agent300
 
 experiment-agent300-repeat: ## Повторить 10 development репозиториев для стабильности
 	cd experiments/tp-0001 && RESEARCH_SEMGREP_RULES=1 python3 run_agent300.py --label agent300repeat

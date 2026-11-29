@@ -163,6 +163,18 @@ async def create_approval(
         chain=chain,
         client_event_id=payload.client_event_id,
     )
+    if outcome == "duplicate":
+        # Гонка concurrent create (TOCTOU): canonical request_id — из events.
+        row = await request.app.state.db.fetchone(
+            "SELECT request_id FROM events WHERE client_event_id = ?",
+            (payload.client_event_id,),
+        )
+        assert row is not None
+        existing = await request.app.state.approvals.rebuild_request(
+            project, str(row["request_id"])
+        )
+        assert existing is not None
+        return ApprovalCreateResponse(request=_approval_response(existing), outcome="duplicate")
     state = await request.app.state.approvals.rebuild_request(project, request_id)
     assert state is not None
     return ApprovalCreateResponse(request=_approval_response(state), outcome=outcome)

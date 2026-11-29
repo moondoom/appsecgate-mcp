@@ -3,7 +3,7 @@
   "name": "io.github.moondoom/appsecgate-mcp",
   "title": "AppSecGate MCP",
   "description": "Local-first security scanner for AI agents. Offline MCP server for SAST, secrets, and SCA.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "websiteUrl": "https://moondoom.github.io/appsecgate-mcp/",
   "repository": {
     "url": "https://github.com/moondoom/appsecgate-mcp",
@@ -12,7 +12,7 @@
   "packages": [
     {
       "registryType": "oci",
-      "identifier": "docker.io/moondoom/appsecgate-mcp:0.1.0",
+      "identifier": "docker.io/moondoom/appsecgate-mcp:0.2.0",
       "transport": {
         "type": "stdio"
       }

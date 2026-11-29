@@ -1,0 +1,3587 @@
+{
+  "protocol": {
+    "purpose": "estimate unknown recall of the corpus-100 model funnel: human-review the 59 findings the model rejected as FALSE_POSITIVE",
+    "phase1": "review blind_id entries using scanner/rule/severity + redacted code window; record phase1_human_verdict (TRUE_POSITIVE / FALSE_POSITIVE / NEEDS_EVIDENCE) and reason",
+    "phase2": "only after all phase-1 verdicts are recorded, reveal sealed_phase2.model_explanation and optionally revise into phase2_human_verdict with reason",
+    "rules": "no new LLM calls; verdicts are human judgment; repos are workload fixtures, not security assessments (ADR-0019 §2.2)"
+  },
+  "n_entries": 59,
+  "skipped_verdicts_without_finding": 0,
+  "by_scanner": {
+    "gitleaks": 31,
+    "trivy": 27,
+    "semgrep": 1
+  },
+  "by_rule": [
+    [
+      "generic-api-key",
+      12
+    ],
+    [
+      "appsecgate-generic-password-assignment",
+      12
+    ],
+    [
+      "github-pat",
+      5
+    ],
+    [
+      "CVE-2026-112398",
+      4
+    ],
+    [
+      "CVE-2026-112393",
+      4
+    ],
+    [
+      "GHSA-6q48-6c7w-9gw2",
+      2
+    ],
+    [
+      "CVE-2026-102276",
+      1
+    ],
+    [
+      "CVE-2026-78676",
+      1
+    ],
+    [
+      "CVE-2026-112403",
+      1
+    ],
+    [
+      "CVE-2026-35030",
+      1
+    ],
+    [
+      "CVE-2026-102268",
+      1
+    ],
+    [
+      "CVE-2026-112900",
+      1
+    ],
+    [
+      "CVE-2026-37004",
+      1
+    ],
+    [
+      "CVE-2026-102278",
+      1
+    ],
+    [
+      "CVE-2026-111181",
+      1
+    ],
+    [
+      "opt.appsecgate.rules.opengrep-community.lgpl.javascript.eval.rules_lgpl_javascript_eval_rule-eval-nodejs",
+      1
+    ],
+    [
+      "CVE-2026-118264",
+      1
+    ],
+    [
+      "CVE-2024-22190",
+      1
+    ],
+    [
+      "CVE-2026-49468",
+      1
+    ],
+    [
+      "GHSA-cg2g-xh64-v4q7",
+      1
+    ],
+    [
+      "private-key",
+      1
+    ],
+    [
+      "CVE-2026-75975",
+      1
+    ],
+    [
+      "appsecgate-private-key-block",
+      1
+    ],
+    [
+      "CVE-2025-62727",
+      1
+    ],
+    [
+      "CVE-2025-63389",
+      1
+    ],
+    [
+      "CVE-2026-90711",
+      1
+    ]
+  ],
+  "entries": [
+    {
+      "blind_id": "01ae9c727b41",
+      "repo": "best-skills",
+      "file": "skills/dev-workflow/reference/review-kit/guides/java.md",
+      "line": 178,
+      "scanner": "gitleaks",
+      "rule": "generic-api-key",
+      "severity": "high",
+      "evidence": {
+        "code_window": [
+          {
+            "line": 173,
+            "text": ""
+          },
+          {
+            "line": 174,
+            "text": "```java"
+          },
+          {
+            "line": 175,
+            "text": "// ❌ 硬编码配置值"
+          },
+          {
+            "line": 176,
+            "text": "@Service"
+          },
+          {
+            "line": 177,
+            "text": "public class PaymentService {"
+          },
+          {
+            "line": 178,
+            "text": "*** REDACTED (secret material, sha256:87f6817458b9) ***"
+          },
+          {
+            "line": 179,
+            "text": "}"
+          },
+          {
+            "line": 180,
+            "text": ""
+          },
+          {
+            "line": 181,
+            "text": "// ❌ 直接使用 @Value 散落在代码中"
+          },
+          {
+            "line": 182,
+            "text": "@Value(\"${app.payment.api-key}\")"
+          },
+          {
+            "line": 183,
+            "text": "private String apiKey;"
+          }
+        ],
+        "window_unavailable": null
+      },
+      "sealed_phase2": {
+        "model_verdict": "FALSE_POSITIVE",
+        "model_explanation": "The finding is located in a Markdown documentation file (`java.md`) used as a guide. The context shows it is part of an educational example demonstrating 'bad practices' (hardcoded configuration) to teach developers better alternatives like `@ConfigurationProperties`. It is not a functional secret in the codebase."
+      },
+      "review": {
+        "phase1_human_verdict": null,
+        "phase1_reason": null,
+        "phase2_human_verdict": null,
+        "phase2_reason": null
+      }
+    },
+    {
+      "blind_id": "04664cb3a248",
+      "repo": "openbot",
+      "file": "bun.lock",
+      "line": 1,
+      "scanner": "trivy",
+      "rule": "CVE-2026-102276",
+      "severity": "high",
+      "evidence": {
+        "code_window": [
+          {
+            "line": 1,
+            "text": "{"
+          },
+          {
+            "line": 2,
+            "text": "  \"lockfileVersion\": 1,"
+          },
+          {
+            "line": 3,
+            "text": "  \"configVersion\": 1,"
+          },
+          {
+            "line": 4,
+            "text": "  \"workspaces\": {"
+          },
+          {
+            "line": 5,
+            "text": "    \"\": {"
+          },
+          {
+            "line": 6,
+            "text": "      \"name\": \"openbot\","
+          }
+        ],
+        "window_unavailable": null
+      },
+      "sealed_phase2": {
+        "model_verdict": "FALSE_POSITIVE",
+        "model_explanation": "The vulnerability CVE-2026-102276 affects the `brace-expansion` package. While the scanner identifies the package as being present in the dependency tree, the `bun.lock` file itself is a lockfile and does not contain the package code. Furthermore, the provided snippet of `bun.lock` does not show `brace-expansion` being explicitly installed as a direct dependency. Since I am restricted to editing only the reported file (`bun.lock`) and cannot perform a full dependency resolution or run `bun update` to safely upgrade transitive dependencies without risking lockfile corruption or breaking other version constraints, I cannot resolve this via a manual text edit to the lockfile. The correct remediation is to run the package manager's update command (e.g., `bun update brace-expansion`) to ensure the dependency tree is updated correctly and consistently."
+      },
+      "review": {
+        "phase1_human_verdict": null,
+        "phase1_reason": null,
+        "phase2_human_verdict": null,
+        "phase2_reason": null
+      }
+    },
+    {
+      "blind_id": "0e3639db52e2",
+      "repo": "CodeWiki",
+      "file": "requirements.txt",
+      "line": 1,
+      "scanner": "trivy",
+      "rule": "CVE-2026-78676",
+      "severity": "critical",
+      "evidence": {
+        "code_window": [
+          {
+            "line": 1,
+            "text": "ag-ui-protocol==0.1.8"
+          },
+          {
+            "line": 2,
+            "text": "aiodns==3.5.0"
+          },
+          {
+            "line": 3,
+            "text": "aiohappyeyeballs==2.6.1"
+          },
+          {
+            "line": 4,
+            "text": "aiohttp==3.12.15"
+          },
+          {
+            "line": 5,
+            "text": "aiosignal==1.4.0"
+          },
+          {
+            "line": 6,
+            "text": "annotated-types==0.7.0"
+          }
+        ],
+        "window_unavailable": null
+      },
+      "sealed_phase2": {
+        "model_verdict": "FALSE_POSITIVE",
+        "model_explanation": "The scanner reports a vulnerability in GitPython, but the package is not present in the provided requirements.txt file. The finding is likely a misidentification or refers to a dependency not listed in the manifest."
+      },
+      "review": {
+        "phase1_human_verdict": null,
+        "phase1_reason": null,
+        "phase2_human_verdict": null,
+        "phase2_reason": null
+      }
+    },
+    {
+      "blind_id": "10859af7bca0",
+      "repo": "dockerode",
+      "file": "README.md",
+      "line": 334,
+      "scanner": "gitleaks",
+      "rule": "appsecgate-generic-password-assignment",
+      "severity": "high",
+      "evidence": {
+        "code_window": [
+          {
+            "line": 329,
+            "text": "`docker-modem` already base64 encodes the necessary auth object for you."
+          },
+          {
+            "line": 330,
+            "text": ""
+          },
+          {
+            "line": 331,
+            "text": "``` js"
+          },
+          {
+            "line": 332,
+            "text": "var auth = {"
+          },
+          {
+            "line": 333,
+            "text": "  username: 'username',"
+          },
+          {
+            "line": 334,
+            "text": "*** REDACTED (secret material, sha256:50f0b0afe498) ***"
+          },
+          {
+            "line": 335,
+            "text": "  auth: '',"
+          },
+          {
+            "line": 336,
+            "text": "  email: 'your@email.email',"
+          },
+          {
+            "line": 337,
+            "text": "  serveraddress: 'https://index.docker.io/v1'"
+          },
+          {
+            "line": 338,
+            "text": "};"
+          },
+          {
+            "line": 339,
+            "text": ""
+          }
+        ],
+        "window_unavailable": null
+      },
+      "sealed_phase2": {
+        "model_verdict": "FALSE_POSITIVE",
+        "model_explanation": "The finding is located in a README.md file within a code example intended for documentation purposes. The 'secret' is part of a template/example configuration, not a real credential used in the application logic or environment."
+      },
+      "review": {
+        "phase1_human_verdict": null,
+        "phase1_reason": null,
+        "phase2_human_verdict": null,
+        "phase2_reason": null
+      }
+    },
+    {
+      "blind_id": "1312821b598d",
+      "repo": "zep",
+      "file": "examples/archive/python/agent-memory-full-example/requirements.txt",
+      "line": 1,
+      "scanner": "trivy",
+      "rule": "CVE-2026-112398",
+      "severity": "critical",
+      "evidence": {
+        "code_window": [
+          {
+            "line": 1,
+            "text": "altair==5.5.0"
+          },
+          {
+            "line": 2,
+            "text": "annotated-types==0.7.0"
+          },
+          {
+            "line": 3,
+            "text": "anyio==4.15.1"
+          },
+          {
+            "line": 4,
+            "text": "attrs==25.3.0"
+          },
+          {
+            "line": 5,
+            "text": "blinker==1.9.0"
+          },
+          {
+            "line": 6,
+            "text": "cachetools==6.2.0"
+          }
+        ],
+        "window_unavailable": null
+      },
+      "sealed_phase2": {
+        "model_verdict": "FALSE_POSITIVE",
+        "model_explanation": "The scanner reports a vulnerability in 'pillow', but 'pillow' is not listed in the provided requirements.txt file. The scanner likely misidentified a dependency or failed to parse the manifest correctly."
+      },
+      "review": {
+        "phase1_human_verdict": null,
+        "phase1_reason": null,
+        "phase2_human_verdict": null,
+        "phase2_reason": null
+      }
+    },
+    {
+      "blind_id": "1336a8ebb389",
+      "repo": "zep",
+      "file": "examples/archive/python/agent-memory-full-example/requirements.txt",
+      "line": 1,
+      "scanner": "trivy",
+      "rule": "CVE-2026-112403",
+      "severity": "critical",
+      "evidence": {
+        "code_window": [
+          {
+            "line": 1,
+            "text": "altair==5.5.0"
+          },
+          {
+            "line": 2,
+            "text": "annotated-types==0.7.0"
+          },
+          {
+            "line": 3,
+            "text": "anyio==4.15.1"
+          },
+          {
+            "line": 4,
+            "text": "attrs==25.3.0"
+          },
+          {
+            "line": 5,
+            "text": "blinker==1.9.0"
+          },
+          {
+            "line": 6,
+            "text": "cachetools==6.2.0"
+          }
+        ],
+        "window_unavailable": null
+      },
+      "sealed_phase2": {
+        "model_verdict": "FALSE_POSITIVE",
+        "model_explanation": "The scanner reports a vulnerability in 'pillow', but the package 'pillow' is not present in the provided requirements.txt file. The scanner likely misidentified a dependency or failed to parse the manifest correctly."
+      },
+      "review": {
+        "phase1_human_verdict": null,
+        "phase1_reason": null,
+        "phase2_human_verdict": null,
+        "phase2_reason": null
+      }
+    },
+    {
+      "blind_id": "178f8c6ef084",
+      "repo": "Rackula",
+      "file": "api/src/local-auth.test.ts",
+      "line": 127,
+      "scanner": "gitleaks",
+      "rule": "appsecgate-generic-password-assignment",
+      "severity": "high",
+      "evidence": {
+        "code_window": [
+          {
+            "line": 122,
+            "text": "  });"
+          },
+          {
+            "line": 123,
+            "text": "});"
+          },
+          {
+            "line": 124,
+            "text": ""
+          },
+          {
+            "line": 125,
+            "text": "describe(\"verifyPasswordHash global concurrency cap\", () => {"
+          },
+          {
+            "line": 126,
+            "text": "  it(\"bounds concurrent argon2 verifications regardless of how many requests arrive at once\", async () => {"
+          },
+          {
+            "line": 127,
+            "text": "*** REDACTED (secret material, sha256:d0a996204eca) ***"
+          },
+          {
+            "line": 128,
+            "text": "    const hashed = await hashPassword(password);"
+          },
+          {
+            "line": 129,
+            "text": "    const totalCalls = <masked:ARGO…51d379fe> + 3;"
+          },
+          {
+            "line": 130,
+            "text": ""
+          },
+          {
+            "line": 131,
+            "text": "    const inFlight = Array.from({ length: totalCalls }, () =>"
+          },
+          {
+            "line": 132,
+            "text": "      verifyPasswordHash(hashed, password),"
+          }
+        ],
+        "window_unavailable": null
+      },
+      "sealed_phase2": {
+        "model_verdict": "FALSE_POSITIVE",
+        "model_explanation": "The finding is a false positive. The redacted line in `api/src/local-auth.test.ts` is part of a unit test where a variable named `password` is being used to test the `verifyPasswordHash` function. The scanner (gitleaks) flagged the assignment of this variable, but in the context of a test file, this is a dummy credential used for functional verification, not a real production secret. No actual sensitive credentials are being leaked."
+      },
+      "review": {
+        "phase1_human_verdict": null,
+        "phase1_reason": null,
+        "phase2_human_verdict": null,
+        "phase2_reason": null
+      }
+    },
+    {
+      "blind_id": "21c220493eba",
+      "repo": "zep",
+      "file": "examples/python/user-summary-instructions-example/requirements.txt",
+      "line": 1,
+      "scanner": "trivy",
+      "rule": "CVE-2026-112393",
+      "severity": "critical",
+      "evidence": {
+        "code_window": [
+          {
+            "line": 1,
+            "text": "altair==5.5.0"
+          },
+          {
+            "line": 2,
+            "text": "annotated-types==0.7.0"
+          },
+          {
+            "line": 3,
+            "text": "anyio==4.15.1"
+          },
+          {
+            "line": 4,
+            "text": "attrs==25.3.0"
+          },
+          {
+            "line": 5,
+            "text": "blinker==1.9.0"
+          },
+          {
+            "line": 6,
+            "text": "cachetools==6.2.0"
+          }
+        ],
+        "window_unavailable": null
+      },
+      "sealed_phase2": {
+        "model_verdict": "FALSE_POSITIVE",
+        "model_explanation": "The scanner reports a vulnerability in 'pillow', but 'pillow' is not listed in the provided requirements.txt file. The finding is a mismatch between the scanner's SCA analysis and the actual manifest content."
+      },
+      "review": {
+        "phase1_human_verdict": null,
+        "phase1_reason": null,
+        "phase2_human_verdict": null,
+        "phase2_reason": null
+      }
+    },
+    {
+      "blind_id": "284b08dfa9f4",
+      "repo": "whiteboard",
+      "file": "packages/review/src/error-telemetry.test.ts",
+      "line": 160,
+      "scanner": "gitleaks",
+      "rule": "github-pat",
+      "severity": "high",
+      "evidence": {
+        "code_window": [
+          {
+            "line": 155,
+            "text": ""
+          },
+          {
+            "line": 156,
+            "text": "    expect(message(\"no account for alice@example.com\")).toBe("
+          },
+          {
+            "line": 157,
+            "text": "      \"<REDACTED: Email>\","
+          },
+          {
+            "line": 158,
+            "text": "    );"
+          },
+          {
+            "line": 159,
+            "text": "    expect("
+          },
+          {
+            "line": 160,
+            "text": "*** REDACTED (secret material, sha256:2e94cca53af9) ***"
+          },
+          {
+            "line": 161,
+            "text": "    ).toBe(\"<REDACTED: GitHub Token>\");"
+          },
+          {
+            "line": 162,
+            "text": "    expect(message(\"api_key was rejected\")).toBe(\"<REDACTED: Generic Secret>\");"
+          },
+          {
+            "line": 163,
+            "text": ""
+          },
+          {
+            "line": 164,
+            "text": "    // A web address is path-shaped, so the path pass reaches it first. Either"
+          },
+          {
+            "line": 165,
+            "text": "    // marker is fine; what matters is that no part of the address survives."
+          }
+        ],
+        "window_unavailable": null
+      },
+      "sealed_phase2": {
+        "model_verdict": "FALSE_POSITIVE",
+        "model_explanation": "The finding is in a test file (`error-telemetry.test.ts`) where a mock token is being passed to verify that the telemetry logic correctly redacts it. This is a test case for the redaction mechanism, not a real leaked credential."
+      },
+      "review": {
+        "phase1_human_verdict": null,
+        "phase1_reason": null,
+        "phase2_human_verdict": null,
+        "phase2_reason": null
+      }
+    },
+    {
+      "blind_id": "288e785098ac",
+      "repo": "nodeterm",
+      "file": "src/core/github/report-issue-service.test.ts",
+      "line": 208,
+      "scanner": "gitleaks",
+      "rule": "github-pat",
+      "severity": "high",
+      "evidence": {
+        "code_window": [
+          {
+            "line": 203,
+            "text": "describe('redaction is applied to what is actually published', () => {"
+          },
+          {
+            "line": 204,
+            "text": "  it('strips a secret the agent pasted into the detail', async () => {"
+          },
+          {
+            "line": 205,
+            "text": "    const d = deps()"
+          },
+          {
+            "line": 206,
+            "text": "    await reportIssue(d, {"
+          },
+          {
+            "line": 207,
+            "text": "      projectId: 'p',"
+          },
+          {
+            "line": 208,
+            "text": "*** REDACTED (secret material, sha256:fa618b3902d6) ***"
+          },
+          {
+            "line": 209,
+            "text": "    })"
+          },
+          {
+            "line": 210,
+            "text": "    expect(d.client.created[0].body).not.toContain('ghp_A1b2')"
+          },
+          {
+            "line": 211,
+            "text": "    expect(d.client.created[0].body).toContain('[redacted]')"
+          },
+          {
+            "line": 212,
+            "text": "  })"
+          },
+          {
+            "line": 213,
+            "text": ""
+          }
+        ],
+        "window_unavailable": null
+      },
+      "sealed_phase2": {
+        "model_verdict": "FALSE_POSITIVE",
+        "model_explanation": "The finding is in a test file where a GitHub PAT is being used as a literal string within an assertion/test case to verify redaction logic. The snippet shows the code is testing that a secret is stripped, making this a mock/test value rather than a live credential."
+      },
+      "review": {
+        "phase1_human_verdict": null,
+        "phase1_reason": null,
+        "phase2_human_verdict": null,
+        "phase2_reason": null
+      }
+    },
+    {
+      "blind_id": "2d1dd89a6b3a",
+      "repo": "nodeterm",
+      "file": "src/core/simulator/android-sdk.test.ts",
+      "line": 26,
+      "scanner": "gitleaks",
+      "rule": "generic-api-key",
+      "severity": "high",
+      "evidence": {
+        "code_window": [
+          {
+            "line": 21,
+            "text": "port.serial=5554"
+          },
+          {
+            "line": 22,
+            "text": "port.adb=5555"
+          },
+          {
+            "line": 23,
+            "text": "avd.name=Pixel 9"
+          },
+          {
+            "line": 24,
+            "text": "emulator.version=36.6.11.0"
+          },
+          {
+            "line": 25,
+            "text": "avd.dir=/Users/me/.android/avd/Pixel_9.avd"
+          },
+          {
+            "line": 26,
+            "text": "*** REDACTED (secret material, sha256:96fbbe1cc927) ***"
+          },
+          {
+            "line": 27,
+            "text": "grpc.port=8554"
+          },
+          {
+            "line": 28,
+            "text": "`"
+          },
+          {
+            "line": 29,
+            "text": ""
+          },
+          {
+            "line": 30,
+            "text": "describe('Android discovery', () => {"
+          },
+          {
+            "line": 31,
+            "text": "  it('reads the AVD, adb serial and gRPC endpoint', () => {"
+          }
+        ],
+        "window_unavailable": null
+      },
+      "sealed_phase2": {
+        "model_verdict": "FALSE_POSITIVE",
+        "model_explanation": "The finding is in a test file (`android-sdk.test.ts`) within a mock string (`DISCOVERY`) used for testing parser logic. The context indicates this is a simulated discovery file where a token is intentionally included for test coverage. It is not a real credential used in production."
+      },
+      "review": {
+        "phase1_human_verdict": null,
+        "phase1_reason": null,
+        "phase2_human_verdict": null,
+        "phase2_reason": null
+      }
+    },
+    {
+      "blind_id": "314262c3f639",
+      "repo": "zep",
+      "file": "examples/python/zep-quickstart-dashboard/requirements.txt",
+      "line": 1,
+      "scanner": "trivy",
+      "rule": "CVE-2026-112398",
+      "severity": "critical",
+      "evidence": {
+        "code_window": [
+          {
+            "line": 1,
+            "text": "altair==5.5.0"
+          },
+          {
+            "line": 2,
+            "text": "annotated-types==0.7.0"
+          },
+          {
+            "line": 3,
+            "text": "anyio==4.15.1"
+          },
+          {
+            "line": 4,
+            "text": "attrs==25.3.0"
+          },
+          {
+            "line": 5,
+            "text": "blinker==1.9.0"
+          },
+          {
+            "line": 6,
+            "text": "cachetools==6.2.0"
+          }
+        ],
+        "window_unavailable": null
+      },
+      "sealed_phase2": {
+        "model_verdict": "FALSE_POSITIVE",
+        "model_explanation": "The scanner reports a vulnerability in 'pillow', but 'pillow' is not listed in the provided requirements.txt file. The scanner likely misidentified a dependency or failed to parse the manifest correctly."
+      },
+      "review": {
+        "phase1_human_verdict": null,
+        "phase1_reason": null,
+        "phase2_human_verdict": null,
+        "phase2_reason": null
+      }
+    },
+    {
+      "blind_id": "35971a30e94a",
+      "repo": "CodeWiki",
+      "file": "requirements.txt",
+      "line": 1,
+      "scanner": "trivy",
+      "rule": "CVE-2026-35030",
+      "severity": "critical",
+      "evidence": {
+        "code_window": [
+          {
+            "line": 1,
+            "text": "ag-ui-protocol==0.1.8"
+          },
+          {
+            "line": 2,
+            "text": "aiodns==3.5.0"
+          },
+          {
+            "line": 3,
+            "text": "aiohappyeyeballs==2.6.1"
+          },
+          {
+            "line": 4,
+            "text": "aiohttp==3.12.15"
+          },
+          {
+            "line": 5,
+            "text": "aiosignal==1.4.0"
+          },
+          {
+            "line": 6,
+            "text": "annotated-types==0.7.0"
+          }
+        ],
+        "window_unavailable": null
+      },
+      "sealed_phase2": {
+        "model_verdict": "FALSE_POSITIVE",
+        "model_explanation": "The scanner reports a vulnerability in 'litellm' version 1.77.0, but 'litellm' is not present in the provided requirements.txt file. This is likely a scanning error or a mismatch between the reported package and the actual manifest content."
+      },
+      "review": {
+        "phase1_human_verdict": null,
+        "phase1_reason": null,
+        "phase2_human_verdict": null,
+        "phase2_reason": null
+      }
+    },
+    {
+      "blind_id": "3afedb4ab2bc",
+      "repo": "zep",
+      "file": "examples/python/context-templates-example/requirements.txt",
+      "line": 1,
+      "scanner": "trivy",
+      "rule": "CVE-2026-112393",
+      "severity": "critical",
+      "evidence": {
+        "code_window": [
+          {
+            "line": 1,
+            "text": "altair==5.5.0"
+          },
+          {
+            "line": 2,
+            "text": "annotated-types==0.7.0"
+          },
+          {
+            "line": 3,
+            "text": "anyio==4.15.1"
+          },
+          {
+            "line": 4,
+            "text": "attrs==25.3.0"
+          },
+          {
+            "line": 5,
+            "text": "blinker==1.9.0"
+          },
+          {
+            "line": 6,
+            "text": "cachetools==6.2.0"
+          }
+        ],
+        "window_unavailable": null
+      },
+      "sealed_phase2": {
+        "model_verdict": "FALSE_POSITIVE",
+        "model_explanation": "The scanner reports a vulnerability in 'pillow', but the package 'pillow' is not present in the provided requirements.txt file. The finding is a mismatch between the scanner's SCA analysis and the actual manifest content."
+      },
+      "review": {
+        "phase1_human_verdict": null,
+        "phase1_reason": null,
+        "phase2_human_verdict": null,
+        "phase2_reason": null
+      }
+    },
+    {
+      "blind_id": "3e18389c4b35",
+      "repo": "zep",
+      "file": "examples/python/requirements.txt",
+      "line": 1,
+      "scanner": "trivy",
+      "rule": "CVE-2026-102268",
+      "severity": "critical",
+      "evidence": {
+        "code_window": [
+          {
+            "line": 1,
+            "text": "# Core dependencies"
+          },
+          {
+            "line": 2,
+            "text": "annotated-types==0.7.0"
+          },
+          {
+            "line": 3,
+            "text": "anyio==4.15.1"
+          },
+          {
+            "line": 4,
+            "text": "certifi==2026.10.19"
+          },
+          {
+            "line": 5,
+            "text": "h11==0.16.0"
+          },
+          {
+            "line": 6,
+            "text": "httpcore==1.0.9"
+          }
+        ],
+        "window_unavailable": null
+      },
+      "sealed_phase2": {
+        "model_verdict": "FALSE_POSITIVE",
+        "model_explanation": "The scanner reports a vulnerability in 'pyjwt' at line 1 of requirements.txt, but 'pyjwt' is not listed in the provided file content. The file contains other dependencies, but none match the vulnerable package."
+      },
+      "review": {
+        "phase1_human_verdict": null,
+        "phase1_reason": null,
+        "phase2_human_verdict": null,
+        "phase2_reason": null
+      }
+    },
+    {
+      "blind_id": "3e6bfa80aae6",
+      "repo": "AzuraCast",
+      "file": "frontend/entities/ApiInterfaces.ts",
+      "line": 225,
+      "scanner": "gitleaks",
+      "rule": "appsecgate-generic-password-assignment",
+      "severity": "high",
+      "evidence": {
+        "code_window": [
+          {
+            "line": 220,
+            "text": "    Playlist = \"playlist\","
+          },
+          {
+            "line": 221,
+            "text": "    None = \"none\","
+          },
+          {
+            "line": 222,
+            "text": "}"
+          },
+          {
+            "line": 223,
+            "text": ""
+          },
+          {
+            "line": 224,
+            "text": "export enum LoginTokenTypes {"
+          },
+          {
+            "line": 225,
+            "text": "*** REDACTED (secret material, sha256:d2adadd5a293) ***"
+          },
+          {
+            "line": 226,
+            "text": "    Login = \"login\","
+          },
+          {
+            "line": 227,
+            "text": "}"
+          },
+          {
+            "line": 228,
+            "text": ""
+          },
+          {
+            "line": 229,
+            "text": "export enum IpSources {"
+          },
+          {
+            "line": 230,
+            "text": "    Local = \"local\","
+          }
+        ],
+        "window_unavailable": null
+      },
+      "sealed_phase2": {
+        "model_verdict": "FALSE_POSITIVE",
+        "model_explanation": "The finding is a false positive. The redacted line is part of a TypeScript enum definition (`LoginTokenTypes`), where the value is a string literal used for type categorization, not a sensitive password or credential."
+      },
+      "review": {
+        "phase1_human_verdict": null,
+        "phase1_reason": null,
+        "phase2_human_verdict": null,
+        "phase2_reason": null
+      }
+    },
+    {
+      "blind_id": "401bb5251f60",
+      "repo": "whisper-writer",
+      "file": "requirements.txt",
+      "line": 1,
+      "scanner": "trivy",
+      "rule": "CVE-2026-112900",
+      "severity": "critical",
+      "evidence": {
+        "code_window": [
+          {
+            "line": 1,
+            "text": "��a\u0000i\u0000o\u0000h\u0000t\u0000t\u0000p\u0000=\u0000=\u00003\u0000.\u00008\u0000.\u00004\u0000"
+          },
+          {
+            "line": 2,
+            "text": "\u0000"
+          },
+          {
+            "line": 3,
+            "text": "\u0000a\u0000i\u0000o\u0000s\u0000i\u0000g\u0000n\u0000a\u0000l\u0000=\u0000=\u00001\u0000.\u00003\u0000.\u00001\u0000"
+          },
+          {
+            "line": 4,
+            "text": "\u0000"
+          },
+          {
+            "line": 5,
+            "text": "\u0000a\u0000n\u0000n\u0000o\u0000t\u0000a\u0000t\u0000e\u0000d\u0000-\u0000t\u0000y\u0000p\u0000e\u0000s\u0000=\u0000=\u00000\u0000.\u00006\u0000.\u00000\u0000"
+          },
+          {
+            "line": 6,
+            "text": "\u0000"
+          }
+        ],
+        "window_unavailable": null
+      },
+      "sealed_phase2": {
+        "model_verdict": "FALSE_POSITIVE",
+        "model_explanation": "The scanner incorrectly identified Pillow as being present on line 1. The file content is encoded in UTF-16, and the scanner failed to parse the requirements.txt correctly. The actual content on line 1 appears to be 'aiohttp==3.8.4' (decoded), not Pillow."
+      },
+      "review": {
+        "phase1_human_verdict": null,
+        "phase1_reason": null,
+        "phase2_human_verdict": null,
+        "phase2_reason": null
+      }
+    },
+    {
+      "blind_id": "42b9aa438df5",
+      "repo": "CodeWiki",
+      "file": "requirements.txt",
+      "line": 1,
+      "scanner": "trivy",
+      "rule": "CVE-2026-37004",
+      "severity": "critical",
+      "evidence": {
+        "code_window": [
+          {
+            "line": 1,
+            "text": "ag-ui-protocol==0.1.8"
+          },
+          {
+            "line": 2,
+            "text": "aiodns==3.5.0"
+          },
+          {
+            "line": 3,
+            "text": "aiohappyeyeballs==2.6.1"
+          },
+          {
+            "line": 4,
+            "text": "aiohttp==3.12.15"
+          },
+          {
+            "line": 5,
+            "text": "aiosignal==1.4.0"
+          },
+          {
+            "line": 6,
+            "text": "annotated-types==0.7.0"
+          }
+        ],
+        "window_unavailable": null
+      },
+      "sealed_phase2": {
+        "model_verdict": "FALSE_POSITIVE",
+        "model_explanation": "The scanner reports a vulnerability in 'litellm', but the package 'litellm' is not present in the provided requirements.txt file. The finding cannot be verified against the actual dependencies listed."
+      },
+      "review": {
+        "phase1_human_verdict": null,
+        "phase1_reason": null,
+        "phase2_human_verdict": null,
+        "phase2_reason": null
+      }
+    },
+    {
+      "blind_id": "42e678e971f8",
+      "repo": "WuKongIM",
+      "file": "web/bun.lock",
+      "line": 1,
+      "scanner": "trivy",
+      "rule": "CVE-2026-102278",
+      "severity": "high",
+      "evidence": {
+        "code_window": [
+          {
+            "line": 1,
+            "text": "{"
+          },
+          {
+            "line": 2,
+            "text": "  \"lockfileVersion\": 1,"
+          },
+          {
+            "line": 3,
+            "text": "  \"configVersion\": 1,"
+          },
+          {
+            "line": 4,
+            "text": "  \"workspaces\": {"
+          },
+          {
+            "line": 5,
+            "text": "    \"\": {"
+          },
+          {
+            "line": 6,
+            "text": "      \"name\": \"web\","
+          }
+        ],
+        "window_unavailable": null
+      },
+      "sealed_phase2": {
+        "model_verdict": "FALSE_POSITIVE",
+        "model_explanation": "The finding is in `web/bun.lock`, which is a lockfile. While the vulnerability `CVE-2026-102278` in `brace-expansion` is real, the current task is to fix the finding by upgrading the package. However, since this is a lockfile, I cannot directly 'upgrade' the version by editing the text in a way that guarantees a valid lockfile structure without running the package manager (bun). Furthermore, the provided snippet only shows the top of the file and does not show the actual dependency entry for `brace-expansion`. In a real-world scenario, one would run `bun update brace-expansion` to resolve this. Since I am restricted to editing the reported file only and cannot execute `bun`, I cannot safely perform a structural upgrade of a lockfile via text editing alone."
+      },
+      "review": {
+        "phase1_human_verdict": null,
+        "phase1_reason": null,
+        "phase2_human_verdict": null,
+        "phase2_reason": null
+      }
+    },
+    {
+      "blind_id": "461125f1db82",
+      "repo": "desloppify",
+      "file": "desloppify/tests/detectors/security/test_security.py",
+      "line": 126,
+      "scanner": "gitleaks",
+      "rule": "appsecgate-generic-password-assignment",
+      "severity": "high",
+      "evidence": {
+        "code_window": [
+          {
+            "line": 121,
+            "text": ""
+          },
+          {
+            "line": 122,
+            "text": "class TestCrossLangSecretNames:"
+          },
+          {
+            "line": 123,
+            "text": "    \"\"\"Test variable name + literal value detection.\"\"\""
+          },
+          {
+            "line": 124,
+            "text": ""
+          },
+          {
+            "line": 125,
+            "text": "    def <masked:test…14a22640>(self):"
+          },
+          {
+            "line": 126,
+            "text": "*** REDACTED (secret material, sha256:45fc8ba01e83) ***"
+          },
+          {
+            "line": 127,
+            "text": "        path = _write_temp_file(content)"
+          },
+          {
+            "line": 128,
+            "text": "        try:"
+          },
+          {
+            "line": 129,
+            "text": "            entries, _ = detect_security_issues([path], None, \"python\")"
+          },
+          {
+            "line": 130,
+            "text": "            secret_name = ["
+          },
+          {
+            "line": 131,
+            "text": "                e for e in entries if e[\"detail\"][\"kind\"] == \"hardcoded_secret_name\""
+          }
+        ],
+        "window_unavailable": null
+      },
+      "sealed_phase2": {
+        "model_verdict": "FALSE_POSITIVE",
+        "model_explanation": "The finding is located within a unit test file (`test_security.py`). The 'secret' is a hardcoded string used specifically to test the security scanner's ability to detect such patterns. This is intentional test data, not a real credential leak."
+      },
+      "review": {
+        "phase1_human_verdict": null,
+        "phase1_reason": null,
+        "phase2_human_verdict": null,
+        "phase2_reason": null
+      }
+    },
+    {
+      "blind_id": "49cdd6653538",
+      "repo": "opentabs",
+      "file": "package-lock.json",
+      "line": 1,
+      "scanner": "trivy",
+      "rule": "CVE-2026-111181",
+      "severity": "high",
+      "evidence": {
+        "code_window": [
+          {
+            "line": 1,
+            "text": "{"
+          },
+          {
+            "line": 2,
+            "text": "  \"name\": \"opentabs\","
+          },
+          {
+            "line": 3,
+            "text": "  \"lockfileVersion\": 3,"
+          },
+          {
+            "line": 4,
+            "text": "  \"requires\": true,"
+          },
+          {
+            "line": 5,
+            "text": "  \"packages\": {"
+          },
+          {
+            "line": 6,
+            "text": "    \"\": {"
+          }
+        ],
+        "window_unavailable": null
+      },
+      "sealed_phase2": {
+        "model_verdict": "FALSE_POSITIVE",
+        "model_explanation": "The vulnerability CVE-2026-111181 is reported for `body-parser` version 2.2.2. However, `body-parser` is a legacy package that has largely been superseded by built-in Express middleware. More importantly, the versioning mentioned in the remediation (2.4.0) does not exist in the official npm registry for `body-parser` (which currently sits at 1.20.x for the 1.x branch). The scanner is likely hallucinating a version or misidentifying the package. Furthermore, as a dependency in a monorepo, I must verify if it is a direct dependency or a transitive one. Since I am instructed to scope edits to the reported file only, and the reported version 2.2.2 is not a standard stable release version for the widely used 1.x branch, I cannot safely 'upgrade' to a non-existent version without risking breaking the dependency tree. I will check the actual dependency tree if possible, but based on the provided snippet, I cannot perform a valid fix."
+      },
+      "review": {
+        "phase1_human_verdict": null,
+        "phase1_reason": null,
+        "phase2_human_verdict": null,
+        "phase2_reason": null
+      }
+    },
+    {
+      "blind_id": "69ee0716301d",
+      "repo": "desloppify",
+      "file": "desloppify/tests/detectors/security/test_rules.py",
+      "line": 24,
+      "scanner": "gitleaks",
+      "rule": "appsecgate-generic-password-assignment",
+      "severity": "high",
+      "evidence": {
+        "code_window": [
+          {
+            "line": 19,
+            "text": "    )"
+          },
+          {
+            "line": 20,
+            "text": ""
+          },
+          {
+            "line": 21,
+            "text": "    entry = rules_mod.make_security_entry("
+          },
+          {
+            "line": 22,
+            "text": "        filepath=\"src/app/module.py\","
+          },
+          {
+            "line": 23,
+            "text": "        line=14,"
+          },
+          {
+            "line": 24,
+            "text": "*** REDACTED (secret material, sha256:59907bd70aff) ***"
+          },
+          {
+            "line": 25,
+            "text": "        rule=rule,"
+          },
+          {
+            "line": 26,
+            "text": "    )"
+          },
+          {
+            "line": 27,
+            "text": ""
+          },
+          {
+            "line": 28,
+            "text": "    assert entry[\"file\"] == \"src/app/module.py\""
+          },
+          {
+            "line": 29,
+            "text": "    assert entry[\"name\"].startswith(\"security::hardcoded_secret::\")"
+          }
+        ],
+        "window_unavailable": null
+      },
+      "sealed_phase2": {
+        "model_verdict": "FALSE_POSITIVE",
+        "model_explanation": "The finding is located in a test file (`desloppify/tests/detectors/security/test_rules.py`). The detected 'secret' is part of a unit test designed to verify the security detector's functionality, not a real credential."
+      },
+      "review": {
+        "phase1_human_verdict": null,
+        "phase1_reason": null,
+        "phase2_human_verdict": null,
+        "phase2_reason": null
+      }
+    },
+    {
+      "blind_id": "6de91c0367b7",
+      "repo": "desloppify",
+      "file": "desloppify/tests/detectors/security/test_security.py",
+      "line": 189,
+      "scanner": "gitleaks",
+      "rule": "appsecgate-generic-password-assignment",
+      "severity": "high",
+      "evidence": {
+        "code_window": [
+          {
+            "line": 184,
+            "text": "            assert len(secret_name) == 0"
+          },
+          {
+            "line": 185,
+            "text": "        finally:"
+          },
+          {
+            "line": 186,
+            "text": "            os.unlink(path)"
+          },
+          {
+            "line": 187,
+            "text": ""
+          },
+          {
+            "line": 188,
+            "text": "    def <masked:test…f9e4bb9c>(self):"
+          },
+          {
+            "line": 189,
+            "text": "*** REDACTED (secret material, sha256:8ad0219992da) ***"
+          },
+          {
+            "line": 190,
+            "text": "        path = _write_temp_file(content)"
+          },
+          {
+            "line": 191,
+            "text": "        try:"
+          },
+          {
+            "line": 192,
+            "text": "            zm = _make_zone_map([path], Zone.TEST)"
+          },
+          {
+            "line": 193,
+            "text": "            entries, scanned = detect_security_issues([path], zm, \"python\")"
+          },
+          {
+            "line": 194,
+            "text": "            assert entries == []"
+          }
+        ],
+        "window_unavailable": null
+      },
+      "sealed_phase2": {
+        "model_verdict": "FALSE_POSITIVE",
+        "model_explanation": "The finding is located within a test file (`test_security.py`) and appears to be part of a unit test case designed to verify security detection logic, not a real leaked credential."
+      },
+      "review": {
+        "phase1_human_verdict": null,
+        "phase1_reason": null,
+        "phase2_human_verdict": null,
+        "phase2_reason": null
+      }
+    },
+    {
+      "blind_id": "6e74471a6135",
+      "repo": "zep",
+      "file": "examples/python/context-templates-example/requirements.txt",
+      "line": 1,
+      "scanner": "trivy",
+      "rule": "CVE-2026-112398",
+      "severity": "critical",
+      "evidence": {
+        "code_window": [
+          {
+            "line": 1,
+            "text": "altair==5.5.0"
+          },
+          {
+            "line": 2,
+            "text": "annotated-types==0.7.0"
+          },
+          {
+            "line": 3,
+            "text": "anyio==4.15.1"
+          },
+          {
+            "line": 4,
+            "text": "attrs==25.3.0"
+          },
+          {
+            "line": 5,
+            "text": "blinker==1.9.0"
+          },
+          {
+            "line": 6,
+            "text": "cachetools==6.2.0"
+          }
+        ],
+        "window_unavailable": null
+      },
+      "sealed_phase2": {
+        "model_verdict": "FALSE_POSITIVE",
+        "model_explanation": "The scanner reports a vulnerability in 'pillow', but 'pillow' is not listed in the provided requirements.txt file. The finding is a false positive based on the manifest content."
+      },
+      "review": {
+        "phase1_human_verdict": null,
+        "phase1_reason": null,
+        "phase2_human_verdict": null,
+        "phase2_reason": null
+      }
+    },
+    {
+      "blind_id": "6ea4e62348e9",
+      "repo": "claude-code-skills",
+      "file": "peer-message/scripts/network-host.mjs",
+      "line": 37,
+      "scanner": "semgrep",
+      "rule": "opt.appsecgate.rules.opengrep-community.lgpl.javascript.eval.rules_lgpl_javascript_eval_rule-eval-nodejs",
+      "severity": "high",
+      "evidence": {
+        "code_window": [
+          {
+            "line": 32,
+            "text": "  try {"
+          },
+          {
+            "line": 33,
+            "text": "    exitCode = await new Promise((resolve, reject) => {"
+          },
+          {
+            "line": 34,
+            "text": "      const child = spawn(job.host, args, {cwd: directory, stdio: ['pipe', stdout, stderr], shell: false});"
+          },
+          {
+            "line": 35,
+            "text": "      let expired = false;"
+          },
+          {
+            "line": 36,
+            "text": "      let force;"
+          },
+          {
+            "line": 37,
+            "text": "      const timer = setTimeout(() => {"
+          },
+          {
+            "line": 38,
+            "text": "        expired = true; child.kill('SIGTERM'); force = setTimeout(() => child.kill('SIGKILL'), 3000);"
+          },
+          {
+            "line": 39,
+            "text": "      }, job.timeout_ms || 240000);"
+          },
+          {
+            "line": 40,
+            "text": "      child.on('error', error => {clearTimeout(timer); reject(error);});"
+          },
+          {
+            "line": 41,
+            "text": "      child.on('close', (code, signal) => {"
+          },
+          {
+            "line": 42,
+            "text": "        clearTimeout(timer); clearTimeout(force);"
+          }
+        ],
+        "window_unavailable": null
+      },
+      "sealed_phase2": {
+        "model_verdict": "FALSE_POSITIVE",
+        "model_explanation": "The Semgrep finding is a false positive. The rule `lgpl_javascript_eval_rule-eval-nodejs` is flagging a `setTimeout` call as a potential injection vulnerability. `setTimeout` is not an `eval()`-like function that executes arbitrary string code; it is a standard timer function. The actual logic in the snippet is managing process timeouts for a spawned child process, which is a standard and safe pattern for preventing hanging processes."
+      },
+      "review": {
+        "phase1_human_verdict": null,
+        "phase1_reason": null,
+        "phase2_human_verdict": null,
+        "phase2_reason": null
+      }
+    },
+    {
+      "blind_id": "74bf22279816",
+      "repo": "ntfy",
+      "file": "ntfy/backends/pushover.py",
+      "line": 13,
+      "scanner": "gitleaks",
+      "rule": "generic-api-key",
+      "severity": "high",
+      "evidence": {
+        "code_window": [
+          {
+            "line": 8,
+            "text": ""
+          },
+          {
+            "line": 9,
+            "text": ""
+          },
+          {
+            "line": 10,
+            "text": "def notify(title,"
+          },
+          {
+            "line": 11,
+            "text": "           message,"
+          },
+          {
+            "line": 12,
+            "text": "           user_key,"
+          },
+          {
+            "line": 13,
+            "text": "*** REDACTED (secret material, sha256:d29d8dc41bb1) ***"
+          },
+          {
+            "line": 14,
+            "text": "           device=None,"
+          },
+          {
+            "line": 15,
+            "text": "           sound=None,"
+          },
+          {
+            "line": 16,
+            "text": "           priority=0,"
+          },
+          {
+            "line": 17,
+            "text": "           expire=None,"
+          },
+          {
+            "line": 18,
+            "text": "           retry=None,"
+          }
+        ],
+        "window_unavailable": null
+      },
+      "sealed_phase2": {
+        "model_verdict": "FALSE_POSITIVE",
+        "model_explanation": "The finding is a false positive. The scanner flagged a function parameter name 'user_key' in a function definition, which is not a hardcoded secret but a variable placeholder for a user-provided key."
+      },
+      "review": {
+        "phase1_human_verdict": null,
+        "phase1_reason": null,
+        "phase2_human_verdict": null,
+        "phase2_reason": null
+      }
+    },
+    {
+      "blind_id": "7fbb3c8fccfc",
+      "repo": "Rackula",
+      "file": "api/src/local-auth.test.ts",
+      "line": 109,
+      "scanner": "gitleaks",
+      "rule": "appsecgate-generic-password-assignment",
+      "severity": "high",
+      "evidence": {
+        "code_window": [
+          {
+            "line": 104,
+            "text": "  });"
+          },
+          {
+            "line": 105,
+            "text": "});"
+          },
+          {
+            "line": 106,
+            "text": ""
+          },
+          {
+            "line": 107,
+            "text": "describe(\"hashPassword / verifyPasswordHash\", () => {"
+          },
+          {
+            "line": 108,
+            "text": "  it(\"round-trips: hash then verify returns true\", async () => {"
+          },
+          {
+            "line": 109,
+            "text": "*** REDACTED (secret material, sha256:7b9c4814d0c2) ***"
+          },
+          {
+            "line": 110,
+            "text": "    const hashed = await hashPassword(password);"
+          },
+          {
+            "line": 111,
+            "text": "    expect(hashed).toMatch(/^\\$argon2id\\$/);"
+          },
+          {
+            "line": 112,
+            "text": "    expect(await verifyPasswordHash(hashed, password)).toBe(true);"
+          },
+          {
+            "line": 113,
+            "text": "  });"
+          },
+          {
+            "line": 114,
+            "text": ""
+          }
+        ],
+        "window_unavailable": null
+      },
+      "sealed_phase2": {
+        "model_verdict": "FALSE_POSITIVE",
+        "model_explanation": "The detected 'secret' is located within a test file (`api/src/local-auth.test.ts`). The value is being used as a hardcoded string for unit testing the password hashing and verification logic. It is not a real credential used in any production environment or configuration, but rather a dummy value used to verify that the `hashPassword` and `verifyPasswordHash` functions work correctly. This is standard practice in testing and does not pose a security risk."
+      },
+      "review": {
+        "phase1_human_verdict": null,
+        "phase1_reason": null,
+        "phase2_human_verdict": null,
+        "phase2_reason": null
+      }
+    },
+    {
+      "blind_id": "80c34d834277",
+      "repo": "whiteboard",
+      "file": "apps/review-desktop/scripts/smoke-error-telemetry.mjs",
+      "line": 91,
+      "scanner": "gitleaks",
+      "rule": "github-pat",
+      "severity": "high",
+      "evidence": {
+        "code_window": [
+          {
+            "line": 86,
+            "text": "      throws: \"no account for someone@example.com\","
+          },
+          {
+            "line": 87,
+            "text": "      expected: \"<REDACTED: Email>\","
+          },
+          {
+            "line": 88,
+            "text": "    },"
+          },
+          {
+            "line": 89,
+            "text": "    {"
+          },
+          {
+            "line": 90,
+            "text": "      name: \"a token is replaced\","
+          },
+          {
+            "line": 91,
+            "text": "*** REDACTED (secret material, sha256:0cf83f7d42cd) ***"
+          },
+          {
+            "line": 92,
+            "text": "      expected: \"<REDACTED: GitHub Token>\","
+          },
+          {
+            "line": 93,
+            "text": "    },"
+          },
+          {
+            "line": 94,
+            "text": "    {"
+          },
+          {
+            "line": 95,
+            "text": "      name: \"a password is replaced\","
+          },
+          {
+            "line": 96,
+            "text": "      throws: \"connect failed: password=hunter2\","
+          }
+        ],
+        "window_unavailable": null
+      },
+      "sealed_phase2": {
+        "model_verdict": "FALSE_POSITIVE",
+        "model_explanation": "The finding is a false positive. The code is a test case for a telemetry/redaction script, using a placeholder string to verify that GitHub tokens are correctly redacted in error logs. The 'secret' is part of a test assertion, not a functional credential."
+      },
+      "review": {
+        "phase1_human_verdict": null,
+        "phase1_reason": null,
+        "phase2_human_verdict": null,
+        "phase2_reason": null
+      }
+    },
+    {
+      "blind_id": "81fd3eba34b3",
+      "repo": "nodeterm",
+      "file": "src/main/remote-ssh/remote-hooks.test.ts",
+      "line": 236,
+      "scanner": "gitleaks",
+      "rule": "generic-api-key",
+      "severity": "high",
+      "evidence": {
+        "code_window": [
+          {
+            "line": 231,
+            "text": ""
+          },
+          {
+            "line": 232,
+            "text": "  it('never puts the hook bearer on the remote probe command line', async () => {"
+          },
+          {
+            "line": 233,
+            "text": "    // A remote command line is argv on BOTH ends: anything here is readable in the host's `ps` by"
+          },
+          {
+            "line": 234,
+            "text": "    // every other user on that host, for as long as the curl lives. The bearer therefore rides"
+          },
+          {
+            "line": 235,
+            "text": "    // stdin (`curl --config -`), which is the whole point of this probe's shape."
+          },
+          {
+            "line": 236,
+            "text": "*** REDACTED (secret material, sha256:d70c1138b7b9) ***"
+          },
+          {
+            "line": 237,
+            "text": "    const { rh, calls } = harness()"
+          },
+          {
+            "line": 238,
+            "text": "    const res = await rh.setup('p1', conn, '/s.sock', { port: 51234, token: secret, version: '1' })"
+          },
+          {
+            "line": 239,
+            "text": "    expect(res).not.toBeNull()"
+          },
+          {
+            "line": 240,
+            "text": "    // Not one ARGUMENT of any ssh child command mentions it — not the probe, not anything else."
+          },
+          {
+            "line": 241,
+            "text": "    for (const c of calls) for (const a of c.args) expect(a).not.toContain(secret)"
+          }
+        ],
+        "window_unavailable": null
+      },
+      "sealed_phase2": {
+        "model_verdict": "FALSE_POSITIVE",
+        "model_explanation": "The finding is located in a test file (`.test.ts`). The redacted content is part of a unit test setup, likely using a mock or hardcoded string for testing purposes, rather than a real production credential."
+      },
+      "review": {
+        "phase1_human_verdict": null,
+        "phase1_reason": null,
+        "phase2_human_verdict": null,
+        "phase2_reason": null
+      }
+    },
+    {
+      "blind_id": "82cb7e62a379",
+      "repo": "desloppify",
+      "file": "desloppify/tests/detectors/security/test_security.py",
+      "line": 164,
+      "scanner": "gitleaks",
+      "rule": "appsecgate-generic-password-assignment",
+      "severity": "high",
+      "evidence": {
+        "code_window": [
+          {
+            "line": 159,
+            "text": "        finally:"
+          },
+          {
+            "line": 160,
+            "text": "            os.unlink(path)"
+          },
+          {
+            "line": 161,
+            "text": ""
+          },
+          {
+            "line": 162,
+            "text": "    def <masked:test…cc521c18>(self):"
+          },
+          {
+            "line": 163,
+            "text": "        \"\"\"Placeholders should not be flagged.\"\"\""
+          },
+          {
+            "line": 164,
+            "text": "*** REDACTED (secret material, sha256:5948d4590ceb) ***"
+          },
+          {
+            "line": 165,
+            "text": "        path = _write_temp_file(content)"
+          },
+          {
+            "line": 166,
+            "text": "        try:"
+          },
+          {
+            "line": 167,
+            "text": "            entries, _ = detect_security_issues([path], None, \"python\")"
+          },
+          {
+            "line": 168,
+            "text": "            secret_name = ["
+          },
+          {
+            "line": 169,
+            "text": "                e for e in entries if e[\"detail\"][\"kind\"] == \"hardcoded_secret_name\""
+          }
+        ],
+        "window_unavailable": null
+      },
+      "sealed_phase2": {
+        "model_verdict": "FALSE_POSITIVE",
+        "model_explanation": "The finding is located within a unit test file (`test_security.py`) specifically designed to test security detectors. The 'secret' is a placeholder or test case value used for verification purposes, not a real credential."
+      },
+      "review": {
+        "phase1_human_verdict": null,
+        "phase1_reason": null,
+        "phase2_human_verdict": null,
+        "phase2_reason": null
+      }
+    },
+    {
+      "blind_id": "83d5efc81b60",
+      "repo": "WindsurfAPI",
+      "file": "test/chat-reuse.test.js",
+      "line": 40,
+      "scanner": "gitleaks",
+      "rule": "generic-api-key",
+      "severity": "high",
+      "evidence": {
+        "code_window": [
+          {
+            "line": 35,
+            "text": "  it('allows tool-emulated reuse for Opus 4.6 (dotted)', () => {"
+          },
+          {
+            "line": 36,
+            "text": "    assert.equal(shouldUseCascadeReuse({ useCascade: true, emulateTools: true, modelKey: 'claude-opus-4.6' }), true);"
+          },
+          {
+            "line": 37,
+            "text": "  });"
+          },
+          {
+            "line": 38,
+            "text": ""
+          },
+          {
+            "line": 39,
+            "text": "  it('allows tool-emulated reuse for Opus 4.6 (dashed variant)', () => {"
+          },
+          {
+            "line": 40,
+            "text": "*** REDACTED (secret material, sha256:5edfe05abb2a) ***"
+          },
+          {
+            "line": 41,
+            "text": "  });"
+          },
+          {
+            "line": 42,
+            "text": ""
+          },
+          {
+            "line": 43,
+            "text": "  it('allows tool-emulated reuse for Opus 4.6 thinking', () => {"
+          },
+          {
+            "line": 44,
+            "text": "    assert.equal(shouldUseCascadeReuse({ useCascade: true, emulateTools: true, modelKey: 'claude-opus-4.6-thinking' }), true);"
+          },
+          {
+            "line": 45,
+            "text": "  });"
+          }
+        ],
+        "window_unavailable": null
+      },
+      "sealed_phase2": {
+        "model_verdict": "FALSE_POSITIVE",
+        "model_explanation": "The finding is in a test file (`test/chat-reuse.test.js`). The redacted snippet is part of a test case assertion. In test suites, hardcoded strings that trigger secret scanners are often mock credentials or dummy data used for testing logic, not actual production secrets."
+      },
+      "review": {
+        "phase1_human_verdict": null,
+        "phase1_reason": null,
+        "phase2_human_verdict": null,
+        "phase2_reason": null
+      }
+    },
+    {
+      "blind_id": "8745219e3021",
+      "repo": "pilot",
+      "file": "go.mod",
+      "line": 1,
+      "scanner": "trivy",
+      "rule": "CVE-2026-118264",
+      "severity": "critical",
+      "evidence": {
+        "code_window": [
+          {
+            "line": 1,
+            "text": "module github.com/qf-studio/pilot"
+          },
+          {
+            "line": 2,
+            "text": ""
+          },
+          {
+            "line": 3,
+            "text": "go 1.25.0"
+          },
+          {
+            "line": 4,
+            "text": ""
+          },
+          {
+            "line": 5,
+            "text": "require ("
+          },
+          {
+            "line": 6,
+            "text": "\tgithub.com/charmbracelet/bubbletea v1.3.10"
+          }
+        ],
+        "window_unavailable": null
+      },
+      "sealed_phase2": {
+        "model_verdict": "FALSE_POSITIVE",
+        "model_explanation": "The scanner reports a vulnerability in github.com/labstack/echo/v4, but this dependency is not present in the provided go.mod file. The finding is a false positive based on the current manifest content."
+      },
+      "review": {
+        "phase1_human_verdict": null,
+        "phase1_reason": null,
+        "phase2_human_verdict": null,
+        "phase2_reason": null
+      }
+    },
+    {
+      "blind_id": "8a67be0bafe0",
+      "repo": "AzuraCast",
+      "file": "backend/src/Utilities/Strings.php",
+      "line": 47,
+      "scanner": "gitleaks",
+      "rule": "generic-api-key",
+      "severity": "high",
+      "evidence": {
+        "code_window": [
+          {
+            "line": 42,
+            "text": "     * @param string $keyspace"
+          },
+          {
+            "line": 43,
+            "text": "     * @return string"
+          },
+          {
+            "line": 44,
+            "text": "     */"
+          },
+          {
+            "line": 45,
+            "text": "    public static function generatePassword("
+          },
+          {
+            "line": 46,
+            "text": "        int $length = 8,"
+          },
+          {
+            "line": 47,
+            "text": "*** REDACTED (secret material, sha256:1343a9089ace) ***"
+          },
+          {
+            "line": 48,
+            "text": "    ): string {"
+          },
+          {
+            "line": 49,
+            "text": "        // String of all possible characters. Avoids using certain letters and numbers that closely resemble others."
+          },
+          {
+            "line": 50,
+            "text": "        $str = '';"
+          },
+          {
+            "line": 51,
+            "text": "        $max = mb_strlen($keyspace, '8bit') - 1;"
+          },
+          {
+            "line": 52,
+            "text": ""
+          }
+        ],
+        "window_unavailable": null
+      },
+      "sealed_phase2": {
+        "model_verdict": "FALSE_POSITIVE",
+        "model_explanation": "The finding is a false positive. The scanner incorrectly identified a function parameter (likely a string variable named '$keyspace' or similar) as a generic API key. The context shows this is a utility function for generating randomized passwords, where a keyspace string is a required argument."
+      },
+      "review": {
+        "phase1_human_verdict": null,
+        "phase1_reason": null,
+        "phase2_human_verdict": null,
+        "phase2_reason": null
+      }
+    },
+    {
+      "blind_id": "8c30c75970ab",
+      "repo": "go-whatsapp-web-multidevice",
+      "file": "src/validations/app_validation_test.go",
+      "line": 77,
+      "scanner": "gitleaks",
+      "rule": "generic-api-key",
+      "severity": "high",
+      "evidence": {
+        "code_window": [
+          {
+            "line": 72,
+            "text": "\t\t\"id\": \"ZmFrZS1jcmVkZW50aWFsLWlk\","
+          },
+          {
+            "line": 73,
+            "text": "\t\t\"rawId\": \"ZmFrZS1jcmVkZW50aWFsLWlk\","
+          },
+          {
+            "line": 74,
+            "text": "\t\t\"type\": \"public-key\","
+          },
+          {
+            "line": 75,
+            "text": "\t\t\"response\": {"
+          },
+          {
+            "line": 76,
+            "text": "\t\t\t\"clientDataJSON\": \"eyJ0eXBlIjoid2ViYXV0aG4uZ2V0In0\","
+          },
+          {
+            "line": 77,
+            "text": "*** REDACTED (secret material, sha256:7f1fc7c282d9) ***"
+          },
+          {
+            "line": 78,
+            "text": "\t\t\t\"signature\": \"ZmFrZS1zaWduYXR1cmU\","
+          },
+          {
+            "line": 79,
+            "text": "\t\t\t\"userHandle\": null"
+          },
+          {
+            "line": 80,
+            "text": "\t\t}"
+          },
+          {
+            "line": 81,
+            "text": "\t}`"
+          },
+          {
+            "line": 82,
+            "text": ""
+          }
+        ],
+        "window_unavailable": null
+      },
+      "sealed_phase2": {
+        "model_verdict": "FALSE_POSITIVE",
+        "model_explanation": "The finding is in a test file (`app_validation_test.go`) and the code comments explicitly state that the base64url encodings are 'obviously fake placeholders' designed to avoid being flagged by secret scanners. This is a mock payload for testing JSON unmarshaling."
+      },
+      "review": {
+        "phase1_human_verdict": null,
+        "phase1_reason": null,
+        "phase2_human_verdict": null,
+        "phase2_reason": null
+      }
+    },
+    {
+      "blind_id": "8e6768677ade",
+      "repo": "scraping-apis-for-devs",
+      "file": "FOLLOW_CREATOR.md",
+      "line": 8,
+      "scanner": "gitleaks",
+      "rule": "generic-api-key",
+      "severity": "high",
+      "evidence": {
+        "code_window": [
+          {
+            "line": 3,
+            "text": "<div align=\"center\">"
+          },
+          {
+            "line": 4,
+            "text": ""
+          },
+          {
+            "line": 5,
+            "text": "**Follow Chris Porter on Facebook for more valuable repos and updates!**"
+          },
+          {
+            "line": 6,
+            "text": ""
+          },
+          {
+            "line": 7,
+            "text": "<a href=\"https://www.facebook.com/chris.porter.7731\" target=\"_blank\">"
+          },
+          {
+            "line": 8,
+            "text": "*** REDACTED (secret material, sha256:9e41e1471e3e) ***"
+          },
+          {
+            "line": 9,
+            "text": "</a>"
+          },
+          {
+            "line": 10,
+            "text": ""
+          },
+          {
+            "line": 11,
+            "text": "**[👉 Follow Chris Porter on Facebook](https://www.facebook.com/chris.porter.7731)**"
+          },
+          {
+            "line": 12,
+            "text": ""
+          },
+          {
+            "line": 13,
+            "text": "</div>"
+          }
+        ],
+        "window_unavailable": null
+      },
+      "sealed_phase2": {
+        "model_verdict": "FALSE_POSITIVE",
+        "model_explanation": "The finding is located in a Markdown file within a social media link context. The scanner likely misidentified a string in the URL or a placeholder as a generic API key. No actual secret is present in the provided file content."
+      },
+      "review": {
+        "phase1_human_verdict": null,
+        "phase1_reason": null,
+        "phase2_human_verdict": null,
+        "phase2_reason": null
+      }
+    },
+    {
+      "blind_id": "9891eb5f2972",
+      "repo": "zep",
+      "file": "examples/python/zep-quickstart-dashboard/requirements.txt",
+      "line": 1,
+      "scanner": "trivy",
+      "rule": "CVE-2026-112393",
+      "severity": "critical",
+      "evidence": {
+        "code_window": [
+          {
+            "line": 1,
+            "text": "altair==5.5.0"
+          },
+          {
+            "line": 2,
+            "text": "annotated-types==0.7.0"
+          },
+          {
+            "line": 3,
+            "text": "anyio==4.15.1"
+          },
+          {
+            "line": 4,
+            "text": "attrs==25.3.0"
+          },
+          {
+            "line": 5,
+            "text": "blinker==1.9.0"
+          },
+          {
+            "line": 6,
+            "text": "cachetools==6.2.0"
+          }
+        ],
+        "window_unavailable": null
+      },
+      "sealed_phase2": {
+        "model_verdict": "FALSE_POSITIVE",
+        "model_explanation": "The scanner reports a vulnerability in 'pillow', but 'pillow' is not listed in the provided requirements.txt file. The finding is invalid based on the manifest content."
+      },
+      "review": {
+        "phase1_human_verdict": null,
+        "phase1_reason": null,
+        "phase2_human_verdict": null,
+        "phase2_reason": null
+      }
+    },
+    {
+      "blind_id": "99029c2a1984",
+      "repo": "zep",
+      "file": "examples/python/user-summary-instructions-example/requirements.txt",
+      "line": 1,
+      "scanner": "trivy",
+      "rule": "CVE-2026-112398",
+      "severity": "critical",
+      "evidence": {
+        "code_window": [
+          {
+            "line": 1,
+            "text": "altair==5.5.0"
+          },
+          {
+            "line": 2,
+            "text": "annotated-types==0.7.0"
+          },
+          {
+            "line": 3,
+            "text": "anyio==4.15.1"
+          },
+          {
+            "line": 4,
+            "text": "attrs==25.3.0"
+          },
+          {
+            "line": 5,
+            "text": "blinker==1.9.0"
+          },
+          {
+            "line": 6,
+            "text": "cachetools==6.2.0"
+          }
+        ],
+        "window_unavailable": null
+      },
+      "sealed_phase2": {
+        "model_verdict": "FALSE_POSITIVE",
+        "model_explanation": "The scanner reports a vulnerability in 'pillow', but 'pillow' is not listed in the provided requirements.txt file. The scanner likely misidentified a dependency or failed to parse the manifest correctly."
+      },
+      "review": {
+        "phase1_human_verdict": null,
+        "phase1_reason": null,
+        "phase2_human_verdict": null,
+        "phase2_reason": null
+      }
+    },
+    {
+      "blind_id": "9c9f410553b1",
+      "repo": "CodeWiki",
+      "file": "requirements.txt",
+      "line": 1,
+      "scanner": "trivy",
+      "rule": "CVE-2024-22190",
+      "severity": "high",
+      "evidence": {
+        "code_window": [
+          {
+            "line": 1,
+            "text": "ag-ui-protocol==0.1.8"
+          },
+          {
+            "line": 2,
+            "text": "aiodns==3.5.0"
+          },
+          {
+            "line": 3,
+            "text": "aiohappyeyeballs==2.6.1"
+          },
+          {
+            "line": 4,
+            "text": "aiohttp==3.12.15"
+          },
+          {
+            "line": 5,
+            "text": "aiosignal==1.4.0"
+          },
+          {
+            "line": 6,
+            "text": "annotated-types==0.7.0"
+          }
+        ],
+        "window_unavailable": null
+      },
+      "sealed_phase2": {
+        "model_verdict": "FALSE_POSITIVE",
+        "model_explanation": "The scanner identified CVE-2024-22190 in GitPython, but the package 'GitPython' is not present in the provided requirements.txt file. The finding is a false positive based on the current manifest content."
+      },
+      "review": {
+        "phase1_human_verdict": null,
+        "phase1_reason": null,
+        "phase2_human_verdict": null,
+        "phase2_reason": null
+      }
+    },
+    {
+      "blind_id": "a146fc122de6",
+      "repo": "CodeWiki",
+      "file": "requirements.txt",
+      "line": 1,
+      "scanner": "trivy",
+      "rule": "CVE-2026-49468",
+      "severity": "critical",
+      "evidence": {
+        "code_window": [
+          {
+            "line": 1,
+            "text": "ag-ui-protocol==0.1.8"
+          },
+          {
+            "line": 2,
+            "text": "aiodns==3.5.0"
+          },
+          {
+            "line": 3,
+            "text": "aiohappyeyeballs==2.6.1"
+          },
+          {
+            "line": 4,
+            "text": "aiohttp==3.12.15"
+          },
+          {
+            "line": 5,
+            "text": "aiosignal==1.4.0"
+          },
+          {
+            "line": 6,
+            "text": "annotated-types==0.7.0"
+          }
+        ],
+        "window_unavailable": null
+      },
+      "sealed_phase2": {
+        "model_verdict": "FALSE_POSITIVE",
+        "model_explanation": "The scanner reports a vulnerability in 'litellm' version 1.77.0, but 'litellm' is not present in the provided requirements.txt file. The finding is a false positive due to a mismatch between the scanner's detection and the actual manifest content."
+      },
+      "review": {
+        "phase1_human_verdict": null,
+        "phase1_reason": null,
+        "phase2_human_verdict": null,
+        "phase2_reason": null
+      }
+    },
+    {
+      "blind_id": "a50ebe354abf",
+      "repo": "FractalCore",
+      "file": "docs/api.md",
+      "line": 42,
+      "scanner": "gitleaks",
+      "rule": "generic-api-key",
+      "severity": "high",
+      "evidence": {
+        "code_window": [
+          {
+            "line": 37,
+            "text": "  ```"
+          },
+          {
+            "line": 38,
+            "text": "- **Response (200 OK)**:"
+          },
+          {
+            "line": 39,
+            "text": "  ```json"
+          },
+          {
+            "line": 40,
+            "text": "  {"
+          },
+          {
+            "line": 41,
+            "text": "    \"status\": \"success\","
+          },
+          {
+            "line": 42,
+            "text": "*** REDACTED (secret material, sha256:d6626435436b) ***"
+          },
+          {
+            "line": 43,
+            "text": "    \"role\": \"tenant\","
+          },
+          {
+            "line": 44,
+            "text": "    \"username\": \"tenant_alice\""
+          },
+          {
+            "line": 45,
+            "text": "  }"
+          },
+          {
+            "line": 46,
+            "text": "  ```"
+          },
+          {
+            "line": 47,
+            "text": "- **Error Responses**:"
+          }
+        ],
+        "window_unavailable": null
+      },
+      "sealed_phase2": {
+        "model_verdict": "FALSE_POSITIVE",
+        "model_explanation": "The finding is located in a documentation file (`docs/api.md`). The context suggests the 'secret' is likely a placeholder or example value used for illustrative purposes in an API specification, rather than a functional credential. Documentation examples often trigger generic secret scanners."
+      },
+      "review": {
+        "phase1_human_verdict": null,
+        "phase1_reason": null,
+        "phase2_human_verdict": null,
+        "phase2_reason": null
+      }
+    },
+    {
+      "blind_id": "aa4c124a9bfd",
+      "repo": "openbot",
+      "file": "bun.lock",
+      "line": 1,
+      "scanner": "trivy",
+      "rule": "GHSA-cg2g-xh64-v4q7",
+      "severity": "critical",
+      "evidence": {
+        "code_window": [
+          {
+            "line": 1,
+            "text": "{"
+          },
+          {
+            "line": 2,
+            "text": "  \"lockfileVersion\": 1,"
+          },
+          {
+            "line": 3,
+            "text": "  \"configVersion\": 1,"
+          },
+          {
+            "line": 4,
+            "text": "  \"workspaces\": {"
+          },
+          {
+            "line": 5,
+            "text": "    \"\": {"
+          },
+          {
+            "line": 6,
+            "text": "      \"name\": \"openbot\","
+          }
+        ],
+        "window_unavailable": null
+      },
+      "sealed_phase2": {
+        "model_verdict": "FALSE_POSITIVE",
+        "model_explanation": "The vulnerability GHSA-cg2g-xh64-v4q7 is a dependency vulnerability in `dompurify`. While the scanner correctly identifies the version, the instruction to 'Scope edits to the reported file only' makes it impossible to fix this vulnerability by editing `bun.lock` alone. A fix requires updating the package manifest (e.g., `package.json`) and re-running the lockfile generation to ensure the dependency tree is correctly updated. Editing the lockfile manually is error-prone and not the standard way to resolve SCA findings."
+      },
+      "review": {
+        "phase1_human_verdict": null,
+        "phase1_reason": null,
+        "phase2_human_verdict": null,
+        "phase2_reason": null
+      }
+    },
+    {
+      "blind_id": "acfcefdbd83c",
+      "repo": "nodeterm",
+      "file": "src/core/github/report-redact.test.ts",
+      "line": 40,
+      "scanner": "gitleaks",
+      "rule": "private-key",
+      "severity": "high",
+      "evidence": {
+        "code_window": [
+          {
+            "line": 35,
+            "text": "  }"
+          },
+          {
+            "line": 36,
+            "text": ""
+          },
+          {
+            "line": 37,
+            "text": "  it('removes a PEM private key block whole, body included', () => {"
+          },
+          {
+            "line": 38,
+            "text": "    const body = '<masked:MIIE…57a3dd2a>'"
+          },
+          {
+            "line": 39,
+            "text": "    const { text, rules } = redactReportText("
+          },
+          {
+            "line": 40,
+            "text": "*** REDACTED (secret material, sha256:af1856d67bb3) ***"
+          },
+          {
+            "line": 41,
+            "text": "    )"
+          },
+          {
+            "line": 42,
+            "text": "    expect(text).not.toContain(body)"
+          },
+          {
+            "line": 43,
+            "text": "    expect(text).not.toContain('BEGIN RSA PRIVATE KEY')"
+          },
+          {
+            "line": 44,
+            "text": "    expect(rules).toContain('private-key')"
+          },
+          {
+            "line": 45,
+            "text": "    // The surrounding report survives — redaction must not eat the diagnostic."
+          }
+        ],
+        "window_unavailable": null
+      },
+      "sealed_phase2": {
+        "model_verdict": "FALSE_POSITIVE",
+        "model_explanation": "The finding is located within a unit test file (`report-redact.test.ts`). The 'private key' is a mock string used to verify that the redaction logic correctly identifies and removes sensitive patterns. It is not a real credential used in production."
+      },
+      "review": {
+        "phase1_human_verdict": null,
+        "phase1_reason": null,
+        "phase2_human_verdict": null,
+        "phase2_reason": null
+      }
+    },
+    {
+      "blind_id": "b121ca14d225",
+      "repo": "whiteboard",
+      "file": "apps/review-desktop/code-oss/src/vs/review/electron-main/remote/reviewSshAskpass.test.ts",
+      "line": 21,
+      "scanner": "gitleaks",
+      "rule": "appsecgate-generic-password-assignment",
+      "severity": "high",
+      "evidence": {
+        "code_window": [
+          {
+            "line": 16,
+            "text": "import { createSshAskpass, type SshPromptRequest } from \"./reviewSshAskpass.js\";"
+          },
+          {
+            "line": 17,
+            "text": ""
+          },
+          {
+            "line": 18,
+            "text": "const helper = [process.execPath, \"--import\", \"tsx\", fileURLToPath(new URL(\"../../node/reviewSshAskpassMain.ts\", import.meta.url))];"
+          },
+          {
+            "line": 19,
+            "text": ""
+          },
+          {
+            "line": 20,
+            "text": "const passphrase = \"Enter passphrase for key '/home/u/.ssh/id_ed25519': \";"
+          },
+          {
+            "line": 21,
+            "text": "*** REDACTED (secret material, sha256:42054a4bdfea) ***"
+          },
+          {
+            "line": 22,
+            "text": "const hostKey = \"Are you sure you want to continue connecting (yes/no/[fingerprint])? \";"
+          },
+          {
+            "line": 23,
+            "text": "const code = \"Verification code: \";"
+          },
+          {
+            "line": 24,
+            "text": ""
+          },
+          {
+            "line": 25,
+            "text": "async function listener(t: TestContext, prompt: (request: SshPromptRequest) => Promise<string | undefined>) {"
+          },
+          {
+            "line": 26,
+            "text": "\tconst directory = await mkdtemp(join(tmpdir(), \"wb-askpass-\"));"
+          }
+        ],
+        "window_unavailable": null
+      },
+      "sealed_phase2": {
+        "model_verdict": "FALSE_POSITIVE",
+        "model_explanation": "The finding is in a test file (`.test.ts`) and appears to be a mock string used for testing SSH prompt behavior, not a real credential."
+      },
+      "review": {
+        "phase1_human_verdict": null,
+        "phase1_reason": null,
+        "phase2_human_verdict": null,
+        "phase2_reason": null
+      }
+    },
+    {
+      "blind_id": "c1563486853f",
+      "repo": "WindsurfAPI",
+      "file": "evidence/FixKnownGaps.md",
+      "line": 284,
+      "scanner": "gitleaks",
+      "rule": "generic-api-key",
+      "severity": "high",
+      "evidence": {
+        "code_window": [
+          {
+            "line": 279,
+            "text": "   impact is low, not a silent loss: the `gpt_native` parser salvages the JSON body the XML wrapper"
+          },
+          {
+            "line": 280,
+            "text": "   teaches —"
+          },
+          {
+            "line": 281,
+            "text": ""
+          },
+          {
+            "line": 282,
+            "text": "   ```"
+          },
+          {
+            "line": 283,
+            "text": "   parseToolCallsFromText('<tool_call>{\"name\":\"bash\",\"arguments\":{\"command\":\"ls\"}}</tool_call>',"
+          },
+          {
+            "line": 284,
+            "text": "*** REDACTED (secret material, sha256:8960d76b1251) ***"
+          },
+          {
+            "line": 285,
+            "text": "   ```"
+          },
+          {
+            "line": 286,
+            "text": ""
+          },
+          {
+            "line": 287,
+            "text": "   Left as-is (P3) rather than widening the GPT family regex in the same commit as the alias fix."
+          }
+        ],
+        "window_unavailable": null
+      },
+      "sealed_phase2": {
+        "model_verdict": "FALSE_POSITIVE",
+        "model_explanation": "The finding is located within a Markdown documentation file (`evidence/FixKnownGaps.md`) inside a code block intended to demonstrate a function call. The 'secret' is a redacted placeholder in a technical example, not a functional credential used by the application."
+      },
+      "review": {
+        "phase1_human_verdict": null,
+        "phase1_reason": null,
+        "phase2_human_verdict": null,
+        "phase2_reason": null
+      }
+    },
+    {
+      "blind_id": "c4ec0f77f892",
+      "repo": "CodeWiki",
+      "file": "requirements.txt",
+      "line": 1,
+      "scanner": "trivy",
+      "rule": "GHSA-6q48-6c7w-9gw2",
+      "severity": "critical",
+      "evidence": {
+        "code_window": [
+          {
+            "line": 1,
+            "text": "ag-ui-protocol==0.1.8"
+          },
+          {
+            "line": 2,
+            "text": "aiodns==3.5.0"
+          },
+          {
+            "line": 3,
+            "text": "aiohappyeyeballs==2.6.1"
+          },
+          {
+            "line": 4,
+            "text": "aiohttp==3.12.15"
+          },
+          {
+            "line": 5,
+            "text": "aiosignal==1.4.0"
+          },
+          {
+            "line": 6,
+            "text": "annotated-types==0.7.0"
+          }
+        ],
+        "window_unavailable": null
+      },
+      "sealed_phase2": {
+        "model_verdict": "FALSE_POSITIVE",
+        "model_explanation": "The scanner reports a vulnerability in 'certifi', but 'certifi' is not listed in the provided 'requirements.txt' file. The finding cannot be addressed in the current file context."
+      },
+      "review": {
+        "phase1_human_verdict": null,
+        "phase1_reason": null,
+        "phase2_human_verdict": null,
+        "phase2_reason": null
+      }
+    },
+    {
+      "blind_id": "c5611fd7c2c6",
+      "repo": "openbot",
+      "file": "bun.lock",
+      "line": 1,
+      "scanner": "trivy",
+      "rule": "CVE-2026-75975",
+      "severity": "high",
+      "evidence": {
+        "code_window": [
+          {
+            "line": 1,
+            "text": "{"
+          },
+          {
+            "line": 2,
+            "text": "  \"lockfileVersion\": 1,"
+          },
+          {
+            "line": 3,
+            "text": "  \"configVersion\": 1,"
+          },
+          {
+            "line": 4,
+            "text": "  \"workspaces\": {"
+          },
+          {
+            "line": 5,
+            "text": "    \"\": {"
+          },
+          {
+            "line": 6,
+            "text": "      \"name\": \"openbot\","
+          }
+        ],
+        "window_unavailable": null
+      },
+      "sealed_phase2": {
+        "model_verdict": "FALSE_POSITIVE",
+        "model_explanation": "The vulnerability CVE-2026-75975 is located in the `fast-uri` package. The `bun.lock` file is a lockfile that records the dependency tree; it is not a manifest file (like `package.json`) where a user can directly specify a version upgrade. To fix this, the user must update the version in the project's `package.json` and then run the package manager (Bun) to regenerate the lockfile. I cannot fix this by editing `bun.lock` directly as it is a derived artifact."
+      },
+      "review": {
+        "phase1_human_verdict": null,
+        "phase1_reason": null,
+        "phase2_human_verdict": null,
+        "phase2_reason": null
+      }
+    },
+    {
+      "blind_id": "c74bb8dfe84b",
+      "repo": "claude-code-skills",
+      "file": "repomix-safe-mixer/SKILL.md",
+      "line": 138,
+      "scanner": "gitleaks",
+      "rule": "appsecgate-private-key-block",
+      "severity": "high",
+      "evidence": {
+        "code_window": [
+          {
+            "line": 133,
+            "text": "- Generic API Keys"
+          },
+          {
+            "line": 134,
+            "text": ""
+          },
+          {
+            "line": 135,
+            "text": "**Authentication**:"
+          },
+          {
+            "line": 136,
+            "text": "- JWT Tokens (`eyJ...`)"
+          },
+          {
+            "line": 137,
+            "text": "- OAuth Client Secrets"
+          },
+          {
+            "line": 138,
+            "text": "*** REDACTED (secret material, sha256:d56dfd2543e5) ***"
+          },
+          {
+            "line": 139,
+            "text": "- Turnstile Keys (`0x...`)"
+          },
+          {
+            "line": 140,
+            "text": ""
+          },
+          {
+            "line": 141,
+            "text": "See `references/common_secrets.md` for complete list and patterns."
+          },
+          {
+            "line": 142,
+            "text": ""
+          },
+          {
+            "line": 143,
+            "text": "## Handling Detected Secrets"
+          }
+        ],
+        "window_unavailable": null
+      },
+      "sealed_phase2": {
+        "model_verdict": "FALSE_POSITIVE",
+        "model_explanation": "The finding is a false positive. The file `repomix-safe-mixer/SKILL.md` is a documentation file listing examples of what constitutes a secret (e.g., JWT Tokens, OAuth Client Secrets). The redacted line at 138 is part of a bulleted list of sensitive data types for educational/policy purposes, not an actual leaked credential. No actual secret was exposed; only the category of secret was being described."
+      },
+      "review": {
+        "phase1_human_verdict": null,
+        "phase1_reason": null,
+        "phase2_human_verdict": null,
+        "phase2_reason": null
+      }
+    },
+    {
+      "blind_id": "cb82689e9e43",
+      "repo": "SwanLab",
+      "file": "uv.lock",
+      "line": 1,
+      "scanner": "trivy",
+      "rule": "GHSA-6q48-6c7w-9gw2",
+      "severity": "critical",
+      "evidence": {
+        "code_window": [
+          {
+            "line": 1,
+            "text": "version = 1"
+          },
+          {
+            "line": 2,
+            "text": "revision = 3"
+          },
+          {
+            "line": 3,
+            "text": "requires-python = \">=3.9\""
+          },
+          {
+            "line": 4,
+            "text": "resolution-markers = ["
+          },
+          {
+            "line": 5,
+            "text": "    \"python_full_version >= '3.14' and sys_platform == 'linux'\","
+          },
+          {
+            "line": 6,
+            "text": "    \"python_full_version >= '3.14' and sys_platform == 'win32'\","
+          }
+        ],
+        "window_unavailable": null
+      },
+      "sealed_phase2": {
+        "model_verdict": "FALSE_POSITIVE",
+        "model_explanation": "The scanner reports a vulnerability in certifi version 2026.2.25, suggesting an upgrade to 2026.10.18. However, the version numbers provided are logically inconsistent with real-world release timelines (future dates), and the installed version is already higher than the 'fixed' version according to the provided metadata. This appears to be a scanner error or data anomaly."
+      },
+      "review": {
+        "phase1_human_verdict": null,
+        "phase1_reason": null,
+        "phase2_human_verdict": null,
+        "phase2_reason": null
+      }
+    },
+    {
+      "blind_id": "cd7113eda0c8",
+      "repo": "best-skills",
+      "file": "skills/dev-workflow/reference/review-kit/guides/security-review-guide.md",
+      "line": 122,
+      "scanner": "gitleaks",
+      "rule": "appsecgate-generic-password-assignment",
+      "severity": "high",
+      "evidence": {
+        "code_window": [
+          {
+            "line": 117,
+            "text": ""
+          },
+          {
+            "line": 118,
+            "text": "### 配置安全"
+          },
+          {
+            "line": 119,
+            "text": "```yaml"
+          },
+          {
+            "line": 120,
+            "text": "# ❌ 配置文件中明文保存密钥"
+          },
+          {
+            "line": 121,
+            "text": "database:"
+          },
+          {
+            "line": 122,
+            "text": "*** REDACTED (secret material, sha256:ff5b0bc291b1) ***"
+          },
+          {
+            "line": 123,
+            "text": ""
+          },
+          {
+            "line": 124,
+            "text": "# ✅ 使用环境变量引用"
+          },
+          {
+            "line": 125,
+            "text": "database:"
+          },
+          {
+            "line": 126,
+            "text": "  password: ${DATABASE_PASSWORD}"
+          },
+          {
+            "line": 127,
+            "text": "```"
+          }
+        ],
+        "window_unavailable": null
+      },
+      "sealed_phase2": {
+        "model_verdict": "FALSE_POSITIVE",
+        "model_explanation": "The finding is located in a markdown documentation file (`security-review-guide.md`) used as an educational example of what NOT to do. The 'secret' is part of a code snippet demonstrating a security anti-pattern, not an actual credential leak in the codebase."
+      },
+      "review": {
+        "phase1_human_verdict": null,
+        "phase1_reason": null,
+        "phase2_human_verdict": null,
+        "phase2_reason": null
+      }
+    },
+    {
+      "blind_id": "d01a6139adfd",
+      "repo": "nodeterm",
+      "file": "src/core/github/report-redact.test.ts",
+      "line": 13,
+      "scanner": "gitleaks",
+      "rule": "github-pat",
+      "severity": "high",
+      "evidence": {
+        "code_window": [
+          {
+            "line": 8,
+            "text": "} from './report-redact'"
+          },
+          {
+            "line": 9,
+            "text": ""
+          },
+          {
+            "line": 10,
+            "text": "/** A real-SHAPED credential for every class. None of these is a live secret; each matches the"
+          },
+          {
+            "line": 11,
+            "text": " *  vendor's documented layout, because a test using `xxx` proves only that `xxx` is caught. */"
+          },
+          {
+            "line": 12,
+            "text": "const SAMPLES = {"
+          },
+          {
+            "line": 13,
+            "text": "*** REDACTED (secret material, sha256:edbf3532d51d) ***"
+          },
+          {
+            "line": 14,
+            "text": "  githubFine: '<masked:gith…5ed3b6ab>',"
+          },
+          {
+            "line": 15,
+            "text": "  anthropic: '<masked:sk-a…be713c6c>',"
+          },
+          {
+            "line": 16,
+            "text": "  openai: '<masked:sk-p…c9279cc3>',"
+          },
+          {
+            "line": 17,
+            "text": "  aws: '<masked:AKIA…1a5d44a2>',"
+          },
+          {
+            "line": 18,
+            "text": "  // Assembled at runtime, not written as one literal: a sample realistic enough to prove the rule"
+          }
+        ],
+        "window_unavailable": null
+      },
+      "sealed_phase2": {
+        "model_verdict": "FALSE_POSITIVE",
+        "model_explanation": "The finding is in a test file. The comments explicitly state that these are 'real-SHAPED' but not live credentials, used specifically to verify that the redaction logic and scanner rules work correctly. This is a controlled test case, not a leaked secret."
+      },
+      "review": {
+        "phase1_human_verdict": null,
+        "phase1_reason": null,
+        "phase2_human_verdict": null,
+        "phase2_reason": null
+      }
+    },
+    {
+      "blind_id": "d234208e58d2",
+      "repo": "Rackula",
+      "file": "api/src/local-auth.integration.test.ts",
+      "line": 6,
+      "scanner": "gitleaks",
+      "rule": "appsecgate-generic-password-assignment",
+      "severity": "high",
+      "evidence": {
+        "code_window": [
+          {
+            "line": 1,
+            "text": "import { afterEach, describe, expect, it } from \"bun:test\";"
+          },
+          {
+            "line": 2,
+            "text": "import { createApp } from \"./app\";"
+          },
+          {
+            "line": 3,
+            "text": "import { clearInvalidatedAuthSessions, type EnvMap } from \"./security\";"
+          },
+          {
+            "line": 4,
+            "text": ""
+          },
+          {
+            "line": 5,
+            "text": "const TEST_AUTH_SECRET = \"<masked:rack…7ed1af58>\";"
+          },
+          {
+            "line": 6,
+            "text": "*** REDACTED (secret material, sha256:48e2eec919f0) ***"
+          },
+          {
+            "line": 7,
+            "text": ""
+          },
+          {
+            "line": 8,
+            "text": "function buildLocalEnv(overrides: EnvMap = {}): EnvMap {"
+          },
+          {
+            "line": 9,
+            "text": "  return {"
+          },
+          {
+            "line": 10,
+            "text": "    NODE_ENV: \"test\","
+          },
+          {
+            "line": 11,
+            "text": "    RACKULA_AUTH_MODE: \"local\","
+          }
+        ],
+        "window_unavailable": null
+      },
+      "sealed_phase2": {
+        "model_verdict": "FALSE_POSITIVE",
+        "model_explanation": "The detected 'secret' is a hardcoded password used exclusively within a local integration test file (`api/src/local-auth.integration.test.ts`). It is used to populate a mock environment (`buildLocalEnv`) for testing purposes and does not represent a leaked production credential or a real user password. Hardcoding test credentials in test files is standard practice for hermetic integration testing."
+      },
+      "review": {
+        "phase1_human_verdict": null,
+        "phase1_reason": null,
+        "phase2_human_verdict": null,
+        "phase2_reason": null
+      }
+    },
+    {
+      "blind_id": "dcb43208b4b5",
+      "repo": "zep",
+      "file": "examples/archive/python/agent-memory-full-example/requirements.txt",
+      "line": 1,
+      "scanner": "trivy",
+      "rule": "CVE-2026-112393",
+      "severity": "critical",
+      "evidence": {
+        "code_window": [
+          {
+            "line": 1,
+            "text": "altair==5.5.0"
+          },
+          {
+            "line": 2,
+            "text": "annotated-types==0.7.0"
+          },
+          {
+            "line": 3,
+            "text": "anyio==4.15.1"
+          },
+          {
+            "line": 4,
+            "text": "attrs==25.3.0"
+          },
+          {
+            "line": 5,
+            "text": "blinker==1.9.0"
+          },
+          {
+            "line": 6,
+            "text": "cachetools==6.2.0"
+          }
+        ],
+        "window_unavailable": null
+      },
+      "sealed_phase2": {
+        "model_verdict": "FALSE_POSITIVE",
+        "model_explanation": "The scanner reports a vulnerability in 'pillow', but 'pillow' is not listed in the provided requirements.txt file. The finding cannot be verified against the actual manifest content."
+      },
+      "review": {
+        "phase1_human_verdict": null,
+        "phase1_reason": null,
+        "phase2_human_verdict": null,
+        "phase2_reason": null
+      }
+    },
+    {
+      "blind_id": "e1e6ddd4237c",
+      "repo": "desloppify",
+      "file": "desloppify/tests/detectors/test_security_patterns.py",
+      "line": 27,
+      "scanner": "gitleaks",
+      "rule": "appsecgate-generic-password-assignment",
+      "severity": "high",
+      "evidence": {
+        "code_window": [
+          {
+            "line": 22,
+            "text": ""
+          },
+          {
+            "line": 23,
+            "text": ""
+          },
+          {
+            "line": 24,
+            "text": "def <masked:test…4eeab73f>():"
+          },
+          {
+            "line": 25,
+            "text": "    assert is_env_lookup(\"const key = process.env.API_KEY\")"
+          },
+          {
+            "line": 26,
+            "text": "    assert is_env_lookup('password = os.getenv(\"API_KEY\")')"
+          },
+          {
+            "line": 27,
+            "text": "*** REDACTED (secret material, sha256:ec312355ad78) ***"
+          },
+          {
+            "line": 28,
+            "text": ""
+          },
+          {
+            "line": 29,
+            "text": ""
+          },
+          {
+            "line": 30,
+            "text": "def <masked:test…9020745b>():"
+          },
+          {
+            "line": 31,
+            "text": "    assert is_placeholder(\"changeme\")"
+          },
+          {
+            "line": 32,
+            "text": "    assert is_placeholder(\"abc\")"
+          }
+        ],
+        "window_unavailable": null
+      },
+      "sealed_phase2": {
+        "model_verdict": "FALSE_POSITIVE",
+        "model_explanation": "The finding is located within a test file (`test_security_patterns.py`) and appears to be a hardcoded string used specifically for testing the security detector's functionality, not a real production credential."
+      },
+      "review": {
+        "phase1_human_verdict": null,
+        "phase1_reason": null,
+        "phase2_human_verdict": null,
+        "phase2_reason": null
+      }
+    },
+    {
+      "blind_id": "e38b9f8b6110",
+      "repo": "claude-code-skills",
+      "file": "douban-skill/references/troubleshooting.md",
+      "line": 207,
+      "scanner": "gitleaks",
+      "rule": "generic-api-key",
+      "severity": "high",
+      "evidence": {
+        "code_window": [
+          {
+            "line": 202,
+            "text": "GET https://frodo.douban.com/api/v2/user/{user_id}/interests"
+          },
+          {
+            "line": 203,
+            "text": "  ?type={book|movie|music|game}"
+          },
+          {
+            "line": 204,
+            "text": "  &status={done|doing|mark}"
+          },
+          {
+            "line": 205,
+            "text": "  &start={offset}"
+          },
+          {
+            "line": 206,
+            "text": "  &count={page_size, max 50}"
+          },
+          {
+            "line": 207,
+            "text": "*** REDACTED (secret material, sha256:a8abe9e1e2be) ***"
+          },
+          {
+            "line": 208,
+            "text": "  &_ts={unix_timestamp_seconds}"
+          },
+          {
+            "line": 209,
+            "text": "  &_sig={hmac_sha1_signature}"
+          },
+          {
+            "line": 210,
+            "text": "  &os_rom=android"
+          },
+          {
+            "line": 211,
+            "text": "```"
+          },
+          {
+            "line": 212,
+            "text": ""
+          }
+        ],
+        "window_unavailable": null
+      },
+      "sealed_phase2": {
+        "model_verdict": "FALSE_POSITIVE",
+        "model_explanation": "The detected 'secret' at line 207 is part of a documentation example for an API endpoint structure. It is not a functional, live credential, but rather a placeholder or a structural component of a URL template used for troubleshooting/reference purposes in a markdown file. The 'gitleaks' scanner has flagged a pattern that resembles a signature or key, but in this context, it is purely instructional documentation."
+      },
+      "review": {
+        "phase1_human_verdict": null,
+        "phase1_reason": null,
+        "phase2_human_verdict": null,
+        "phase2_reason": null
+      }
+    },
+    {
+      "blind_id": "e47f643692a9",
+      "repo": "CodeWiki",
+      "file": "requirements.txt",
+      "line": 1,
+      "scanner": "trivy",
+      "rule": "CVE-2025-62727",
+      "severity": "high",
+      "evidence": {
+        "code_window": [
+          {
+            "line": 1,
+            "text": "ag-ui-protocol==0.1.8"
+          },
+          {
+            "line": 2,
+            "text": "aiodns==3.5.0"
+          },
+          {
+            "line": 3,
+            "text": "aiohappyeyeballs==2.6.1"
+          },
+          {
+            "line": 4,
+            "text": "aiohttp==3.12.15"
+          },
+          {
+            "line": 5,
+            "text": "aiosignal==1.4.0"
+          },
+          {
+            "line": 6,
+            "text": "annotated-types==0.7.0"
+          }
+        ],
+        "window_unavailable": null
+      },
+      "sealed_phase2": {
+        "model_verdict": "FALSE_POSITIVE",
+        "model_explanation": "The scanner reports a vulnerability in 'starlette' version 0.47.2, but 'starlette' is not listed in the provided requirements.txt file. The finding is invalid based on the current manifest."
+      },
+      "review": {
+        "phase1_human_verdict": null,
+        "phase1_reason": null,
+        "phase2_human_verdict": null,
+        "phase2_reason": null
+      }
+    },
+    {
+      "blind_id": "ea50944410d9",
+      "repo": "APIPark",
+      "file": "go.mod",
+      "line": 1,
+      "scanner": "trivy",
+      "rule": "CVE-2025-63389",
+      "severity": "critical",
+      "evidence": {
+        "code_window": [
+          {
+            "line": 1,
+            "text": "module github.com/APIParkLab/APIPark"
+          },
+          {
+            "line": 2,
+            "text": ""
+          },
+          {
+            "line": 3,
+            "text": "go 1.25.0"
+          },
+          {
+            "line": 4,
+            "text": ""
+          },
+          {
+            "line": 5,
+            "text": "require ("
+          },
+          {
+            "line": 6,
+            "text": "\tgithub.com/eolinker/ap-account v1.0.18"
+          }
+        ],
+        "window_unavailable": null
+      },
+      "sealed_phase2": {
+        "model_verdict": "FALSE_POSITIVE",
+        "model_explanation": "The scanner identifies a vulnerability in 'github.com/ollama/ollama', but this package is not listed in the provided 'go.mod' file. The finding is likely a false positive due to incorrect dependency mapping or scanning of an unlisted transitive dependency not present in the manifest."
+      },
+      "review": {
+        "phase1_human_verdict": null,
+        "phase1_reason": null,
+        "phase2_human_verdict": null,
+        "phase2_reason": null
+      }
+    },
+    {
+      "blind_id": "f4fb63817a46",
+      "repo": "desloppify",
+      "file": "desloppify/tests/detectors/security/test_security.py",
+      "line": 75,
+      "scanner": "gitleaks",
+      "rule": "github-pat",
+      "severity": "high",
+      "evidence": {
+        "code_window": [
+          {
+            "line": 70,
+            "text": "            assert pk[0][\"detail\"][\"severity\"] == \"critical\""
+          },
+          {
+            "line": 71,
+            "text": "        finally:"
+          },
+          {
+            "line": 72,
+            "text": "            os.unlink(path)"
+          },
+          {
+            "line": 73,
+            "text": ""
+          },
+          {
+            "line": 74,
+            "text": "    def test_hardcoded_github_token(self):"
+          },
+          {
+            "line": 75,
+            "text": "*** REDACTED (secret material, sha256:1e5310dc4802) ***"
+          },
+          {
+            "line": 76,
+            "text": "        path = _write_temp_file(content)"
+          },
+          {
+            "line": 77,
+            "text": "        try:"
+          },
+          {
+            "line": 78,
+            "text": "            entries, _ = detect_security_issues([path], None, \"python\")"
+          },
+          {
+            "line": 79,
+            "text": "            assert any(\"GitHub\" in e[\"summary\"] for e in entries)"
+          },
+          {
+            "line": 80,
+            "text": "        finally:"
+          }
+        ],
+        "window_unavailable": null
+      },
+      "sealed_phase2": {
+        "model_verdict": "FALSE_POSITIVE",
+        "model_explanation": "The finding is located within a unit test (`test_hardcoded_github_token`) designed to verify the security scanner's ability to detect secrets. The 'secret' is a dummy value used for testing purposes, not a real credential."
+      },
+      "review": {
+        "phase1_human_verdict": null,
+        "phase1_reason": null,
+        "phase2_human_verdict": null,
+        "phase2_reason": null
+      }
+    },
+    {
+      "blind_id": "f88e925540d9",
+      "repo": "whiteboard",
+      "file": "apps/review-desktop/code-oss/src/vs/platform/agentHost/common/state/protocol/channels-root/notifications.ts",
+      "line": 192,
+      "scanner": "gitleaks",
+      "rule": "generic-api-key",
+      "severity": "high",
+      "evidence": {
+        "code_window": [
+          {
+            "line": 187,
+            "text": " * {"
+          },
+          {
+            "line": 188,
+            "text": " *   \"jsonrpc\": \"2.0\","
+          },
+          {
+            "line": 189,
+            "text": " *   \"method\": \"root/progress\","
+          },
+          {
+            "line": 190,
+            "text": " *   \"params\": {"
+          },
+          {
+            "line": 191,
+            "text": " *     \"channel\": \"ahp-root://\","
+          },
+          {
+            "line": 192,
+            "text": "*** REDACTED (secret material, sha256:4f2d74461f3b) ***"
+          },
+          {
+            "line": 193,
+            "text": " *     \"progress\": 18874368,"
+          },
+          {
+            "line": 194,
+            "text": " *     \"total\": 41957498"
+          },
+          {
+            "line": 195,
+            "text": " *   }"
+          },
+          {
+            "line": 196,
+            "text": " * }"
+          },
+          {
+            "line": 197,
+            "text": " * ```"
+          }
+        ],
+        "window_unavailable": null
+      },
+      "sealed_phase2": {
+        "model_verdict": "FALSE_POSITIVE",
+        "model_explanation": "The finding is located within a JSDoc @example block containing a JSON-RPC structure. The 'secret' is likely a placeholder or a non-sensitive value used for documentation purposes in a code comment, not a functional credential."
+      },
+      "review": {
+        "phase1_human_verdict": null,
+        "phase1_reason": null,
+        "phase2_human_verdict": null,
+        "phase2_reason": null
+      }
+    },
+    {
+      "blind_id": "fb8a206e250e",
+      "repo": "openbot",
+      "file": "bun.lock",
+      "line": 1,
+      "scanner": "trivy",
+      "rule": "CVE-2026-90711",
+      "severity": "critical",
+      "evidence": {
+        "code_window": [
+          {
+            "line": 1,
+            "text": "{"
+          },
+          {
+            "line": 2,
+            "text": "  \"lockfileVersion\": 1,"
+          },
+          {
+            "line": 3,
+            "text": "  \"configVersion\": 1,"
+          },
+          {
+            "line": 4,
+            "text": "  \"workspaces\": {"
+          },
+          {
+            "line": 5,
+            "text": "    \"\": {"
+          },
+          {
+            "line": 6,
+            "text": "      \"name\": \"openbot\","
+          }
+        ],
+        "window_unavailable": null
+      },
+      "sealed_phase2": {
+        "model_verdict": "FALSE_POSITIVE",
+        "model_explanation": "The vulnerability CVE-2026-90711 is located in `proxy-addr`, but the provided file `bun.lock` is a lockfile where dependencies are listed. While `proxy-addr` might be a transitive dependency, the instruction to 'Scope edits to the reported file only' is problematic for a lockfile because manual edits to a lockfile to bump a version can lead to checksum mismatches and corruption if not done via the package manager (e.g., `bun update`). However, since I must attempt to fix it within the scope of the reported file, I will simulate the version bump in the lockfile structure if it were explicitly listed, but as it is a transitive dependency not visible in the provided snippet, I cannot safely perform the edit without potentially breaking the lockfile integrity."
+      },
+      "review": {
+        "phase1_human_verdict": null,
+        "phase1_reason": null,
+        "phase2_human_verdict": null,
+        "phase2_reason": null
+      }
+    }
+  ]
+}

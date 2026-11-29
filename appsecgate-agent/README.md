@@ -6,7 +6,7 @@ and emits Markdown or NDJSON.
 
 ```bash
 appsecgate-agent \
-  --mcp-command "docker run --rm -i --network=none --read-only -v .:/workspace:ro moondoom/appsecgate-mcp:0.1.0 --transport stdio --project /workspace" \
+  --mcp-command "docker run --rm -i --network=none --read-only -v .:/workspace:ro moondoom/appsecgate-mcp:0.2.0 --transport stdio --project /workspace" \
   --scope diff --policy block --format markdown
 ```
 

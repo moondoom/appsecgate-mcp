@@ -35,8 +35,8 @@ project Bearer; LLM-сводки в ответах помечены `advisory: t
 ## 2. Сборка образов
 
 ```bash
-make docker-master-build   # moondoom/appsecgate-master:0.1.0
-make docker-build          # moondoom/appsecgate-mcp:0.1.0 (уже собран — Фаза 1)
+make docker-master-build   # moondoom/appsecgate-master:0.2.0
+make docker-build          # moondoom/appsecgate-mcp:0.2.0 (уже собран — Фаза 1)
 ```
 
 ## 3. Запуск master

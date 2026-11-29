@@ -148,8 +148,10 @@ and is supervised by a deterministic controller for pending IDs, loops,
 checkpoint restarts, and context compaction. The scan always completes before
 the LLM starts. `--agent-mode=free` (default) lets the model drive file and
 master-knowledge tools; `--agent-mode=guided` runs a deterministic batch loop
-with pre-fetched contexts and bounded evidence reads (`read_project_file`,
-master knowledge) before a single `submit_verdicts` per finding.
+with pre-fetched contexts before a single `submit_verdicts` per finding.
+Master-knowledge tools are removed from guided (GD-13: 0 master calls in 40
+runs), and `read_project_file` in guided is gated behind
+`APPSECGATE_MODE_B=1`.
 The separate `appsecgate-agent` package still implements only the deterministic
 report MVP without an LLM. Advisory `check_gate` does not replace enforced `ci`.
 
@@ -459,7 +461,10 @@ class ConfigLoader:
 git-репозитория (`.git/config`, `origin` URL; ищется вверх по дереву —
 работает для bind-mount `.:/workspace:ro`) → фолбэк
 `sha256(realpath(project_path))[:16]`. Это даёт стабильный идентификатор
-проекта в Docker независимо от контейнерного пути.
+проекта в Docker независимо от контейнерного пути. Явный
+`--project-id`/`APPSECGATE_PROJECT_ID` валидируется централизованно и должен
+быть каноническим 16-символьным lowercase-hex (`[0-9a-f]{16}`) — как
+вычисляемые значения; неканонический ввод отклоняется.
 
 ---
 
@@ -530,7 +535,7 @@ AI-агент           Hook Handler         Gate Engine
 ```yaml
 services:
   appsecgate-mcp:
-    image: appsecgate/mcp:0.1.0
+    image: appsecgate/mcp:0.2.0
     user: "1000:1000"
     read_only: true
     tmpfs:
@@ -637,14 +642,60 @@ services:
   с master (`GET /v1/findings`), snapshot-канал удалён, fail-closed exit 2.
   **MS-7 выполнен** (2026-10-31): Docker Compose master + edge, Dockerfile
   master, документация развёртывания (`docs/deploy-master.md`).
-  **MS-8 отложен** (DefectDojo/ASOC) — вне плана, вернуть при актуализации vision.
+  **MS-8 выполнен** (2026-11-28): закрыт через
+  [ADR-0024](adr/ADR-0024-edge-sarif-export.md) — SARIF 2.1.0 экспорт с edge
+  (`appsecgate-mcp export` + `ci --sarif-output`), без master-эндпоинта;
+  live-синхронизации с ASOC нет, SARIF-артефакт и есть deliverable.
 - ✅ CI-контур и двойные gates — реализован по
   [ADR-0003](adr/ADR-0003-ci-unresolved-local-delivery.md) (CI-1…CI-7)
 - ❌ Сканирование образов (container image scanning)
-- ❌ RBAC (Фаза 3)
-- ❌ Web UI + BI (Фаза 4)
-- ❌ Интеграция с ASOC (MS-8, отложена)
-- ❌ ГОСТ-модуль
+- ✅ RBAC на master (Фаза 3) — реализован по
+  [ADR-0025](adr/ADR-0025-master-rbac-and-approval-workflows.md)
+  (RBAC-1…RBAC-7, см. §8.2)
+- ✅ BI (Фаза 4) — реализован по
+  [ADR-0026](adr/ADR-0026-bi-dataset-grafana-and-mcp-skills.md)
+  (BI-1…BI-5, см. §8.2); собственный Web UI не строится
+- ✅ Экспорт в ASOC (MS-8) — SARIF-артефакт по ADR-0024
+
+## 8.2. Фактическое состояние master-контура (2026-11-29)
+
+Реализовано сверх исходного плана Фазы 1–2:
+
+- **Master**: FastAPI REST (события/находки/suppressions/config/audit/approvals)
+  + read-only MCP ([ADR-0013](adr/ADR-0013-master-mcp-interface.md):
+  `describe_schema`, `query_findings_db` — SELECT-only по whitelist-видам;
+  whitelist/валидация SQL ещё дорабатываются). Хранилище: SQLite WAL
+  (default) или PostgreSQL 16 с RLS и API-key auth
+  ([ADR-0012](adr/ADR-0012-master-database-and-auth.md), DB-1…DB-9);
+  parity SQLite↔PostgreSQL обеспечена application-layer enforcement
+  (`AuthStore.can_access`) на SQLite.
+- **RBAC и approvals** ([ADR-0025](adr/ADR-0025-master-rbac-and-approval-workflows.md)):
+  ролевая модель с deny-by-default на REST и read-only MCP, user-bound ключи и
+  membership, двухшаговая suppression-цепочка, first-class `RISK_ACCEPTED`
+  (только из APPROVED risk_accept-запроса). Edge-гейт для `RISK_ACCEPTED`
+  (mcp-server) задокументирован; edge-изменение отложено владельцем.
+- **Agent-режимы**: единый CLI `serve`/`sync`/`ci`/`agent`
+  ([ADR-0014](adr/ADR-0014-multi-mode-mcp-image.md)); autonomous RO-agent с
+  полным inventory и controller loop ([ADR-0015](adr/ADR-0015-autonomous-triage-and-master-knowledge.md));
+  отдельный пакет `appsecgate-agent` — детерминированный server-agent report
+  MVP без LLM (AG-5/AG-9).
+- **Scan run observability** ([ADR-0011](adr/ADR-0011-scan-run-observability.md)):
+  first-class `scan_runs` на edge и master, пассивные счётчики,
+  advisory-сводки, pattern library.
+- **SARIF**: импорт внешних отчётов (`appsecgate-mcp import --format sarif`,
+  [ADR-0021](adr/ADR-0021-sarif-import.md)) и экспорт состояния/CI-результата
+  (`appsecgate-mcp export --format sarif`, `ci --sarif-output`,
+  [ADR-0024](adr/ADR-0024-edge-sarif-export.md)).
+- **BI** ([ADR-0026](adr/ADR-0026-bi-dataset-grafana-and-mcp-skills.md)):
+  версионируемый read-only SQL dataset (`bi.*` виды, PostgreSQL-only, роль
+  `appsecgate_bi_reader`), два Grafana dashboard-as-code (AppSec Overview и
+  Projects Overview), семь master-MCP skills. SQL-валидация на реальных данных
+  corpus-100 (pg1) выполнена 2026-11-29; Grafana UI screenshots — waived
+  владельцем для 0.2.0 (2026-11-29), post-0.2.0 follow-up; заявляется только
+  SQL-level валидация.
+- **Приоритет конфигурации**: `default < project < master < env`
+  (центральная policy — `~/.appsecgate-mcp/master-policies/<project_id>.json`,
+  см. §3.5).
 
 ---
 

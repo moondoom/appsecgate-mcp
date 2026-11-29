@@ -1,0 +1,27 @@
+{
+  "mcpServers": {
+    "appsecgate": {
+      "command": "docker",
+      "args": [
+        "run",
+        "-i",
+        "--rm",
+        "--network",
+        "none",
+        "-v",
+        "<project-root>:/project:ro",
+        "-v",
+        "<state-dir>:/data",
+        "-e",
+        "APPSECGATE_PROJECT_ID",
+        "-e",
+        "APPSECGATE_PROJECT_ALIAS",
+        "moondoom/appsecgate-mcp@<image-digest>"
+      ],
+      "env": {
+        "APPSECGATE_PROJECT_ID": "<project-id>",
+        "APPSECGATE_PROJECT_ALIAS": "<project-alias>"
+      }
+    }
+  }
+}

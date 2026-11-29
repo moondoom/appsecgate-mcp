@@ -1,200 +1,330 @@
-# ADR-0023: Change-scoped grey-box DAST and flow lifecycle
+# ADR-0023: Change-scoped grey-box DAST with separate flow lifecycle
 
 **Status:** DRAFT
-**Date:** 2026-11-28
+**Date:** 2026-11-29
 **Track:** DAST-0
 **Related:** ADR-0004 (master and host-side delivery), ADR-0005 (reconciliation),
 ADR-0006 (finding lifecycle), ADR-0011 (scan-run observability),
-ADR-0021 (source-oriented SARIF import), ADR-0022 §4.4 (separate DAST track)
+ADR-0021 (source-oriented SARIF import), ADR-0022 §4.2 (evidence relay) and
+§4.4 (separate DAST track), ADR-0024 (existing local/CI SARIF export)
 
-> This design draft does not approve implementation, new dependencies, image
-> publication, MCP contract changes, or testing against real targets. It
-> replaces the earlier ZAP-first, separate-assessment-control-plane candidate.
+> This design draft does not approve implementation, Config fields, new
+> dependencies, image publication, MCP contract changes, or real-target tests.
+> It replaces the earlier ZAP-first, separate-assessment-control-plane draft.
 
 ## 1. Context
 
 The primary user is a developer verifying a **change**, not an operator running
-a pentest engagement. The useful question is: "did this diff create a reachable,
-observable vulnerability in the application I am editing, and will the CI gate
-have the evidence it needs?" A URL-first scanner and a broad application crawl
-do not answer that question by themselves.
+a pentest engagement. The useful question is whether this diff creates a
+reachable, observable vulnerability in the local application and whether CI has
+sufficient evidence to evaluate it. A URL-first scanner or broad crawl does not
+answer that question alone.
 
-The main workflow is therefore:
+The main workflow is:
 
 ```text
 local stack + source diff
   -> change-to-endpoint correlation
   -> targeted Nuclei checks and deterministic marker exercise
   -> debugger-assisted grey-box flow evidence
-  -> local preflight and a complete local rehearsal
-  -> host-side CI gate over local and CI flow state
+  -> complete local preflight
+  -> independent source and flow gates in host-side CI
 ```
 
 The coding MCP keeps one immutable project, a read-only source mount, no
-network, and no LLM calls. DAST adds optional tools to that existing MCP path,
-but target traffic and debugging are performed by a deterministic host-owned
-orchestrator and isolated workers. There is no target URL in the main API and
-no default remote-target, assessment, or pentest control plane.
+network, and no LLM calls. New optional `dast.*` tools live in that existing
+MCP server, explicitly enabled at process startup by a proposed DAST Config
+option. Existing tool names/signatures and default image/dependency behavior
+remain unchanged. There is no separate default DAST MCP, no `target_url` in the
+main API, and no default remote-target or pentest control plane. The new Config
+field and any implementation dependency require acceptance before coding.
 
-ADR-0022 starts this separate DAST track. AppSecGate supplies change
-correlation, controlled checks, flow evidence, lifecycle, and gate decisions.
-It is not an autonomous pentest agent and does not select targets, plan
-attacks, generate exploit chains, brute-force credentials, perform denial of
-service, or conduct post-exploitation.
+AppSecGate supplies change correlation, controlled checks, flow evidence,
+lifecycle, and gates. It is not an autonomous pentest agent and does not select
+targets, plan attacks, generate exploit chains, brute-force credentials, perform
+denial of service, or conduct post-exploitation.
 
-The existing source `Finding`, `shown_findings.db`, and ADR-0021 SARIF importer
-cannot faithfully represent endpoint requests, responses, sink observations,
-or flow coverage. Nuclei's SARIF output does not change that limitation. DAST
-requires native JSONL normalization and a separate `shown_flows.db`; master
+The existing source `Finding` and `shown_findings.db` cannot faithfully carry
+endpoint, HTTP, debugger, sink, or coverage evidence. DAST uses native Nuclei
+JSONL normalization and a separate `shown_flows.db` as its system of record.
+
+The ADR-0021 importer currently accepts project-relative source paths and
+rejects out-of-root artifacts. URI-addressable DAST artifacts therefore require
+an explicit additive mapping extension, not silent reuse of that source-only
+rule. The existing host-side import and ADR-0024 local/CI export scenarios are
+retained; no parallel DAST CLI or vendor-specific channel is introduced. Master
 synchronization requires a later additive DAST event contract.
 
 ## 2. Goals and non-goals
 
 ### 2.1 Goals
 
-- Verify changed behavior in a developer-owned local stack, then rehearse the
-  CI gate over a complete known endpoint inventory.
-- Make targeted Nuclei checks and deterministic marker evidence useful without
-  default discovery or broad active scanning.
-- Keep debugger access host-owned and invisible to the agent except through
-  sanitized orchestrator results.
+- Verify changed behavior in a developer-owned local stack and rehearse the CI
+  gate over a complete frozen endpoint inventory.
+- Use targeted Nuclei checks and deterministic markers without default
+  discovery or broad active scanning.
+- Keep debugger access orchestrator-only and host sink definitions immutable
+  to the agent.
 - Preserve first-class `FlowHit` evidence alongside scanner `Finding` records.
-- Distinguish confirmed, transformed, not-found, and inconclusive outcomes;
-  never turn missing evidence into a clean result.
-- Give CI the same shown-flow state while applying environment- and
-  origin-specific gate rules.
-- Preserve base coding behavior and use only synthetic/local fixtures in tests.
+- Distinguish observation from vulnerability confirmation and detected from
+  shown from acknowledged state.
+- Make limitations visible and mandatory to relay; never turn missing evidence
+  into clean or local success into a CI guarantee.
+- Give co-located CI the same shown-flow state while keeping source and flow
+  lifecycle independent.
+- Reuse the product's existing host-side SARIF import, one-shot local export,
+  and CI artifact scenarios for DAST interoperability without a second CLI.
+- Preserve base coding behavior and use only synthetic/local fixtures.
 
 ### 2.2 Non-goals
 
-- An engagement-oriented `target_url`, `start_run`, `validate_run`, or
-  `cancel_run` API in the main coding workflow.
+- Engagement-oriented `target_url`, `start_run`, `validate_run`, or `cancel_run`
+  APIs in the main coding workflow.
 - A default supervisor, egress gateway, remote targeted sweep, production
   scanner, assessment service, or pentest MCP integration.
-- Default crawling, attack-surface discovery, subdomain enumeration, port
-  scanning, or arbitrary active/fuzz/exploit execution.
+- Default crawling, attack-surface discovery, port scanning, or arbitrary
+  active/fuzz/exploit execution.
 - Full taint propagation, an IAST track, or treating a sink hit as a confirmed
   vulnerability.
-- A second source repository, a multi-project MCP session, a shadow delivery
-  format, or DAST rows disguised as source findings.
-- Automatic DAST/master synchronization before an additive endpoint event
-  contract exists.
-- Broad tool auto-approval, global trust changes, source writes, container
-  socket mounts, or LLM calls from the server.
+- A second source repository, multi-project MCP session, shadow delivery format,
+  or DAST rows disguised as source findings.
+- Automatic DAST/master synchronization before an additive event contract.
+- Broad auto-approval, global trust changes, source writes, `docker.sock`
+  mounts, loopback HTTP IPC, or server LLM calls.
 
 ## 3. Recommended candidate
 
-Integrate an **optional local DAST facade with the existing coding MCP**. A
-thin offline adapter delegates to a deterministic host-owned local
-orchestrator through local IPC. The orchestrator starts or attaches to a
-pre-approved local stack, derives the application origin from that stack, runs
-one isolated Nuclei worker per task, and is the only component allowed to
-connect to the application's debug interface.
+Add explicitly enabled **`dast.*` tools to the existing `mcp-server`** as a thin
+offline facade over a deterministic host-owned local orchestrator. One MCP
+session remains bound to one immutable `project_id`. With the proposed
+`dast.enabled` option absent/false, no DAST tools are registered and existing
+behavior, dependencies, and the default image are unchanged.
 
-The default engine is **Nuclei for single-shot and targeted checks**. ZAP is
-not part of the default architecture. There is no default crawler. If a later
-coverage measurement justifies one, Katana or another crawler is a separate
-optional acquisition capability that produces an **endpoint inventory**, not a
-source tree and not DAST findings by itself.
+The orchestrator starts or attaches to a pre-approved local stack, derives the
+application origin from that stack, runs one isolated Nuclei worker per task,
+and is the only component allowed to connect to the application debugger.
+Nuclei is the only default scanner engine. ZAP is not in the architecture.
+There is no default crawler; an optional later acquisition capability produces
+only a versioned **endpoint inventory**, never a source tree or DAST result.
 
-Local execution is primary and needs no supervisor or egress gateway for
-localhost. A per-run internal network/namespace restricts workers to the local
-application HTTP listener and gives only the orchestrator a route to the debug
-listener. CI is a host-side runner that reads the same `shown_flows.db` and the
-existing `shown_findings.db`, with different rules for source findings and
-flows.
+Local execution needs no supervisor or egress gateway for localhost. A per-run
+internal network/namespace restricts workers to the local application HTTP
+listener and gives only the orchestrator a route to debug. CI is a host-side
+runner reading `shown_findings.db` and `shown_flows.db` with independent rules.
+The DAST worker image and CI-DAST gate are separately enabled opt-in artifacts.
+The source CI gate never depends on DAST state; source and DAST tracks do not
+mix by default.
 
-`dev` and `prod` are **profiles**, not execution modes. A `dev` profile may
-enable debugger-rich instrumentation in a local stack; a `prod` profile may be
-read-only and production-like in CI. Neither profile names a remote
-environment or grants production target access.
+`dev` and `prod` are profiles, not modes. `dev` may enable debugger-rich local
+instrumentation; `prod` may be read-only and production-like in CI. Neither
+names a remote environment or grants production target access.
 
-This remains a recommended candidate while the ADR is DRAFT.
+## 4. Optional MCP facade and main workflow
 
-## 4. Main API and change workflow
+### 4.1 `dast.verify_change(paths)`
 
-The candidate names below describe a new optional contract; they do not rename
-or alter existing MCP tools.
+1. Validate project-relative paths against the session diff.
+2. Resolve a host-owned change-to-endpoint mapping and frozen endpoint inventory
+   without crawling.
+3. Run reviewed Nuclei template IDs against affected endpoint IDs and compatible
+   marker flow profiles.
+4. Return correlated `Finding`/`FlowHit` records, coverage, limitations, and
+   detected/shown state.
+5. Include advisory `full_scan_age` and `new_endpoints_since_full_scan`.
+6. For each flow ID included in the constructed MCP response, mark SHOWN at
+   response construction with `origin=local_diff` and `environment=local`.
 
-### 4.1 `verify_change(paths)`
+An unmapped changed path is uncovered, not dynamically clean. If no prior full
+scan exists, `full_scan_age=null`, `new_endpoints_since_full_scan` equals the
+entire current inventory count, and the response recommends a full scan. The
+`dev` profile recommends a full scan for every new endpoint; `prod` uses a
+configurable age threshold. Neither signal blocks locally.
 
-1. Validate project-relative paths against the session's source diff.
-2. Resolve a host-owned change-to-endpoint mapping and endpoint inventory
-   snapshot. Do not crawl to discover new endpoints.
-3. Run explicitly selected, reviewed Nuclei templates against only affected
-   endpoint IDs, plus marker exercises where a compatible flow profile exists.
-4. Return correlated `Finding` and `FlowHit` results, coverage, and any
-   inconclusive items.
-5. Include `full_scan_age` and `new_endpoints_since_full_scan` as advisory
-   signals. Neither blocks the developer locally.
-6. Record local-diff shown flow state with `origin=local_diff` and
-   `environment=local`.
+A complete local preflight requires all applicable reviewed templates, all
+compatible flow profiles, and every endpoint in the frozen inventory to finish
+under the exact selected `dev`/`prod` local policy. `local_preflight_passed`
+additionally requires no unresolved blocking-class flow and no `must_report`
+limitation. It never implies `ci_will_pass`.
 
-An unmapped changed path is reported as uncovered, not silently treated as
-having no dynamic risk. A local preflight result may be called
-`local_preflight_passed` only when required local evidence is complete. It
-**must not** be presented as `ci_will_pass`: environment, inventory, runtime
-configuration, instrumentation, templates, and evidence freshness may differ.
+### 4.1a Inventory extraction and provenance (DAST-1a exit criterion)
 
-### 4.2 `start_app_debug(profile)`
+Deterministic extractors read only source artifacts: OpenAPI/Swagger, framework
+route declarations (including the FastAPI auto-OpenAPI reference), and
+declarative `.appsecgate-mcp/endpoints.yaml`. Existing MCP static source scans
+remain unchanged; inventory extraction sends no traffic and never dynamically
+scans or exercises the app. Any runtime introspection belongs only to the
+orchestrator against the live stack.
 
-Start or attach to the pre-approved local stack using a host-owned profile.
-Return an opaque application run ID, health/coverage status, and supported
-instrumentation capabilities. Do not return a debug host, port, token, protocol
-endpoint, command line, or arbitrary debugger operation.
+`framework_static` and `spec-derived` entries are full inventory members.
+`provenance=manual` entries are candidate-only with `verified=false`: they give
+no coverage/clean claim and produce a limitation. Agent-authored URLs never
+enter frozen inventory at runtime. Code-versus-spec differences always produce
+`spec_code_mismatch`, never clean. Artifacts may expand endpoint IDs but never
+authority/scope; the host binding and session diff remain authoritative.
+`dast.exercise_endpoint` therefore remains endpoint-ID-only.
 
-The source checkout remains read-only. The orchestrator uses a prebuilt image,
-generated runtime copy, or user-approved stack configuration outside the source
-mount. It never accepts an agent-provided build hook, startup command, debugger
-expression, breakpoint location, or sink pattern.
+### 4.2 `dast.start_app_debug(profile)`
 
-### 4.3 `exercise_endpoint(...)`
+Start or attach to the pre-approved local stack and return an opaque application
+run ID, health/coverage, and instrumentation capabilities. Never return a debug
+host, port, token, endpoint, command line, or arbitrary debugger operation.
 
-Select an endpoint ID, a reviewed request/template profile, and a marker
-profile. The orchestrator derives scheme, service, port, and base path from the
-local stack. The agent cannot provide an authority, arbitrary URL, raw template,
-payload file, or new sink definition.
+The source remains read-only. The orchestrator uses a prebuilt image, generated
+runtime copy, or user-approved stack configuration outside the source mount.
+It accepts no agent-provided build hook, startup command, debugger expression,
+breakpoint, sink pattern, or guard.
 
-The operation returns a flow ID and sanitized execution state. Marker values,
-request correlation, timestamps, and evidence IDs are system-computed.
+Local stack data must be disposable: use ephemeral databases/fixtures or obtain
+an explicit user data-safety attestation for the local data. A shared staging or
+production database is always forbidden; attestation does not override that.
 
-### 4.4 `run_full_local_scan(profile)`
+### 4.3 `dast.exercise_endpoint(...)`
 
-Run the same reviewed checks over every endpoint in a frozen local inventory,
-within a hard deadline and request budget. This is the local rehearsal of the
-CI gate, not a broader discovery scan. Write SHOWN flow records to
-`shown_flows.db` with `origin=local_full` and `environment=local`.
+Select an endpoint ID, reviewed request/template profile, and marker profile.
+The orchestrator derives scheme, service, port, and base path from the local
+stack. The agent cannot provide an authority, URL, raw template, payload file,
+new sink, or guard. It receives a flow ID and sanitized state. Marker values,
+correlation, timestamps, and evidence IDs are system-computed.
 
-The response reports covered, uncovered, confirmed, transformed, not-found,
-and inconclusive counts. Deadline, crash, instrumentation loss, or budget
-exhaustion makes affected endpoints partial/inconclusive. Zero findings in a
-partial run is not clean.
+### 4.4 `dast.run_full_local_scan(profile)`
 
-### 4.5 `get_flow_result(...)` and import
+Run the complete preflight set over the frozen inventory within a hard deadline
+and request budget. This rehearses CI, not discovery. The response reports
+covered/uncovered endpoints and observed/confirmed/transformed/not-found/
+inconclusive flows with limitations. The non-streaming MCP response is atomic:
+only IDs in a valid delivered response are SHOWN, marked at response
+construction with `origin=local_full`, `environment=local`. Construction failure
+or invalid/truncated delivery marks none of the intended IDs; never guess a
+delivered prefix.
 
-`get_flow_result(...)` returns a `FlowHit`, its linked scanner findings,
-redacted evidence references, origin, environment, and coverage status.
+Deadline, crash, lost instrumentation, or budget exhaustion makes affected
+endpoints partial/inconclusive. Zero findings in a partial run is not clean.
+Detected records omitted from a bounded response are not SHOWN; a subsequent
+valid response must carry their coverage limitation.
 
-A host-side import command may ingest a supported Nuclei JSONL report after
-validating that every endpoint belongs to the same local inventory and run
-provenance. It does not use ADR-0021 and cannot manufacture local marker
-evidence. Imported-only evidence is identified separately and cannot confirm a
-debugger-observed flow.
+### 4.5 Results and existing SARIF import/export surfaces
 
-## 5. Proposed monorepo layout
+`dast.get_flow_result(...)` returns a `FlowHit`, display-only finding links,
+redacted evidence references, origin, environment, coverage, and limitations.
+Returning a flow ID also constitutes SHOWN; user-facing summarization is a
+separate agent obligation.
+
+Native Nuclei JSONL is accepted only when all endpoint IDs match the current
+frozen inventory and run metadata matches recognized provenance. Any mismatch
+is rejected, never silently accepted. Native and SARIF readers reject unknown or
+newer schema/registry versions rather than approximating them.
+
+External DAST SARIF uses the existing explicit host-side command:
 
 ```text
+appsecgate-mcp import --format sarif --scanner <name> <report>
+```
+
+This is the ADR-0021 scenario, including deterministic per-run accounting and
+scanner provenance. Its current source-only location validation is additively
+extended to recognize URI-addressable endpoint artifacts; source-file behavior
+does not change. There is no DAST-specific import CLI and no MCP import tool.
+
+Imported evidence gets `origin=import` and the recognized source run's
+`environment=local|ci`. Unknown source environment produces
+`environment=unknown`, `status=inconclusive`, and a `must_report` limitation.
+Every import carries a `must_report` limitation that no live instrumentation
+was present. It cannot confirm a debugger-observed flow or manufacture a marker
+`FlowHit`.
+
+Export reuses both ADR-0024 scenarios:
+
+```text
+appsecgate-mcp export --format sarif --project . --output <path>
+appsecgate-mcp ci ... --sarif-output <path>
+```
+
+One-shot export reads current state without scanning; CI writes the artifact
+after its scan/gate. The existing single AppSecGate run is extended with
+URI-addressable DAST results, not replaced with a parallel document or service.
+The existing empty-state check considers both stores. Existing lifecycle filters
+remain: unresolved flows are exported, FIXED flows are omitted unless explicitly
+included, and native flow status remains a separate property. Export performs no
+network call, upload, source write, or source re-read. As in ADR-0024,
+re-importing AppSecGate's own export as a reconciliation channel is out of scope.
+
+### 4.6 SARIF mapping and fidelity
+
+The mapping reuses the product's existing result fields and deterministic
+ordering:
+
+- `ruleId`, redacted `message.text`, severity/`level`, and rule metadata follow
+  the existing ADR-0021/0024 conventions;
+- `physicalLocation.artifactLocation.uri` identifies the URI-addressable
+  endpoint, not a fabricated source path or line;
+- standard SARIF web request/response structures may carry bounded redacted HTTP
+  evidence when present;
+- `partialFingerprints` contains only the system-computed AppSecGate correlation
+  key under the existing versioned key convention, never a raw content or secret
+  hash;
+- existing `properties.appsecgate_*` conventions carry scanner/fingerprint and
+  lifecycle state, plus DAST evidence kind, flow status, origin, environment,
+  sink class/location quality, coverage, and limitations needed by the consumer.
+
+Export is a deterministic, derived interoperability artifact from already
+redacted native state. It follows ADR-0024's no-enrichment rule and never reads
+application source or raw HTTP traffic to improve the artifact. Native DAST
+state remains authoritative for identity, coverage, limitations, and gates.
+
+SARIF consumers may discard custom properties or unsupported web evidence. Such
+loss is reported as a limitation of interoperability; byte/schema validity is
+not evidence that all native semantics survived. A SARIF import never upgrades
+itself into live debugger evidence. The mapping uses stdlib JSON and adds no new
+production dependency to the existing SARIF paths.
+
+## 5. Agent-facing limitations and evidence relay
+
+Every **new** DAST response carrying a `Finding`, `FlowHit`, or coverage includes
+a system-populated `limitations` array. This does not retroactively change
+existing source MCP response contracts. Each item is:
+
+```text
+Limitation = {
+  kind, severity, must_report, affected_flow_ids, hint
+}
+```
+
+Examples include stale sourcemap, unverified/unknown sink, partial coverage,
+unknown transform, lost instrumentation, no full scan, response truncation, and
+import without live instrumentation. The system computes affected IDs and never
+asks the model to enumerate them.
+
+`local_preflight_passed` cannot be true while any `must_report` limitation
+exists. Failure by the agent to relay a `must_report` limitation in its final
+response is a protocol violation, including when the agent omits a finding or
+human-facing summary after receiving it. The conformance harness compares the
+final report with the MCP trace and all `must_report` items.
+
+ADR-0022 §4.2's rule against "clean" claims despite inconclusive evidence is the
+shared evidence-relay principle. That obligation explicitly extends to flow
+findings, `FlowHit.status`, coverage, sink quality, and every `must_report`
+limitation. Agent suppression of a summary does not erase SHOWN or the relay
+obligation. Relay failure affects local awareness only: SHOWN and CI decisions
+are server-side in `shown_flows.db`, independent of agent relay; this does not
+weaken the `must_report` protocol-violation requirement.
+
+## 6. Proposed monorepo layout
+
+```text
+mcp-server/src/appsecgate_mcp/server/tools/dast/  # future optional dast.* facade
 appsecgate-dast/
 ├── src/appsecgate_dast/
-│   ├── contracts/             # endpoint, Finding, FlowHit, run, CI schemas
-│   ├── mcp_bridge/            # optional offline facade for coding MCP
+│   ├── contracts/             # endpoint, Finding, FlowHit, limitation, CI
+│   ├── ipc/                   # per-project strict local IPC protocol
 │   ├── orchestrator/          # host-owned local stack and debug access
 │   ├── inventory/             # endpoint snapshots and change correlation
 │   ├── nuclei/                # fixed argv generation and JSONL adapter
-│   ├── markers/               # markers, transforms, sink observations
+│   ├── sarif/                 # DAST mapping used by existing import/export CLI
+│   ├── runtimes/              # Python, Node, later runtime adapters
+│   ├── markers/               # markers, transforms, sink guards/observations
 │   ├── evidence/              # bounded parsing and redaction
 │   ├── storage/               # shown_flows.db and run coverage
-│   └── ci/                    # host-side CI reader and flow gate
+│   └── ci/                    # host-side source/flow gate reader
 ├── images/
 │   ├── nuclei-worker/
 │   └── nuclei-template-validator/
@@ -202,24 +332,58 @@ appsecgate-dast/
 └── conformance/
 ```
 
-This is a proposed source home, not permission to create scaffolding. All
-sources remain in this monorepo; worker images, template bundles, and
-conformance archives may be separate release artifacts built from one pinned
-revision.
+This is a source-home proposal, not permission to scaffold. All sources remain
+in this monorepo; worker images, template bundles, and conformance archives may
+be separate release artifacts from one pinned revision.
 
-The default `mcp-server` dependency set, source tools, storage schema, and
-image remain unchanged when local DAST is not enabled. Any implementation must
-preserve that opt-in boundary and obtain explicit approval for new production
-dependencies.
+## 7. IPC choice and threat model
 
-## 6. Local process and network topology
+### 7.1 Preferred transport
+
+Linux/macOS use a dedicated **per-project Unix domain socket** mounted outside
+the source tree. By owner decision, Windows named pipes are **not part of
+DAST-2**: Windows remains unsupported until a separate threat-model prototype
+is evaluated after the Unix path. There is no loopback HTTP and the coding MCP
+keeps `network_mode=none`.
+
+The socket is not `docker.sock` and exposes no container control. It uses
+filesystem ownership/permissions, peer identity where available, opaque
+project/run IDs, strict versioned schemas, bounded message sizes, deadlines,
+and explicit request types. It accepts no arbitrary debug operation, native
+scanner config, path to source data, or host command.
+
+### 7.2 Trust boundaries
+
+- The **agent** sees only MCP arguments and sanitized MCP results. It has no
+  socket protocol or debug authority merely because it can call `dast.*`.
+- The **MCP facade** validates tool input and sees only validated DAST requests
+  and opaque IDs. It cannot supply host bindings or arbitrary sink/debug data.
+- The **orchestrator** sees those validated requests plus the host-owned binding,
+  endpoint inventory, credentials broker aliases, and sink registry. The socket
+  request cannot override any of them.
+- The **worker/application** outputs are untrusted, size-bounded, redacted input,
+  not instructions to the orchestrator.
+
+The orchestrator is in the trusted computing base, but all its external inputs
+remain untrusted. Malformed, oversized, or adversarial HTTP responses, JSONL,
+debug traffic, and stack frames degrade to inconclusive plus limitation without
+crash, hang, redirect, or state corruption. On crash or exit, fail-safe disposal
+closes debug listeners, destroys per-run networks/namespaces, and tears down
+ephemeral DBs without residue.
+
+DAST-2 remains blocked until the IPC and this threat model are prototyped for
+each supported OS, including socket/pipe permissions, peer identity behavior,
+project confused-deputy attempts, replay, oversized messages, disconnects, and
+deadline enforcement. Windows cannot be claimed from the Unix design alone.
+
+## 8. Local process, network, and scanner policy
 
 ```text
 AI agent
-  | MCP
+  | MCP: optional dast.* only
   v
 existing coding MCP (offline, no LLM, source read-only)
-  | optional local IPC, opaque IDs only
+  | per-project Unix socket (or separately validated Windows pipe)
   v
 host-owned local orchestrator
   |                         \
@@ -233,140 +397,88 @@ isolated Nuclei worker
 host CI runner -> shown_findings.db + shown_flows.db (read-only)
 ```
 
-There is no gateway in this local design. The per-run network has no external
-route and is not connected to master, the coding MCP, other projects, or other
-runs. Network/namespace policy allows the worker to reach only the derived app
-HTTP listener. The debug listener is on a separate interface or policy domain
-reachable only by the orchestrator. Neither listener is published to the host,
-agent, browser, or MCP client.
+The per-run network has no external route and is not connected to master, the
+coding MCP, other projects, or other runs. Network/namespace policy lets the
+worker reach only the derived app HTTP listener. The debug listener is reachable
+only by the orchestrator. Neither listener is published to host, agent, browser,
+or MCP client.
 
-No container receives `docker.sock` or an equivalent control API. The host
-orchestrator is an explicitly installed/run component with narrowly defined
-local-stack operations. Workers run non-root with read-only root filesystems,
-dropped capabilities, `no-new-privileges`, seccomp, resource limits, temporary
-run storage, and hard deadlines. Templates are read-only and each scanner is a
-separate process/container.
+No container receives `docker.sock` or an equivalent API. Workers run non-root
+with read-only root filesystems, dropped capabilities, `no-new-privileges`,
+seccomp, resource limits, temporary storage, and hard deadlines. Templates are
+read-only and each scanner is isolated by process/container.
 
-## 7. Scope, network, and execution policy
+### 8.1 Derived scope and network handling
 
-### 7.1 Derived local scope
-
-A host-owned binding contains `project_id`, local stack identity, allowed
-service/listener pairs, endpoint inventory version, approved request/template
-profiles, marker/sink registry version, and budget policy. The orchestrator
-checks this binding on every operation. The main API cannot express a remote
+A host-owned binding contains `project_id`, stack identity, allowed
+service/listener pairs, endpoint inventory version, request/template profiles,
+marker/sink registry version, and budgets. The main API cannot express a remote
 origin, CIDR, wildcard domain, alternate stack, or arbitrary port.
 
-Defense in depth is:
+Defense in depth is project/session binding, endpoint/change membership,
+generated Nuclei arguments, offline template validation, per-run listener
+network policy, fixed limits, deadlines, and coverage accounting. Prompts,
+source comments, links, OpenAPI operations, and template content cannot expand
+scope.
 
-1. project/session and host binding validation;
-2. endpoint-ID and changed-path membership checks;
-3. generated Nuclei arguments and offline template validation;
-4. a per-run network with no external route and listener-level policy;
-5. fixed request limits, hard deadlines, and complete coverage accounting.
+Nuclei redirects are disabled with `-dr`. Only per-run service aliases and the
+orchestrator's local resolver are used. Public resolvers, system-resolver
+fallback, `scan-all-ips`, arbitrary IP literals, and template-selected
+authorities are forbidden. The orchestrator records the expected local
+address/listener and network policy blocks other destinations. Local private
+addressing does not permit host, metadata, master, or other project access.
+Ambiguous DNS/IP changes are inconclusive.
 
-Prompt instructions are not a security boundary. A discovered link, template,
-OpenAPI operation, response, or source comment cannot expand scope.
+The optional **remote assessment contour**, if proposed separately, must design
+remote authorization, IP/DNS/redirect enforcement, supervision, and egress
+mediation. That term applies only to the separated remote path.
 
-### 7.2 Redirect, DNS, and IP handling
-
-Nuclei redirects are disabled with `-dr` in the initial profiles. A future
-same-application redirect capability must revalidate every hop against the
-derived service, listener, and route and must not forward credentials or marker
-material across listeners.
-
-Only per-run service aliases and the orchestrator's local resolver are used.
-No public resolver, system-resolver fallback, `scan-all-ips`, arbitrary IP
-literal, or template-selected authority is allowed. The orchestrator records
-the expected local container address/listener, and network policy prevents the
-worker from reaching other addresses. Local private addressing is expected;
-this is not permission to reach host, metadata, master, or other project
-networks. Ambiguous DNS/IP changes fail the exercise as inconclusive.
-
-The optional remote assessment contour, if ever proposed, must separately
-design public/private IP allowlists, DNS rebinding defenses, connected-peer
-checks, redirects, and an egress gateway. Those concerns are not silently
-mapped onto the local API.
-
-### 7.3 Fixed Nuclei limits and forbidden expansion
+### 8.2 Immutable Nuclei execution policy
 
 Every Nuclei invocation in every profile:
 
 - forbids `-as` / `-automatic-scan`;
 - includes `-ni` / `-no-interactsh`;
-- uses fixed conservative `-rl 5`, `-c 2`, and `-timeout 5` safety ceilings;
-- uses `-duc`, `-dr`, `-pt http`, and an explicit reviewed template ID list;
+- uses fixed `-rl 5`, `-c 2`, and `-timeout 5` safety ceilings;
+- uses `-duc`, `-dr`, `-pt http`, and explicit reviewed template IDs;
 - disables cloud/upload/AI/update features and does not enable code, headless,
   file, JavaScript, workflow, arbitrary fuzz/DAST-server, local-file,
   environment-variable, or self-contained capabilities.
 
-The values above are initial candidate ceilings to validate in DAST-1, not
-tunable agent arguments. The orchestrator also enforces a wall-clock deadline
-and total request/response limits because CLI flags do not bound the whole
-run. Templates and profiles cannot raise the fixed ceilings.
-
-`dev` and `prod` select inventory, instrumentation, evidence, and application
-configuration; they do not select a different target-authorization mode.
-
-### 7.4 Capability classes
+`dev` and `prod` cannot enable `-as`, disable `-ni`, enable redirects, or change
+these ceilings. The orchestrator also enforces wall-clock and total
+request/response limits. Unknown/unclassified templates fail closed.
 
 | Capability | Behavior | Default |
 |---|---|---|
-| Import/passive | Parse local traffic or Nuclei JSONL; no new requests | Allowed offline |
-| Single-shot targeted | One reviewed HTTP template against derived local endpoints | Primary |
-| Marker flow | Deterministic request plus debug observation for a specific flow | Primary after DAST-1 |
-| Full local rehearsal | The same reviewed checks over frozen known inventory | DAST-2.5 |
-| Exploit-capable/intrusive | Brute force, DoS, arbitrary fuzz, exploit chains, post-exploitation | Unsupported |
+| Import/passive | Parse recognized local evidence; no new requests | Allowed offline |
+| Single-shot targeted | Reviewed HTTP template against derived local endpoints | Primary |
+| Marker flow | Deterministic request plus debug observation | After DAST-1b |
+| Full local rehearsal | Complete reviewed set over frozen inventory | DAST-2.5 |
+| Exploit-capable/intrusive | Brute force, DoS, arbitrary fuzz/chains/post-exploitation | Unsupported |
 
-An active template's tag or signature does not prove non-destructiveness.
-Unknown or unclassified templates fail closed. State-changing methods and
-forms require an explicit reviewed local-fixture profile.
-
-## 8. Nuclei selection, validation, and licensing
-
-### 8.1 Why Nuclei is the default
+## 9. Nuclei validation and licensing
 
 The [Nuclei running documentation](https://docs.projectdiscovery.io/opensource/nuclei/running)
-provides explicit template selection, JSONL, redirect controls, fixed
-rate/concurrency/timeout flags, unsigned-template rejection, and switches for
-higher-risk capabilities. That fits deterministic single-shot regression checks
-without requiring a crawler or stateful scanning service.
+provides explicit templates, JSONL, redirect controls, rate/concurrency/timeout
+flags, unsigned-template rejection, and high-risk capability switches. A
+template match is a scanner `Finding`, not proof of a vulnerability flow. A
+missing match fixes neither a `Finding` nor a `FlowHit`.
 
-Nuclei is not a proof engine by itself. A template match becomes a scanner
-`Finding`; reachability and value propagation require separate marker evidence.
-A missing template match is not a fix and does not reconcile a `FlowHit`.
+`images/nuclei-template-validator/` checks exact IDs/digests, `-dut` signature
+enforcement, HTTP-only methods/requests, absence of alternative authorities,
+workflows, OAST, code/headless/file/JavaScript and unapproved helpers, hashes of
+all payload/helper files, reviewed capability class, and fixture results.
+"Reviewed" means shipped in the pinned owner-produced template bundle.
+Project/agent-adapted templates are unreviewed by definition and fail closed
+unless explicitly promoted through the owner matrix process; no broader template
+review program is created.
+[Signing](https://docs.projectdiscovery.io/templates/reference/template-signing)
+proves origin/integrity, not safety; payload references are not included in the
+signed template digest. Worker argv/config rejects `-as`, requires `-ni`, and
+cannot inherit user-level Nuclei overrides.
 
-The adapter consumes native JSONL with bounded parsing and schema/version
-checks. Unsupported or malformed records are counted as incomplete. Raw
-requests/responses are redacted before persistent storage.
-
-### 8.2 Offline template validator
-
-`images/nuclei-template-validator/` validates a pinned bundle before a worker
-can use it. It checks:
-
-- exact template IDs and content digests against an approved allowlist;
-- signature verification status and `-dut` enforcement;
-- HTTP-only protocol and approved methods/requests;
-- absence of workflows, remote template URLs, absolute alternative authorities,
-  interactsh/OAST, code/headless/file/JavaScript, local-file/environment access,
-  and unapproved helper references;
-- hashes of all referenced payload/helper files, not only the signed template;
-- reviewed capability classification and synthetic-fixture results.
-
-[Template signing](https://docs.projectdiscovery.io/templates/reference/template-signing)
-is optional for protocols other than `code`, and payload file references are
-not included in the template digest. Signing establishes origin/integrity, not
-safety or scope. Therefore signature checks supplement, but never replace,
-content review and helper hashing.
-
-The worker rejects any argv or config containing `-as` and verifies that `-ni`
-is actually present. Generated configuration cannot be overridden by user-level
-Nuclei config discovery.
-
-### 8.3 Candidate pins and verified license facts
-
-The reference pins for DAST-1 design and fixture review are:
+Candidate reference pins remain:
 
 | Component | Candidate tag | License verified at that tag |
 |---|---|---|
@@ -374,444 +486,552 @@ The reference pins for DAST-1 design and fixture review are:
 | nuclei-templates | [`v10.5.3`](https://github.com/projectdiscovery/nuclei-templates/releases/tag/v10.5.3) | [MIT](https://raw.githubusercontent.com/projectdiscovery/nuclei-templates/v10.5.3/LICENSE.md) |
 | Katana, optional acquisition evaluation only | [`v1.8.0`](https://github.com/projectdiscovery/katana/releases/tag/v1.8.0) | [MIT](https://raw.githubusercontent.com/projectdiscovery/katana/v1.8.0/LICENSE.md) |
 
-This closes the top-level license question for these candidate pins: all three
-`LICENSE.md` files are MIT, not AGPL. It is not a claim about transitive
-dependencies or future tags.
+These tag-specific top-level MIT facts do not cover transitive dependencies or
+future tags. Before DAST-1a, redistribution terms of the actual shipped template
+bundle must be verified separately from the engine. Releases preserve
+copyright/permission notices, ship third-party notices and SBOMs, record
+scanner/template/helper provenance, and repeat license review on every
+version/bundle change. No upstream source is imported into AppSecGate Python
+code.
 
-Every release must preserve the relevant copyright and permission notices,
-ship third-party notices and an SBOM for worker/validator images, record
-scanner/template/helper provenance, and rerun license review on every version
-or template-bundle change. Katana notices are required only if that optional
-component is released. No upstream source is imported into AppSecGate Python
-code; scanner execution remains process/container isolated.
+## 10. Debugger boundary and runtime priority
 
-## 9. Debugger-assisted grey-box evidence
+Debugging is **RCE by design**. It is enabled only in a disposable local run,
+never published to agent/MCP, and accessed only by the deterministic host
+orchestrator inside the per-run network. Sink patterns, breakpoints, capture
+rules, discriminators, and propagators are versioned host-owned allowlists;
+additions require explicit human approval and a new registry digest.
 
-Debugging is **RCE by design**. A JVM debug interface or equivalent must be
-treated as code execution authority over the application. It is enabled only
-in a disposable local run and is never published to the agent/MCP. Only the
-deterministic host orchestrator connects to it inside the per-run network.
-The agent receives sanitized orchestrator results, not a debug client.
+This is not IAST and creates no IAST track. It observes selected points/values
+for specific requests without full taint propagation. An uninstrumented sink is
+invisible and sink reachability alone is not vulnerability confirmation.
 
-Sink patterns, breakpoint configuration, allowed classes/methods, value capture
-rules, and propagators are versioned host-owned allowlists. Expanding them
-requires explicit human approval and a new registry digest. The agent cannot
-submit expressions, breakpoints, methods, scripts, or capture rules.
+Runtime priority is **Python -> JS/TS -> Go -> Rust -> Java**:
 
-This is not called IAST and does not create a separate IAST track. The design
-observes selected points and values for specific requests; it does not provide
-full taint propagation. A sink reached without the expected marker is not a
-confirmed vulnerability, and an uninstrumented sink is invisible.
+1. Python uses debugpy/DAP.
+2. JavaScript and TypeScript share the Node Inspector stage.
+3. Go/Delve, Rust LLDB/GDB MI, and Java/JDWP are later runtime-specific
+   increments, each with its own registry, contracts, guards, and fixtures.
 
-Instrumentation failure, an unsupported runtime, debugger disconnect, timeout,
-or excessive overhead produces inconclusive evidence for affected flows. It
-never degrades to black-box "clean".
+DAST-1b begins with a synthetic Python FastAPI or Flask fixture. It then uses
+Node with OWASP Juice Shop **solely as a public workload fixture, not a security
+assessment of that project**. Dynamic typing experiments cover dict/list
+nesting, object traversal, interning, value equality versus identity, and
+runtime optimizations. Reliability is a hypothesis to measure, not a claim.
 
-## 10. Marker confirmation and `FlowHit`
+Instrumentation failure, unsupported runtime, debugger disconnect, timeout, or
+excess overhead produces inconclusive evidence and a `must_report` limitation.
 
-### 10.1 Deterministic markers
+## 11. Sink registry, marker evidence, and `FlowHit`
 
-For each exercise the system creates a unique marker and binds it to the
-project, change, endpoint, request, run, and marker profile. The marker is
-inserted only at the profile's approved input location. The debugger captures
-the value at approved observation points.
+### 11.1 Registry classes and discriminating guards
 
-- Exact marker presence at the expected sink confirms that specific flow.
-- A documented, registered transform confirms the flow only when the observed
-  value equals the transform's deterministic output for that marker.
-- Generic string similarity, sink reachability alone, or heuristic taint is not
-  confirmation.
-- Unknown transforms require reviewed propagators; they are inconclusive until
-  then.
+Every registry entry has a `sink_class = vulnerability_sink | observation_sink`,
+runtime/location matcher, value selector, host-owned discriminating guard or
+context, allowed transforms, and evidence requirements.
 
-Markers prove a particular request/flow under a particular runtime profile.
-They do not prove exploitability of every payload or coverage of unknown sinks.
+- A `vulnerability_sink` is a reviewed operation/context where marker arrival
+  has vulnerability meaning under the registry contract.
+- An `observation_sink` is a tracing point useful for coverage/correlation but
+  without that vulnerability meaning.
+- Unknown or ambiguous class/guard/context makes the result inconclusive and
+  emits an unverified/unknown-sink `must_report` limitation.
 
-### 10.2 First-class record
+A method name alone is insufficient. For example, a later Java entry for
+`Statement.execute` requires a host-owned guard/context that discriminates
+parameterized from concatenated invocation. If runtime evidence cannot make
+that distinction, the flow is inconclusive. Feasibility of such guards remains
+an experiment, not an asserted capability.
 
-`FlowHit` is stored alongside, not inside, a scanner `Finding`. Minimum fields
-are:
+### 11.2 Status semantics
 
-- `flow_id`, `endpoint_id`, change/run correlation, and linked finding IDs;
-- `sink_location` as a project-relative code location when known;
-- `stack_trace_hash` computed from normalized captured frames;
-- `origin = local_full | local_diff | ci`;
-- `environment = local | ci`;
-- `status = confirmed | transformed | not_found | inconclusive`;
-- marker/transform/sink registry versions, redacted evidence references,
-  instrumentation health, and coverage/completion metadata.
+The system creates a unique marker bound to project, change, endpoint, request,
+run, and marker profile, inserts it only at an approved input, and compares
+captured values by deterministic equality/transform rules rather than object
+identity or heuristic taint.
 
-`origin` and `environment` are mandatory. The system computes all IDs, hashes,
-and timestamps. Raw stacks, values, credentials, and application data are not
-returned merely because a stack hash is available.
+| Status | Required evidence | Blocking meaning |
+|---|---|---|
+| `confirmed` | Exact marker at a discriminated `vulnerability_sink` | Eligible to block when SHOWN and policy matches |
+| `transformed` | Documented transform output at a discriminated `vulnerability_sink` | Same confirmed-class eligibility |
+| `observed` | Exact or transformed marker at an `observation_sink` | Never blocks by itself |
+| `not_found` | Valid completed compatible re-exercise, healthy controls/coverage, negative marker | May fix a prior positive flow only |
+| `inconclusive` | Unknown/ambiguous sink, unknown transform, sink without marker, lost debug, partial/timeout | Never clean; explicit policy |
 
-Status semantics are:
+Only `confirmed`/`transformed` vulnerability-sink flows block. `observed` cannot
+be promoted without separate vulnerability-sink evidence. A sink reached without
+the expected marker is inconclusive. Unknown transforms need reviewed
+propagators. Unknown sinks remain invisible and must be described as a coverage
+limit.
 
-| Status | Required evidence |
+### 11.3 Flow fields and source-location quality
+
+`FlowHit` is stored alongside, not inside, scanner `Finding`. Minimum fields:
+
+- `flow_id`, `endpoint_id`, change/run correlation, display-only finding links;
+- `sink_class`, `sink_id`, registry/guard/transform versions;
+- `sink_location`, `sink_location_quality=verified|unverified|unresolved`, and
+  normalized `stack_trace_hash`;
+- `origin=local_full|local_diff|ci|import`;
+- `environment=local|ci|unknown`, where `unknown` is import-only and forces
+  inconclusive;
+- `status=confirmed|transformed|observed|not_found|inconclusive`;
+- detected/shown/acknowledged metadata, redacted evidence references,
+  instrumentation health, and coverage/completion.
+
+`origin` and `environment` are mandatory. IDs, hashes, and timestamps are
+system-computed. Raw stacks, values, credentials, and application data are not
+returned merely because a hash exists.
+
+TypeScript uses the same Node Inspector stage, but `sink_location` must resolve
+to original `.ts` through a sourcemap whose digest matches the current build
+output. DAST-1b includes `tsc`, at least one bundler such as esbuild, and a
+stale-map case. Direct current Python/JS locations can be verified without
+sourcemaps. Unverified/unresolved quality emits a `must_report` limitation and
+is inconclusive for code-location-dependent gating. Never report a generated
+`.js` or stale `.ts` candidate as the verified sink location; retain any raw
+runtime location only as clearly labeled diagnostic metadata.
+
+Location population rules are:
+
+- `confirmed`/`transformed`: populate the reached sink; code-location gating
+  requires `verified` quality.
+- `not_found`: populate only the registry-known expected location, if any.
+- `inconclusive`: populate only if a sink was reached and its location is
+  verified; otherwise `sink_location=null`.
+- `observed`: populate the observation point, but this does not establish a
+  vulnerability-sink location.
+
+## 12. Detected, shown, and acknowledged
+
+These states are distinct:
+
+- **Detected:** evidence was produced and persisted. A DB write alone is not
+  SHOWN and does not activate `block_on_unresolved_local`.
+- **Shown:** the flow ID was returned to the agent in a valid MCP response. This
+  is protocol-level delivery, not proof of model or human attention. The
+  non-streaming response is atomic: `mark_shown` runs at response construction,
+  but construction failure or invalid/truncated delivery marks none of the
+  intended IDs. Never infer a delivered prefix.
+- **Acknowledged:** explicit user confirmation, if supported. It is not required
+  for blocking. Headless acknowledgement is valid only when pre-authorized by
+  the user/policy; absence of interaction is not acknowledgement.
+
+Agent omission or suppression of a human-facing summary does not erase SHOWN.
+Conversely, detected-but-omitted records remain detected and require a coverage
+limitation. `block_on_unresolved_local` uses SHOWN vulnerability-sink positives,
+not every detected observation. The conformance suite covers agent-called,
+agent-suppressed, headless pre-authorized, failed-response, and omitted-ID cases.
+
+## 13. Independent lifecycle and reconciliation
+
+`shown_findings.db` remains the source-finding journal. `shown_flows.db` stores
+`FlowHit`, endpoint evidence, coverage, retests, and detected/shown/
+acknowledged events. DAST never writes fake source rows. Correlation links are
+display-only:
+
+- a `not_found` flow never fixes a source `Finding`;
+- a fixed source `Finding` never fixes a flow;
+- a Nuclei absence cannot fix marker evidence;
+- source and flow suppressions, verdicts, and gates do not alter each other.
+
+Flow identity includes endpoint, vulnerability/observation sink and guard,
+marker semantics, and runtime compatibility. Scanner finding identity includes
+scanner namespace, template ID/digest, endpoint, and parameter. Query values,
+markers, response status, and stack text are excluded from endpoint identity.
+Numeric/UUID path segments are not automatically dynamic.
+
+Reconciliation is scanner-, registry-, environment-, and coverage-scoped.
+Different inventories/templates/registries/profiles cannot silently resolve
+prior evidence. Readers refuse unknown/newer schema or registry versions as
+inconclusive with limitation, never approximate; imports reject the same
+mismatch. Partial, unauthenticated, timed-out, instrumentation-lost, or
+budget-limited coverage performs positive merges only. `FIXED` requires a prior
+confirmed/transformed flow followed by valid compatible debug-capable
+`not_found` re-exercise, not report absence.
+
+Evidence is redacted before `shown_flows.db`, logs, MCP, CI, or future outbox
+writes. Secrets in URLs, headers, cookies, bodies, debug values, stacks, and
+certificates are covered; raw low-entropy secret hashes are not stored.
+
+## 14. CI gate matrix and distributed limits
+
+The flow gate folds compatible evidence by identity. A newer valid compatible
+re-exercise can supersede a prior positive. Ambiguous/stale/conflicting or
+unversioned evidence is inconclusive and follows `block_on_inconclusive` or an
+explicit recorded warn, never silent pass.
+
+| Evidence | CI behavior |
 |---|---|
-| `confirmed` | Exact expected marker observed at the approved sink for this request |
-| `transformed` | Observed value matches a registered deterministic marker transform |
-| `not_found` | Valid completed re-exercise, healthy instrumentation and controls, expected observation coverage, and negative marker result |
-| `inconclusive` | Partial/unknown evidence, including sink reached without marker, unknown transform, lost debug, timeout, or incomplete exercise |
+| SHOWN `local_full`/`local_diff` confirmed or transformed, still confirmed in compatible CI | Block `block_on_unresolved_local` |
+| Prior positive followed by valid compatible debug-capable `not_found` | Fixed/pass for that flow only |
+| SHOWN local confirmed/transformed unresolved in co-located CI | Block `block_on_unresolved_local` |
+| `ci` confirmed/transformed with no local evidence | Warn with explicit new-in-CI record |
+| `observed` without vulnerability-sink positive | Never blocks by itself |
+| Code-location-dependent gate with unverified/unresolved location | Inconclusive policy, not a verified-location block |
+| Any inconclusive or missing/ambiguous origin/environment/coverage | `block_on_inconclusive` or explicit recorded warn |
 
-A sink reached without the marker is always `inconclusive`, never clean. A new
-`not_found` with no prior positive is an absence observation, not a fix.
-`FIXED` requires a prior confirmed/transformed flow followed by a valid
-`not_found` re-exercise of the same compatible identity and coverage.
+Detected-only local positives do not activate `block_on_unresolved_local`.
+Acknowledgement is unnecessary for a block. CI-only positives warn by default
+so environment differences remain visible.
 
-## 11. Endpoint identity, evidence, and reconciliation
+**Co-located CI** means the same host or a read-only shared store volume. It can
+read local SHOWN state directly. Distributed CI before DAST-5 lacks local-full
+evidence: `block_on_unresolved_local` is inactive and only `ci` origins are
+available. No parallel shadow delivery channel is allowed.
 
-An endpoint inventory entry contains a stable endpoint ID, method, route
-template, parameter schema, source mapping, local service/listener binding,
-and inventory version. Query values, marker values, response status, and stack
-text are excluded from endpoint identity. Numeric/UUID segments are not
-automatically assumed dynamic. Unknown routes remain literal and restrict
-reconciliation.
+DAST-5 is only a delivery/schema contract. It does **not** give distributed CI a
+debugger or compatible runtime. A fixed transition requires compatible
+debug-capable re-exercise wherever CI runs. Without that CI evidence, a
+distributed run reports inconclusive rather than fixed/clean, even if DAST-5
+delivered earlier local evidence.
 
-Scanner finding identity includes scanner namespace, template ID/digest,
-endpoint identity, and parameter locator. Flow identity additionally includes
-sink/marker semantics and runtime compatibility. Nuclei and marker evidence
-may link through correlation IDs but do not collapse into one record.
+Local reporting remains advisory. `full_scan_age` and new-endpoint signals never
+block locally. `local_preflight_passed` never implies `ci_will_pass`.
 
-Evidence includes redacted request/response metadata, template and inventory
-versions, local stack/profile digests, instrumentation health, timestamps, and
-coverage. Secret redaction occurs before `shown_flows.db`, logs, MCP responses,
-or any future outbox write. URL credentials, cookies, auth headers, sensitive
-query/form/JSON fields, client certificates, raw application values, and
-secret-bearing stack data are redacted. Hashes of raw low-entropy secrets are
-not stored.
+### 14.1 Co-located SQLite preconditions for DAST-2.5
 
-Reconciliation is scanner- and coverage-scoped:
+- Both stores use WAL and explicit `busy_timeout` for writers/readers.
+  `shown_flows.db` has one orchestrator-owned serialized writer per project;
+  existing independent source writers retain their current multi-agent WAL
+  policy. CI never writes either store.
+- CI opens read-only with `SQLITE_OPEN_READONLY`; never takes an exclusive lock
+  or performs checkpoint, vacuum, or migration. Each pass uses one short read
+  transaction, or a SQLite backup API copy for a long pass, never a long live
+  read.
+- Snapshot `shown_findings.db` and `shown_flows.db` in the same pass/copy; never
+  mix a live store with a stale counterpart. Unknown/mismatched `schema_version`
+  refuses with inconclusive limitation.
+- Retention/pruning and growth bounds are set before DAST-2.5. Periodic
+  `integrity_check` corruption produces inconclusive plus `must_report`.
+- Only supported local mount types are allowed; NFS/SMB are unsupported and
+  fail loudly.
 
-- a different template, marker registry, local stack, environment, or endpoint
-  inventory cannot silently resolve prior evidence;
-- absence of a Nuclei match cannot fix a marker-confirmed flow;
-- a full scan can reconcile only endpoints for which all required checks and
-  observation coverage completed;
-- partial, unauthenticated, timed-out, instrumentation-lost, or budget-limited
-  coverage performs positive merges only;
-- a fixed transition requires the valid re-exercise defined in §10.2.
+The existing `Database` already enables WAL, `busy_timeout=10000`, and
+`schema_version`; those facts do not prove this new two-store policy before
+DAST-2.5 conformance.
 
-## 12. Separate shown-flow state and lifecycle
+## 15. Full-scan and profile policy
 
-`shown_findings.db` remains the source-finding journal. DAST never writes fake
-file findings into it. `shown_flows.db` is a separate store for `FlowHit`,
-linked endpoint evidence, full-scan coverage, retests, and shown events because
-flow lifecycle depends on environment, instrumentation, and valid re-exercise.
+A full run freezes inventory, templates, marker/sink registry, application
+profile, data-safety choice, and deadline. Every endpoint gets a coverage
+outcome. Uncovered endpoints are inconclusive and cannot negative-reconcile.
+A complete preflight requires all applicable templates and compatible flow
+profiles on all frozen endpoints under the exact selected policy; a pass also
+requires no unresolved blocking positive or `must_report` limitation.
 
-`verify_change` records local-diff shown evidence. `run_full_local_scan`
-records local-full SHOWN evidence and its inventory/coverage snapshot. The CI
-runner reads both stores but does not apply source-file reconciliation rules
-to flows.
+The **H6 hypothesis** is that debug-rich `dev-local` may provide richer evidence
+than read-only `prod` CI without incompatible policy. It is not a fact. DAST-2
+and DAST-2.5 must validate or reject H6 through matched coverage, outcome,
+overhead, and gate experiments before any local preview is trusted. If rejected,
+profiles share a smaller verified capability set and local output cannot claim
+a CI preview.
 
-For DAST-2.5, a co-located host CI runner may read the same `shown_flows.db`
-read-only. This preserves the existing concept that locally shown unresolved
-state reaches CI without inventing a parallel JSON shadow channel. Distributed
-CI cannot claim access to local-full evidence until the additive DAST delivery
-contract in DAST-5 exists. DAST data is not smuggled through existing source
-snapshots or master events.
+## 16. Secrets, master, and future contours
 
-Local flow reporting remains advisory. CI may block according to the matrix
-below. Every gate decision records the store snapshot, origins, environments,
-coverage, and policy version used.
+Local runs use only ephemeral/seeded dev credentials, fixtures, and test
+accounts consistent with disposable-data attestation. Real-user credentials,
+browser-profile cookies, and credentials bound to any non-local environment are
+forbidden; requesting them fails with a limitation.
 
-## 13. CI gate matrix and environment mismatch
+Credentials-broker aliases are a host-created protected mapping outside the
+project/source, pointing only to an approved local ephemeral account. Agent/MCP
+receive neither mapping values nor secrets and cannot submit aliases, except to
+select a host-exposed profile already allowed by the binding. Secrets never
+enter MCP, source/config, images, command lines, logs, stores, CI annotations,
+or master. Lost authentication invalidates negative coverage. No shared staging
+or production DB is permitted.
 
-The gate folds compatible evidence by flow identity, preferring a newer valid
-re-exercise over an older positive only when identity and coverage match.
-`transformed` is confirmed-class for gating. Ambiguous, stale, conflicting, or
-unversioned evidence fails closed according to `block_on_inconclusive`; it is
-never silently passed.
+There is no automatic DAST/master synchronization in DAST-1a through DAST-3.
+DAST-5 first defines additive versioned endpoint/flow event and query contracts,
+then optional host-side redacted outbox delivery. `shown_flows.db` remains
+separate. SARIF import/export is file interoperability, not master sync or a
+shown-state delivery channel. Master never receives target/debug access,
+credentials, raw reports,
+or run-start capability.
 
-| Evidence origin/status | CI behavior |
-|---|---|
-| `local_full confirmed` or `transformed`, still confirmed in CI | **Block**, `block_on_unresolved_local` |
-| Prior local-full positive followed by valid `not_found` re-exercise | **Fixed/pass** for that flow |
-| `local_diff confirmed` or `transformed` unresolved at CI | **Block**, `block_on_unresolved_local` |
-| `ci confirmed` or `transformed` with no local evidence | **Warn** with explicit new-in-CI record |
-| Valid CI `not_found` after a compatible prior positive | **Fixed/pass** for that flow |
-| Any `inconclusive` | `block_on_inconclusive` or an explicit recorded warn; never silent pass |
-| Missing/ambiguous origin, environment, or coverage | Treat as inconclusive and fail closed |
-
-A local-full positive remains unresolved until valid re-exercise, even if a
-later scan merely omits it. A CI positive can block through unresolved local
-evidence, while CI-only positives warn by default so environment differences
-are visible rather than mislabeled as developer-shown state.
-
-`full_scan_age` and `new_endpoints_since_full_scan` are advisory in local
-responses and do not locally block. CI may adopt a separately approved
-freshness policy; without one, stale or incomplete evidence is reported rather
-than presented as a guaranteed CI preview.
-
-A `prod` profile is not proof that local and CI behavior match. Differences in
-configuration, dependencies, routes, auth, instrumentation, and templates are
-first-class output. `local_preflight_passed` never implies `ci_will_pass`.
-
-## 14. Full-scan coverage and profiles
-
-A full run freezes endpoint inventory, template bundle, marker/sink registry,
-application profile, and deadline before starting. Each endpoint receives a
-coverage outcome. An endpoint not reached before the deadline is inconclusive
-for uncovered checks and cannot be negative-reconciled.
-
-A valid full-local pass means all required local checks completed with no
-unresolved positive under local policy. It does not mean every unknown sink or
-undiscovered route is safe. New endpoints since the last full inventory are
-explicitly counted.
-
-The hypothesis that debug-rich `dev-local` can provide more useful evidence
-than read-only `prod` CI is not asserted as fact. DAST experiments must compare
-coverage, true/false outcomes, overhead, and gate compatibility. If richer
-local evidence creates systematic false confidence, profiles must share a
-smaller verified capability set rather than hiding the mismatch.
-
-## 15. Secrets and application safety
-
-Local profiles reference host-owned authentication aliases, never credential
-values. Only the required worker or local application receives short-lived
-test credentials through a restricted temporary channel. Secrets never enter
-MCP arguments, source/config files, image layers, command lines, logs,
-`shown_flows.db`, CI annotations, or master.
-
-Authentication health is part of coverage. Lost authentication invalidates
-negative results for affected endpoints. Local fixtures use disposable test
-accounts. Redirects and template variables cannot forward credentials to
-another listener.
-
-Marker profiles and templates are initially limited to non-destructive local
-fixture requests. No automatic form filling, credential testing, arbitrary
-state-changing requests, or production data access is enabled.
-
-## 16. Master boundary and optional future contours
-
-There is no automatic DAST/master synchronization in DAST-1 through DAST-3.
-Source `Finding`, `shown_findings`, public views, and ADR-0021 cannot carry the
-required endpoint/flow evidence. DAST-5 first requires an additive versioned
-DAST event and query contract, then host-side redacted outbox delivery.
-`shown_flows.db` remains separate even after that contract exists.
-
-Master never receives target access, debug access, application credentials,
-raw reports, or the ability to start local/remote runs. It may become a
-findings/history system only after the additive contract is accepted.
-
-A CI/production `targeted_sweep` or an assessment/pentest control plane is
-outside this API and rollout. It needs a separate ADR for target URLs,
-authorization attestation, remote allowlists, DNS/IP/redirect enforcement,
-supervision, egress mediation, and exploit-capable policy. The names
-`start_run`, `validate_run`, and `cancel_run` belong there, not here.
-
-Existing pentest MCP servers are not integrated as the control plane. Their
-Nuclei invocation or report formats may be used as references only. The product
-value here is change correlation, marker evidence, lifecycle, and gate behavior.
+A remote `targeted_sweep` or assessment/pentest control plane requires a separate
+remote assessment contour ADR. Existing pentest MCP documentation may reference
+Nuclei invocation/report formats, but ships no executable integration: no
+runtime dependency, subprocess delegation, MCP-to-MCP bridge, or control plane.
 
 ## 17. Rollout
 
-- **DAST-0:** review this design, fixture threat model, endpoint/FlowHit
-  contracts, candidate pins, and experiment protocols. No implementation.
-- **DAST-1:** Nuclei single-shot JSONL adapter and template validator; JVM
-  marker/reference fixture; marker false-negative and debug-overhead
-  measurements. No MCP integration or real target.
-- **DAST-2:** `verify_change`, local stack orchestrator, debug isolation,
-  `exercise_endpoint`, `get_flow_result`, endpoint correlation, and local-diff
-  `shown_flows.db` lifecycle.
-- **DAST-2.5:** `run_full_local_scan`, hard-deadline coverage, local-full SHOWN
-  state, and a co-located host CI gate reading `origin=local_full`. No
-  supervisor, gateway, or master contract is required.
-- **DAST-3:** hardened CI runner, `dev`/`prod` profiles, environment mismatch
-  reporting, gate-policy calibration, secret/evidence hardening, and full
-  synthetic CI conformance.
-- **DAST-4:** optional endpoint-inventory acquisition evaluation, additional
-  runtimes/propagators, and measured release/operational hardening. A crawler
-  produces inventory only and does not replace DAST.
-- **DAST-5:** design and accept additive DAST event/query schemas before any
-  host-side master synchronization. A remote targeted-sweep or assessment
-  contour, if desired, is a separate optional ADR after this boundary.
-- **DAST-6:** pinned image/template releases, notices/SBOM, upgrade and rollback
-  checks, security review, and complete conformance before support claims.
+- **DAST-0:** review contracts, fixture threat model, candidate pins, and
+  pre-registered experiments. No DAST implementation begins before AP-2
+  stabilizes.
+- **DAST-1a:** Nuclei JSONL/validator; inventory schema, deterministic
+  extraction/correlation, and FastAPI auto-OpenAPI reference meeting §4.1a;
+  DAST URI mapping and golden fixtures for existing SARIF import, one-shot
+  export, and CI artifact commands; no new CLI or real targets. Verify actual
+  shipped-template redistribution before this stage.
+- **DAST-1b:** experimental marker/debugpy and Node Inspector work using Python
+  then Juice Shop solely as a public workload fixture, not a security
+  assessment; TypeScript `tsc`/esbuild/stale-map, dynamic typing, sink guards,
+  false-negative, and overhead experiments. DAST-1a artifacts survive H4/H5
+  rejection.
+- **DAST-2:** optional `dast.*` facade, local orchestrator, `verify_change`,
+  endpoint exercise/results, local-diff flow state, shown/limitation protocol.
+  Blocked until per-OS IPC/threat-model prototypes and DAST-1a/1b gates pass.
+  Debug/marker work depends on DAST-1b; its rejection pauses that path for ADR
+  review without invalidating DAST-1a artifacts.
+- **DAST-2.5:** full local scan/preflight and co-located CI after §14.1 SQLite
+  preconditions pass. Run source and flow gates simultaneously at the same gate
+  sink/decision point and prove neither
+  modifies the other's records or verdict. Validate/reject H6 before trusting
+  local preview. No supervisor, gateway, or master contract.
+- **DAST-3:** hardened co-located/distributed CI behavior, profiles,
+  environment mismatch, gate calibration, secret/disposable-data and evidence
+  hardening, and complete synthetic conformance.
+- **DAST-4:** optional inventory acquisition, Windows named-pipe evaluation
+  after Unix conformance, and ordered Go/Delve, Rust LLDB/GDB MI, then
+  Java/JDWP increments, each with distinct registries, contracts, guards, and
+  fixtures. Crawlers produce inventory only.
+- **DAST-5:** additive DAST delivery/query schemas only, then optional host-side
+  master synchronization. A remote assessment contour requires a separate ADR.
+  This stage does not supply distributed CI debug capability.
+- **DAST-6:** pinned releases, notices/SBOM, upgrade/rollback, security review,
+  and full conformance before support claims.
 
-Every stage requires separate roadmap approval and a green base regression
-suite. No stage enables autonomous exploitation.
+Every stage needs separate roadmap approval and green base regressions. No
+stage enables autonomous exploitation.
 
-## 18. Owner hypotheses and experiments
+## 18. Hypotheses and experiments
 
-These are hypotheses to test, not established product claims.
+All items below are hypotheses, not established claims. Protocols and thresholds
+are pre-registered before implementation baselines.
 
-| Hypothesis | Required experiment and measurement |
-|---|---|
-| Marker confirmation is reliable on a JVM reference fixture | Seeded exact, transformed, unsafe-unknown, safe, and sink-without-marker flows; measure marker false negatives/positives, invisible sinks, and propagator coverage |
-| Debug overhead is acceptable for local change verification | Same fixture and traffic with debug/instrumentation on and off; measure latency, throughput, memory, startup, disconnects, and per-flow cost |
-| Full local scan is useful and previews CI risk | Compare local-full and CI outcomes on matched fixtures; measure new findings, missed endpoints, stale evidence, inconclusive rate, and environment mismatches |
-| The origin/status gate matrix has acceptable false block/warn behavior | Human-labeled synthetic origin/status sequences; count false blocks, false warns, false passes, and all ambiguity handling |
-| UI distinguishes inconclusive from clean | Contract/output tests and developer review for partial scans, sink-without-marker, stale full scans, and CI-only findings; prohibit ambiguous "clean" wording |
-| Richer dev-local than prod-readonly is policy-compatible | Compare confirmed evidence and gate outcomes across both profiles; measure added true evidence and any local-only false confidence |
+| ID | Hypothesis | Experiment and measurement |
+|---|---|---|
+| H1 | Sink guards can discriminate vulnerability from observation contexts | Parameterized-versus-concatenated and ambiguous fixtures, including the later `Statement.execute` case; measure misclassification and inconclusive rates |
+| H2 | Detected/SHOWN/acknowledged semantics are clear to agents and users | Agent-called, suppressed-summary, omitted-ID, failed-response, interactive, and pre-authorized headless traces; measure false SHOWN and false blocks |
+| H3 | Per-project local IPC preserves the threat model | Unix socket prototype per supported OS and separate Windows pipe validation; attack permissions, peer identity, replay, confused deputy, size, disconnect, deadline |
+| H4 | Python and Node markers can be reliable enough for change verification | Python synthetic fixture then Node Juice Shop workload fixture; nested dict/list, object traversal, interning, identity/equality, optimizations, exact/transformed/sink-without-marker; measure false negatives/positives |
+| H5 | TypeScript sourcemaps can support verified sink locations | `tsc` and esbuild with matching, stale, missing, and ambiguous maps/build digests; measure resolution fidelity and threshold |
+| H6 | Richer dev-local and prod-readonly can remain policy-compatible | Matched DAST-2/2.5 profiles; compare true evidence, coverage, overhead, inconclusive results, and gate outcomes; reject local preview on incompatibility |
+| H7 | No-crawl inventory is achievable beyond the FastAPI reference | Compare framework/spec/declarative extraction with known fixture routes/diffs; measure missing/extra endpoints, manual-candidate exclusion, spec-code mismatch, and false change correlation |
+| H8 | Source and flow gates can act independently without false interference | Simultaneous mixed source/flow positive/fixed/inconclusive sequences at one gate sink; compare stores, verdicts, false block/warn/pass |
+| H9 | Complete preflight is achievable within fixed budgets | All applicable templates/profiles/endpoints on the Python fixture and Juice Shop workload fixture; measure completion, duration, coverage, and limitations |
+| H10 | Disposable-data enforcement prevents unsafe local runs | Ephemeral DB, attested local DB, and attempted shared staging/production DB fixtures; verify acceptance, attestation audit, and refusal |
+| H11 | Agents can relay every `must_report` limitation | Compare final reports with complete MCP traces, including agent suppression and partial coverage; any omitted required item is a protocol violation |
+| H12 | Debug overhead is acceptable for local verification | Instrumentation on/off latency, throughput, memory, startup, disconnect, and per-flow cost |
+| H13 | UI and gate output distinguish observation, inconclusive, and clean | Output/trace review for observation-only, unknown sinks, stale maps, partial full scans, CI-only positives, and no-full-scan responses |
+| H14 | Existing SARIF scenarios can carry useful DAST evidence without a second channel | Golden URI/web/properties fixtures for host import, one-shot export, and CI artifact; measure field loss and determinism without live ASOC calls |
 
-Experiment thresholds are pre-registered before implementation baselines. A
-100% downgrade/inconclusive outcome in smoke indicates a contract or fixture
-bug to investigate, not a result to scale.
+If a 100% inconclusive smoke persists after contract and fixture bugs are fixed,
+pause DAST-2 and escalate to ADR review; do not scale the run or relabel results.
 
 ## 19. Conformance plan
 
 All dynamic tests use disposable synthetic/local applications and decoys.
 Required scenarios are:
 
-1. Base coding tools, source store, dependencies, offline/no-LLM behavior, and
-   read-only source behavior remain unchanged when DAST is absent or enabled.
-2. The main API has no `target_url`; arbitrary authorities, services, ports,
-   native templates, sink patterns, debug expressions, and scope expansion are
-   rejected.
-3. Debug ports are never published or returned; agent/MCP/worker connections to
-   debug fail, while the orchestrator can observe only allowlisted points.
-4. Every generated Nuclei invocation forbids `-as`, includes `-ni`, preserves
-   fixed `-rl 5`, `-c 2`, `-timeout 5`, disables redirects/updates/cloud, and
-   uses only validated template/helper digests.
-5. Template validator rejects unsigned/unapproved, non-HTTP, workflow, OAST,
-   code/headless/file/JavaScript, alternative-authority, and tampered helper
-   cases; release fixtures verify tag-specific MIT notices and SBOM presence.
-6. Exact and documented transformed markers confirm only their own request;
-   sink reached without marker is inconclusive; sink hit alone is not a Finding
-   confirmation; unknown sinks and transforms are reported as limits.
-7. Gate-before-evidence, missing origin/environment, stale snapshots, and
-   ambiguous identity fail closed; no result can claim `ci_will_pass` from
-   `local_preflight_passed`.
-8. A valid fixed re-exercise requires prior positive evidence, healthy controls,
-   compatible identity/coverage, and negative marker result; simple absence in
-   a later Nuclei report does not fix anything.
-9. Partial full scans mark uncovered endpoints inconclusive and do not negative
-   reconcile them; hard deadline and instrumentation loss are visible.
-10. Local-full/local-diff positives block as specified, CI-only positives warn,
-    valid not-found passes, and inconclusive follows explicit recorded policy.
-11. Local-versus-CI mismatch is shown with environment and profile provenance;
-    dev/prod profiles cannot change scanner safety ceilings or target scope.
-12. `shown_flows.db` and `shown_findings.db` remain separate; source tools never
-    read/write flow rows, and DAST never fabricates source file findings.
-13. Redirects, alternative DNS/IP, external callbacks, interactsh, metadata,
-    master, and other-project network access fail; no container has a socket.
-14. Secret canaries in requests, responses, debug values, stacks, reports, and
-    logs are redacted before store/MCP/CI output; auth loss is inconclusive.
-15. Malformed/oversized JSONL, scanner crashes, worker compromise, and timeout
-    cannot affect source, master, debug, other runs, or gate integrity.
-16. Optional crawler fixtures, if evaluated, produce versioned endpoint
-    inventory only, never a source tree or automatic finding/fixed transition.
-17. Before DAST-5, no DAST event reaches master through source snapshots,
-    ADR-0021, or a parallel shadow delivery channel.
+1. With startup DAST config absent/false, no `dast.*` tools are registered and
+   base tool names/signatures, source stores, dependencies, default image,
+   offline/no-LLM, read-only source, and one-project behavior are unchanged.
+2. Main APIs reject `target_url`, arbitrary authority/service/port/templates,
+   sink patterns/guards, debug expressions, and scope expansion.
+3. Debug ports are never published/returned; agent/MCP/worker debug access
+   fails and the orchestrator reaches only allowlisted points.
+4. Unix socket tests enforce ownership/permissions, peer identity where
+   available, opaque IDs, schemas, size/deadline limits, and no loopback HTTP or
+   `docker.sock`; Windows support awaits its own named-pipe threat prototype.
+5. `dev`/`prod` cannot enable `-as`, disable `-ni`, enable redirects, or change
+   fixed `-rl 5`, `-c 2`, `-timeout 5`; updates/cloud/OAST and unapproved
+   capabilities remain disabled and template/helper validation is mandatory.
+6. Exact/transformed marker at a discriminated vulnerability sink produces
+   confirmed/transformed; the same evidence at an observation sink produces
+   observed and never blocks alone. Unknown/ambiguous class or guard is
+   inconclusive with a `must_report` limitation.
+7. Method-name-only and parameterized/concatenated ambiguity fixtures cannot be
+   confirmed. Sink-without-marker, unknown transform, lost instrumentation, and
+   unknown sinks are never clean.
+8. Detected DB writes do not activate unresolved-local blocking. Valid delivered
+   response IDs mark SHOWN at construction; construction failure, invalid or
+   truncated delivery marks none and never infers a prefix. Agent suppression
+   retains SHOWN; omitted IDs remain detected with later coverage limitation.
+   Explicit/pre-authorized headless acknowledgement is separate, never required.
+9. Every new DAST Finding/FlowHit/coverage response carries required
+   limitations. Any `must_report` blocks `local_preflight_passed`; final-report
+   trace comparison detects omitted relay as a protocol violation. Relay failure
+   changes local awareness only; server SHOWN and CI decisions are unaffected.
+10. Python fixtures cover dynamic nesting/traversal/interning/optimizations;
+    Node uses Inspector; TypeScript `tsc`/esbuild cases require current build
+    and map digests. Stale/unverified/unresolved maps produce limitations and
+    code-location-gate inconclusive results, never misleading JS/TS locations.
+11. Source and flow stores/gates run simultaneously at one sink and prove no
+    cross-state mutation: flow not_found cannot fix source and source fixed
+    cannot fix flow. Observation-only evidence does not block.
+12. Full preflight checks all applicable templates/profiles/endpoints under the
+    exact policy. Partial coverage, hard deadline, or auth/instrumentation loss
+    is inconclusive and cannot negative-reconcile.
+13. With no full scan, `full_scan_age=null`, new-endpoint count equals all
+    current inventory, and a recommendation/limitation is returned. Dev new-
+    endpoint and prod age recommendations never block locally.
+14. Ephemeral DB/fixtures and seeded test accounts pass; attested local data
+    records approval. Real-user/browser-profile/non-local credentials and shared
+    staging/production DB attempts fail with limitation. Broker mappings remain
+    protected host data; only an already allowed host profile can be selected.
+15. Co-located CI via same host/read-only volume can apply SHOWN unresolved-local
+    rules. Pre-DAST-5 distributed CI has only CI origins and no unresolved-local
+    block. DAST-5 delivery without compatible CI debug re-exercise remains
+    inconclusive, never fixed.
+16. Valid fixed re-exercise requires prior vulnerability-sink positive, healthy
+    controls, compatible identity/coverage, and debug-capable negative marker;
+    Nuclei/report absence does not fix source or flow.
+17. The existing host import scenario accepts supported Nuclei JSONL and DAST
+    SARIF through their explicit commands. Import rejects inventory
+    ID/provenance and unknown/newer schema/registry mismatches; no reader
+    approximates them. Recognized imports get origin=import and source
+    environment; unknown environment and all no-live-instrumentation imports
+    carry limitations and cannot confirm debug flows.
+18. CI-only positives warn, SHOWN compatible local vulnerability positives
+    block, valid not-found passes only its flow, and inconclusive follows an
+    explicit recorded policy. `local_preflight_passed` never becomes
+    `ci_will_pass`.
+19. Orchestrator parsing of malformed/oversized/adversarial HTTP, JSONL, debug
+    traffic, and stack frames degrades to inconclusive+limitation without crash,
+    hang, redirect, or state corruption. Crash/exit closes debug listeners,
+    destroys networks/namespaces and ephemeral DBs with no residue. Secrets are
+    redacted; compromised/crashed workers cannot affect source, master, debug,
+    other runs, or gate integrity.
+20. Optional crawlers produce versioned endpoint inventory only. Pentest MCP
+    documentation reference ships no executable integration: no dependency,
+    subprocess delegation, or MCP-to-MCP bridge. Before DAST-5 no DAST event
+    reaches master through source snapshots, ADR-0021, or a shadow channel.
+21. DAST SARIF fixtures use URI-addressable endpoints, never fake source paths.
+    Existing local export and CI artifact scenarios preserve redacted DAST
+    properties and limitations deterministically, validate against SARIF 2.1.0,
+    reject secret canaries, and perform no network/source writes. Consumers that
+    drop custom/web evidence produce an explicit interoperability limitation;
+    AppSecGate's own export is not re-imported as a feedback loop.
+22. DAST-1a extraction covers OpenAPI/Swagger, framework routes, declarative
+    YAML, and FastAPI auto-OpenAPI without changing static scans or sending
+    traffic. Framework/spec entries are members; manual candidates are
+    verified=false with limitation; agent URLs cannot enter frozen inventory.
+    `spec_code_mismatch` is never clean and artifacts never expand authority.
+23. DAST-2.5 fixtures prove WAL/busy_timeout, serialized flow-only writer,
+    read-only CI, short transaction or backup copy, same-pass two-store
+    snapshots, bounded retention, integrity/corruption handling, version
+    refusal, and loud NFS/SMB rejection. CI never locks exclusively, writes,
+    checkpoints, vacuums, or migrates either store.
+24. Only pinned owner-produced bundle templates pass. Project/agent adaptations
+    fail closed unless owner-promoted; actual bundle redistribution terms,
+    notices, and SBOM are checked before DAST-1a and on every change.
+25. Worker image and CI-DAST gate require separate opt-ins. Source CI passes
+    identically without DAST state, and tracks do not mix by default.
 
-`make check` plus container/network conformance is mandatory for any future
-implementation. Unit tests alone do not prove debug or network isolation.
+`make check` plus container/network/IPC conformance is mandatory for future
+implementation. Unit tests alone do not prove debug, network, or IPC isolation.
 
 ## 20. Alternatives considered
 
-### 20.1 ZAP-first local scanner
-
-Rejected for the default change-verification path. ZAP offers integrated
-spider, passive, active, context, and session capabilities, but those broaden
-the runtime and acquisition problem before targeted Nuclei checks and marker
-evidence require them. The official [ZAP Docker](https://www.zaproxy.org/docs/docker/about/)
-and [activeScan](https://www.zaproxy.org/docs/desktop/addons/automation-framework/job-ascan/)
-documentation also makes the API and active-scan risk explicit. ZAP may be
-reconsidered as a separate adapter after a measured gap; it is not a default
-engine or crawler.
-
-### 20.2 Katana-first discovery
-
-Rejected as default. [Katana](https://docs.projectdiscovery.io/opensource/katana/overview)
-is a capable standard/headless crawler with JSONL and scope controls, but
-crawling is not the unit of change verification and broadens coverage beyond a
-diff. Its [scope/form/headless controls](https://docs.projectdiscovery.io/opensource/katana/running)
-would require separate containment. It remains an optional acquisition tool
-whose output is endpoint inventory only.
-
-### 20.3 Separate DAST MCP with supervisor and egress gateway
-
-Rejected for localhost. It moves the developer away from the coding workflow
-and adds assessment infrastructure before local evidence justifies it. The
-optional remote assessment ADR may revisit that topology for remote targets.
-
-### 20.4 Existing pentest MCP as control plane
-
-Rejected. It optimizes for engagement operations rather than source diff,
-marker observation, shown-flow state, and CI gate semantics. Only Nuclei
-invocation/report conventions are candidates for reuse.
-
-### 20.5 Generic taint/IAST or sink-only detection
-
-Rejected. Full taint propagation is a different, larger system, while sink-only
-alerts are not confirmed flows. Bounded marker observation has explicit blind
-spots but a testable evidence contract.
-
-### 20.6 Reuse source SARIF import or `shown_findings.db`
-
-Rejected. URL/HTTP/debug/coverage evidence would be lost or misrepresented,
-and source negative-merge semantics would create false fixed transitions.
+- **ZAP-first:** rejected for change verification; integrated spiders/active
+  contexts broaden runtime and acquisition before targeted Nuclei/marker needs.
+  Official [ZAP Docker](https://www.zaproxy.org/docs/docker/about/) and
+  [activeScan](https://www.zaproxy.org/docs/desktop/addons/automation-framework/job-ascan/)
+  documentation makes API/active risks explicit.
+- **Katana-first:** rejected as default discovery. [Katana](https://docs.projectdiscovery.io/opensource/katana/overview)
+  remains optional inventory acquisition, not a DAST replacement or source
+  crawler; its [scope/form/headless controls](https://docs.projectdiscovery.io/opensource/katana/running)
+  need separate containment.
+- **Separate DAST MCP/supervisor/gateway:** rejected for localhost; only the
+  separate optional remote assessment contour may revisit it.
+- **Pentest MCP control plane:** rejected; its engagement focus does not supply
+  diff correlation, marker evidence, shown-flow lifecycle, or independent CI
+  gates. Documentation references only.
+- **Generic taint/IAST or sink-only:** rejected; bounded marker observation has
+  explicit blind spots but a testable contract and no IAST track.
+- **Source-only SARIF/`shown_findings.db` runtime reuse:** rejected because
+  endpoint/debug/coverage evidence and flow lifecycle would be corrupted or
+  lost. The existing SARIF import/export commands remain in scope through an
+  additive URI-artifact mapping, not through the source-only location rule.
 
 ## 21. Open questions
 
-1. What local IPC mechanism lets the optional coding-MCP facade reach the host
-   orchestrator without network access or a container socket?
-2. Which endpoint inventory/route-mapping formats cover the initial frameworks
-   without default crawling or false change correlation?
-3. Which JVM sinks, controls, and propagators are in the first host-owned
-   registry, and what approval process accepts additions?
-4. What exact valid-re-exercise controls are needed for each flow class so
-   `not_found` is meaningful without treating sink-without-marker as clean?
-5. What marker false-negative and debug-overhead thresholds are acceptable for
-   DAST-2 and full-local rehearsal?
-6. How should compatible local/CI identities be folded when inventory, template,
-   runtime, or sink registry versions differ?
-7. What co-located CI packaging gives the runner read-only access to the same
-   flow store without creating a new delivery channel before DAST-5?
-8. Which `prod`-profile differences are acceptable, and when must local and CI
-   use the same reduced capability set?
-9. What evidence retention is needed locally for stacks, requests, and markers
-   after redaction, and who can inspect it?
-10. What additive DAST event/query schema should DAST-5 standardize for master
-    without merging source and flow stores?
+Owner decision: Windows named pipes follow Unix conformance and are not a
+DAST-2 requirement. Remaining questions are experiment or acceptance inputs,
+not claims:
 
-The top-level license question for the three candidate tags is resolved in
-§8.3; version bumps reopen review rather than inheriting this conclusion.
+1. Which inventory formats beyond the FastAPI reference proven by DAST-1a cover
+   further frameworks without false change correlation?
+2. Which Python and Node sink guards/controls/propagators belong in the first
+   host registry, and which ambiguous calls must always remain inconclusive?
+3. What valid-re-exercise controls make `not_found` meaningful for each flow
+   class without treating observation or sink-without-marker as clean?
+4. What pre-registered DAST-2 pass/fail threshold and failure procedure should
+   apply to marker reliability, sink guards, sourcemap fidelity, overhead, and
+   complete preflight, including the pause/ADR-escalation path?
+5. How should local/CI identities fold when inventory, template, runtime,
+   sourcemap, sink registry, or guard versions differ?
+6. Which profile differences are acceptable under H6, and when must local/CI
+   share a reduced capability set?
+7. What local evidence retention is needed after redaction, and who may inspect
+   stacks, requests, and markers?
+8. What additive DAST event/query schema should DAST-5 standardize without
+   merging source and flow stores or implying distributed debug capability?
+9. Which target SARIF consumers preserve the URI, web evidence, and
+   `appsecgate_*` properties used by DAST-1a interoperability fixtures?
+
+Questions 1-3 must be explicitly resolved by DAST-1a/1b artifacts and cannot
+outlive those experiments; an unresolved answer blocks the dependent stage.
+
+The tag-specific top-level license question remains resolved in §9; version
+bumps reopen review rather than inheriting that conclusion.
 
 ## 22. Consequences if accepted
 
 Positive:
 
-- developers receive change-correlated dynamic evidence inside the coding
-  workflow rather than a separate engagement scanner;
-- targeted Nuclei checks avoid mandatory discovery and broad active scanning;
-- marker plus debug observation provides stronger, explicitly bounded evidence
-  than a sink alert or scanner match alone;
-- separate flow state and origin-aware CI rules preserve local shown evidence
-  without corrupting source-finding semantics;
-- local networking avoids a default supervisor/gateway and keeps debug RCE away
-  from agent/MCP access;
-- base coding, master target isolation, and monorepo ownership remain intact.
+- developers receive change-correlated dynamic evidence in the coding workflow;
+- targeted Nuclei avoids mandatory discovery and broad active scanning;
+- vulnerability and observation sinks have distinct, testable meanings;
+- markers plus discriminated debug evidence are stronger than sink alerts alone;
+- explicit SHOWN and limitation-relay semantics make unresolved-local gating
+  behavior auditable rather than dependent on agent summaries;
+- separate independent flow state protects source-finding lifecycle;
+- local IPC/network and orchestrator-only debug preserve the offline MCP and
+  keep debug RCE away from agents;
+- base coding, one-project sessions, master isolation, and monorepo ownership
+  remain intact.
 
 Costs and limitations:
 
-- the host orchestrator and debug boundary are security-critical;
-- unknown sinks are invisible and complex transforms need propagators;
-- marker false negatives and instrumentation overhead may limit usefulness;
-- full local coverage can be expensive and is still not proof of unknown routes;
-- local/CI profile differences can produce false confidence if not surfaced;
-- CI flow state and master history need separate endpoint-aware contracts;
-- endpoint inventory, runtime support, and sink registries require ongoing
-  framework-specific maintenance.
+- host orchestration, IPC, runtime adapters, and sink guards are security-
+  critical and OS/runtime-specific;
+- unknown sinks are invisible, ambiguous guards are inconclusive, and complex
+  transforms need propagators;
+- Python/Node dynamic behavior and TypeScript maps may make confirmation or
+  verified locations unreliable; experiments may reject the approach;
+- complete preflight may be expensive or unachievable under fixed budgets;
+- local/CI differences can produce false confidence if H6 is not validated;
+- distributed CI cannot claim debug-backed fixes without its own compatible
+  debug evidence, and master needs separate endpoint-aware contracts.
 
 ## 23. Official references
 
-- Nuclei execution, flags, JSONL, rate limits, and updates:
+- SARIF 2.1.0, including URI-addressable artifacts and web evidence:
+  https://docs.oasis-open.org/sarif/sarif/v2.1.0/sarif-v2.1.0.html
+- Nuclei execution/flags/JSONL/rate limits:
   https://docs.projectdiscovery.io/opensource/nuclei/running
-- Nuclei template signing and helper digest limitations:
+- Nuclei template signing/helper digest limits:
   https://docs.projectdiscovery.io/templates/reference/template-signing
-- Nuclei `v3.11.1` release and tag-specific MIT license:
+- Nuclei `v3.11.1` and tag-specific MIT license:
   https://github.com/projectdiscovery/nuclei/releases/tag/v3.11.1
   https://raw.githubusercontent.com/projectdiscovery/nuclei/v3.11.1/LICENSE.md
-- nuclei-templates `v10.5.3` release and tag-specific MIT license:
+- nuclei-templates `v10.5.3` and tag-specific MIT license:
   https://github.com/projectdiscovery/nuclei-templates/releases/tag/v10.5.3
   https://raw.githubusercontent.com/projectdiscovery/nuclei-templates/v10.5.3/LICENSE.md
-- Katana overview/scope controls, `v1.8.0`, and tag-specific MIT license:
+- Katana `v1.8.0`, acquisition docs, and tag-specific MIT license:
   https://docs.projectdiscovery.io/opensource/katana/overview
   https://docs.projectdiscovery.io/opensource/katana/running
   https://github.com/projectdiscovery/katana/releases/tag/v1.8.0
   https://raw.githubusercontent.com/projectdiscovery/katana/v1.8.0/LICENSE.md
-- ZAP Docker and active-scan alternatives:
+- Debug Adapter Protocol and Node Inspector:
+  https://microsoft.github.io/debug-adapter-protocol/
+  https://nodejs.org/api/inspector.html
+- MCP tool-name format, including the permitted `dast.*` dot namespace:
+  https://modelcontextprotocol.io/seps/986-specify-format-for-tool-names
+- ZAP alternatives:
   https://www.zaproxy.org/docs/docker/about/
   https://www.zaproxy.org/docs/desktop/addons/automation-framework/job-ascan/

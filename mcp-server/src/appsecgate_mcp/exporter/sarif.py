@@ -37,12 +37,13 @@ SEVERITY_TO_LEVEL: dict[str, str] = {
 
 SEVERITY_RANK: dict[str, int] = {"critical": 5, "high": 4, "medium": 3, "low": 2, "info": 1}
 
-# Допустимые значения --include (ADR-0024 §6).
-INCLUDE_VALUES = ("suppressed", "fixed", "wont_fix")
+# Допустимые значения --include (ADR-0024 §6; risk_accepted — ADR-0025 §4.2).
+INCLUDE_VALUES = ("suppressed", "fixed", "wont_fix", "risk_accepted")
 
 STATUS_SUPPRESSED = "SUPPRESSED"
 STATUS_FIXED = "FIXED"
 STATUS_WONT_FIX = "WONT_FIX"
+STATUS_RISK_ACCEPTED = "RISK_ACCEPTED"
 _DEFAULT_STATUSES = {"SHOWN", "REOPENED", "POTENTIALLY_FIXED"}
 
 
@@ -91,7 +92,7 @@ class ExportFinding(BaseModel):
     snippet: str = ""
     scanner: str  # включая sarif:<name> для импортированных (ADR-0021)
     category: str = ""
-    status: str = "SHOWN"  # SHOWN | POTENTIALLY_FIXED | FIXED | REOPENED | SUPPRESSED | WONT_FIX
+    status: str = "SHOWN"  # SHOWN | POTENTIALLY_FIXED | FIXED | REOPENED | SUPPRESSED | WONT_FIX | RISK_ACCEPTED
     suppression_scope: str | None = None  # local | ci | global
     suppression_reason: str | None = None
     suppression_expires_at: str | None = None
@@ -148,6 +149,8 @@ def _include_key(status: str, scope: str | None) -> str | None:
         return "fixed"
     if status == STATUS_WONT_FIX:
         return "wont_fix"
+    if status == STATUS_RISK_ACCEPTED:
+        return "risk_accepted"
     return None
 
 

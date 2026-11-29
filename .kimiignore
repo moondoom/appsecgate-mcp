@@ -4,6 +4,7 @@
 # Build artifacts and dependencies
 build/
 dist/
+integrations/agent-pack/clients/pi/skills/
 node_modules/
 .venv/
 **/__pycache__/

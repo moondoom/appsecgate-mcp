@@ -28,9 +28,27 @@ returned to the agent as fix contexts.
 
 **Do NOT use it when:**
 
-- You need large-scale GUI triage, RBAC, team dashboards, or ASOC sync.
-  Local scanning, centralized policy, and classic CI blocking are already
-  implemented; dashboards and ASOC integration are not.
+- You need large-scale GUI triage with a custom Web UI — there is none; the
+  master side offers a REST API, a read-only MCP, RBAC with approval
+  workflows, and Grafana dashboards over a documented SQL dataset.
+- You need live ASOC synchronization — ASOC integration is a SARIF 2.1.0
+  file artifact (export from CI or one-shot local); there is no live sync.
+
+**Status note:** release 0.2.0 is **technically RC-passed, not published** —
+the only remaining release gate is B8 (registry digest + publish), explicitly
+left for the owner; see [docs/open-tasks.md](docs/open-tasks.md) ("Release
+blockers 0.2.0"). The final local RC passed on the clean rebuilt image
+(`moondoom/appsecgate-mcp:0.2.0`, ID `610ce5ccd352…`, master `ca657646cfdb`):
+1001 tests green, Agent Pack 84 green, 2× doctor 15/15, gate smoke
+T-01/T-04/T-07 PASS. The Agent Pack (ADR-0022) passed live conformance on
+Linux: Kimi CLI 2.8.1 and **Pi >=1.0.0,<2.0.0** (evidence:
+[docs/reports/release-0.2.0-rc-2026-11-29.md](docs/reports/release-0.2.0-rc-2026-11-29.md)).
+Second-OS conformance, Grafana UI acceptance, and the blind review of the 59
+model-FP findings were **waived by the owner for 0.2.0 (2026-11-29)** — not
+passed — so support stays Linux-only, Grafana validation is SQL-level only,
+and model recall remains unmeasured (post-0.2.0 follow-ups). Change-scoped
+DAST (ADR-0023) remains roadmap-only draft. What ships and what was cancelled:
+[docs/history/CHANGELOG.md](docs/history/CHANGELOG.md).
 
 ## Demo
 
@@ -43,7 +61,7 @@ The server runs as a Docker container. Your project is mounted **read-only**
 never write to your source tree.
 
 ```bash
-docker pull moondoom/appsecgate-mcp:0.1.0
+docker pull moondoom/appsecgate-mcp:0.2.0
 ```
 
 ### Claude Code
@@ -62,7 +80,7 @@ Add to `<project>/.mcp.json`:
         "-v", ".:/workspace:ro",
         "-v", "appsecgate-cache:/home/appsecgate/.cache",
         "-v", "appsecgate-data:/home/appsecgate/.appsecgate-mcp",
-        "moondoom/appsecgate-mcp:0.1.0",
+        "moondoom/appsecgate-mcp:0.2.0",
         "--transport", "stdio", "--project", "/workspace"
       ]
     }
@@ -79,7 +97,7 @@ claude mcp add appsecgate -- docker run --rm -i --network=none --read-only \
   -v .:/workspace:ro \
   -v appsecgate-cache:/home/appsecgate/.cache \
   -v appsecgate-data:/home/appsecgate/.appsecgate-mcp \
-  moondoom/appsecgate-mcp:0.1.0 --transport stdio --project /workspace
+  moondoom/appsecgate-mcp:0.2.0 --transport stdio --project /workspace
 ```
 
 ### Cursor
@@ -98,7 +116,7 @@ Add to `<project>/.cursor/mcp.json`:
         "-v", ".:/workspace:ro",
         "-v", "appsecgate-cache:/home/appsecgate/.cache",
         "-v", "appsecgate-data:/home/appsecgate/.appsecgate-mcp",
-        "moondoom/appsecgate-mcp:0.1.0",
+        "moondoom/appsecgate-mcp:0.2.0",
         "--transport", "stdio", "--project", "/workspace"
       ]
     }
@@ -124,7 +142,7 @@ Cline (v4.x) reads MCP servers from the shared settings file
         "-v", "/absolute/path/to/your/project:/workspace:ro",
         "-v", "appsecgate-cache:/home/appsecgate/.cache",
         "-v", "appsecgate-data:/home/appsecgate/.appsecgate-mcp",
-        "moondoom/appsecgate-mcp:0.1.0",
+        "moondoom/appsecgate-mcp:0.2.0",
         "--transport", "stdio", "--project", "/workspace"
       ],
       "cwd": "/absolute/path/to/your/project",
@@ -145,7 +163,7 @@ Add to `<project>/.continue/mcpServers/appsecgate.yaml`:
 
 ```yaml
 name: appsecgate
-version: 0.1.0
+version: 0.2.0
 schema: v1
 mcpServers:
   - name: appsecgate
@@ -166,7 +184,7 @@ mcpServers:
       - appsecgate-cache:/home/appsecgate/.cache
       - -v
       - appsecgate-data:/home/appsecgate/.appsecgate-mcp
-      - moondoom/appsecgate-mcp:0.1.0
+      - moondoom/appsecgate-mcp:0.2.0
       - --transport
       - stdio
       - --project
@@ -180,7 +198,7 @@ mcpServers:
 appear with the `mcp__appsecgate__` prefix. Full instructions, edge cases, and
 diagnostics: [docs/deploy-agents.md](docs/deploy-agents.md).
 
-## Agent mode (coming in 0.1.8)
+## Agent mode
 
 The read-only agent autonomously triages the complete current inventory instead of
 only the top 10 findings. It chooses scanner context, bounded file reads, historical
@@ -366,7 +384,7 @@ docker run --rm --network none \
   -v /path/to/project:/workspace:ro \
   -v appsecgate-data:/data \
   -v /path/to/output:/out \
-  moondoom/appsecgate-mcp:0.1.0 \
+  moondoom/appsecgate-mcp:0.2.0 \
   export --format sarif --project /workspace --output /out/appsecgate.sarif
 ```
 
@@ -388,7 +406,7 @@ described in [docs/deploy-master.md](docs/deploy-master.md).
 ```bash
 make setup          # create the uv environment
 make check          # lint (ruff) + tests (pytest)
-make docker-build   # build moondoom/appsecgate-mcp:0.1.0
+make docker-build   # build moondoom/appsecgate-mcp:0.2.0
 ```
 
 ## Documentation
@@ -400,6 +418,9 @@ make docker-build   # build moondoom/appsecgate-mcp:0.1.0
 - [E2E report](docs/reports/e2e-report-2026-10-30.md)
 - [TP-0001 Stage 2 test plan](docs/test-plans/TP-0001-ci-agent-local-llm.md)
 - [TP-0001 Stage 2 experiment report](experiments/tp-0001/REPORT.md) — model benchmarks and aggregate findings
+- [R100-05 synthesis](experiments/tp-0001/R100-05-synthesis.md) — corpus-100 funnel/quality/cost closure; corpus-300 was cancelled (owner decision)
+- [Release 0.2.0 test program](docs/test-plans/release-0.2.0.md)
+- [Changelog](docs/history/CHANGELOG.md)
 - [Product vision](docs/product-vision.md)
 - [Open tasks](docs/open-tasks.md)
 - [Article on Habr (RU)](https://habr.com/ru/articles/1099840/) — "Making AI agents paranoid: will MCP replace AppSec?"

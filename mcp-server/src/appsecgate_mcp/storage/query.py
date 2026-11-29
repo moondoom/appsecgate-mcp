@@ -42,6 +42,9 @@ PUBLIC_VIEWS: tuple[str, ...] = (
 _MAX_ROWS = 1000
 
 _SELECT_RE = re.compile(r"^\s*SELECT\b", re.IGNORECASE)
+# Канонический формат project_id: sha256-hexdigest[:16] (project_identity.py).
+# Проверяется ДО интерполяции в SQL literal (invariant #5, cross-project isolation).
+_PROJECT_ID_RE = re.compile(r"^[0-9a-f]{16}$")
 _FORBIDDEN_RE = re.compile(
     r"\b(ATTACH|DETACH|PRAGMA|CREATE|DROP|ALTER|INSERT|UPDATE|DELETE|"
     r"REPLACE|VACUUM|REINDEX|BEGIN|COMMIT|ROLLBACK|SAVEPOINT|TRANSACTION)\b",
@@ -114,10 +117,24 @@ def _extract_tables(sql: str) -> list[str]:
     return tables
 
 
+def _validate_project_id(project_id: str) -> None:
+    """Отклоняет malformed ``project_id`` до интерполяции в SQL literal.
+
+    ``_finalize`` вставляет ``project_id`` как literal, поэтому на границе
+    storage принимается только канонический формат (16 lowercase hex,
+    sha256-hexdigest[:16]) — иначе payload вида ``a' OR project_id='x'``
+    ослабил бы cross-project фильтр.
+    """
+    if not _PROJECT_ID_RE.fullmatch(project_id or ""):
+        raise ReadOnlyQueryError(
+            "malformed project_id: expected 16 lowercase hex chars (sha256[:16])"
+        )
+
+
 def _finalize(sql: str, project_id: str) -> str:
     """Добавляет автофильтр ``project_id`` и ``LIMIT 1000`` (если нет)."""
     result = sql.strip().rstrip(";")
-    # project_id — sha256-hexdigest[:16], безопасен для инъекции как literal.
+    # project_id — валидирован в run_query (16 lowercase hex), безопасен как literal.
     literal = f"'{project_id}'"
     where = re.search(r"\bWHERE\b", result, re.IGNORECASE)
     if where:
@@ -265,6 +282,7 @@ def run_query(
     project_id: str,
 ) -> dict[str, Any]:
     """Проверяет и выполняет read-only SELECT. Возвращает ``{rows, row_count, sql}``."""
+    _validate_project_id(project_id)
     _validate(sql)
     finalized = _finalize(sql, project_id)
 

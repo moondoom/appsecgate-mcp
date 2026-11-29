@@ -68,14 +68,19 @@ def _async_value(value: str):
     return get_value
 
 
-async def test_empty_scope_proceeds_with_metadata(state: SessionState):
+async def test_empty_scope_is_incomplete_no_scan(state: SessionState):
+    """AP-0: gate без matching scan — no_scan, can_complete=false, не clean."""
     response = await gate_tool.check_gate()
 
     assert response["should_fail"] is False
     assert response["by_reason"] == {}
     assert response["blocked_fps"] == []
     assert response["warned_fps"] == []
-    assert response["recommended_action"] == "proceed"
+    assert response["can_complete"] is False
+    assert response["incomplete"]["type"] == "no_scan"
+    assert "scan_diff" in response["incomplete"]["action"]
+    assert response["recommended_action"] == "rescan"
+    assert "gate incomplete: no_scan" in response["meta"]["warnings"]
     assert response["meta"]["scope"] == "diff"
     assert response["meta"]["policy"] == "block"
     assert response["meta"]["source"] == "local"
@@ -142,7 +147,8 @@ async def test_git_errors_become_unknown_and_warnings(
 
     assert response["meta"]["branch"] == "<unknown>"
     assert response["meta"]["commit"] == "<unknown>"
-    assert len(response["meta"]["warnings"]) == 2
+    assert "current branch is unavailable" in response["meta"]["warnings"]
+    assert "current commit is unavailable" in response["meta"]["warnings"]
 
 
 @pytest.mark.parametrize(

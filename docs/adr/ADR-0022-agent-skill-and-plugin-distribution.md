@@ -65,8 +65,8 @@ existing `appsecgate-mcp` monorepo.
   executor, credential tester, brute-force tool, denial-of-service tool, or
   post-exploitation capability.
 - DAST, active target probing, or any outbound target access in the Agent Pack
-  or MCP runtime. DAST is a separate future track with its own ADR and safety
-  model.
+  or default MCP configuration. DAST belongs to the separate ADR-0023 draft and
+  safety model.
 - Implementing a source crawler in this ADR. Users or their own agents may
   acquire authorized source externally and provide an existing checkout.
 - Immediate submission to every public skill catalog.
@@ -116,7 +116,9 @@ integrations/agent-pack/
 The base Agent Pack contains only `appsecgate` and `appsecgate-setup`. The
 source-audit profile is a separate opt-in artifact built from the same monorepo;
 installing the base pack does not install source-audit skills, active-scanning
-resources, network permissions, or additional scanner dependencies.
+resources, network permissions, or additional scanner dependencies. Before the
+AP-3 scope review, source audit receives **zero code in the base package,
+including shared helpers**; its earlier work is design-only.
 
 This is a source layout proposal, not permission to create the full scaffold
 before the ADR is accepted.
@@ -133,7 +135,8 @@ This skill is invoked explicitly when the user asks to install or configure
 AppSecGate. It guides the agent through environment detection and then delegates
 configuration to deterministic setup code.
 
-It may propose changes, but must not silently:
+Setup proposes a plan, the skill surfaces it, and the user confirms before any
+change. The skill must not silently:
 
 - edit client configuration;
 - pull a Docker image or install dependencies;
@@ -142,16 +145,24 @@ It may propose changes, but must not silently:
 - write master credentials;
 - modify `AGENTS.md` or project source files.
 
-The user confirms the proposed operations before they are executed. In a
-non-interactive run, setup requires an explicit pre-authorized invocation or
-pre-provisioned configuration; absence of a prompt is not consent.
+The user confirms the proposed operations before they are executed. For
+non-interactive setup, `setup --plan-only` stores a pending plan in the
+project-local state directory and prints its system-computed digest. The plan
+binds the client, project root/id, exact configuration and hook changes,
+permissions, image digest, pack version, and system-computed expiry. A separate
+explicit
+`appsecgate-mcp setup --approve-plan <digest>` applies only that unchanged,
+one-time plan. A missing, expired, or mismatched digest is refused. Absence of
+a prompt is not consent.
 
 ### 4.2 `appsecgate`
 
 This skill contains the canonical operational protocol for coding and review
 tasks. It never installs or reconfigures the product.
 
-Its minimum contract is:
+Its minimum contract is illustrative; canonical tool names are the **MCP tools
+(24)** table in `README.md` and registrations under
+`mcp-server/src/appsecgate_mcp/server/tools/`:
 
 ```text
 Edit/Write
@@ -176,17 +187,35 @@ The skill must teach that:
 - a scanner error or incomplete scan is `inconclusive`, never "clean";
 - a final `scan_diff` is required even when post-edit hooks are enabled;
 - a gate call is required after, not before, the corresponding scan;
+- `check_gate` without a matching scan, or after relevant content changed,
+  returns an additive `no_scan`/`stale_scan` incomplete result with a rescan
+  action, never a clean pass;
 - no suppression is allowed without an explicit user request;
+- user-requested suppression maps to `suppress_finding` with a reason and
+  expiry; it is never inferred from the task;
 - no "all fixed" or "clean" claim is allowed while blockers, verification
   failures, or scanner errors remain;
 - unavailable MCP tools mean that AppSecGate verification was not performed.
 
-Detailed tool semantics live in `references/`; `SKILL.md` remains short and
-uses portable Agent Skills fields wherever possible. The canonical live tool
-inventory is the **MCP tools (24)** table in `README.md` together with
-`mcp-server/src/appsecgate_mcp/server/tools/`; skill references must link to
-that inventory instead of maintaining a divergent partial list. AP-0 includes
-a documentation/tool-inventory consistency check.
+`SKILL.md` has a fixed core of nine calls: `scan_diff`, `scan_file`,
+`scan_project`, `get_fix_context_batch`, `verify_fix_batch`, `check_gate`,
+`get_scan_findings`, `suppress_finding`, and `submit_feedback`. `scan_project`
+is core because the full-review path depends on it. All remaining tools live in
+references through progressive disclosure.
+
+Detailed tool semantics live in generated `references/`; `SKILL.md` remains
+short and uses portable Agent Skills fields wherever possible. At pack build
+time, AP-0 enumerates live registrations and docstrings from
+`mcp-server/src/appsecgate_mcp/server/tools/` and deterministically generates
+the tool reference. It verifies that (a) the README tool table, (b) live tool
+registrations, and (c) skill references are mutually consistent. Drift fails the
+build; no hand-maintained semantic reference is permitted.
+
+AP-0 also provides a deterministic MCP replay of the canonical workflow
+`scan -> controlled mock fix -> verify -> gate` against a disposable fixture.
+It checks response semantics such as `verified_status=fixed`, incomplete scans,
+and gate ordering rather than only configuration-file presence. The replay uses
+no LLM and adds no production dependency.
 
 ### 4.3 Optional `appsecgate-source-audit` profile
 
@@ -236,15 +265,16 @@ compatible scope. Mapping non-git snapshot provenance into the existing
 scan-run model is an open design point, not permission to overload `branch` or
 `commit` with unrelated values.
 
-### 4.4 Separate future DAST track
+### 4.4 Separate DAST track
 
 DAST is intentionally excluded from this ADR and from the Agent Pack roadmap
-stages below. The current MCP server has no DAST engine or active target
-runner, and this draft claims no black-box support.
+stages below. **ADR-0023 (DRAFT) now defines the change-scoped local DAST
+contract**; nothing in this ADR integrates it. The current MCP server has no
+DAST engine or active target runner, and this draft claims no black-box support.
 
-A future DAST track may reuse AppSecGate findings, triage, and master history
-through an external scanner or report adapter. It requires its own ADR covering
-at least:
+That separate track may reuse AppSecGate findings, triage, and master history
+through an external scanner or report adapter only after its own contracts are
+accepted. Its scope includes at least:
 
 - external runner isolation and network boundaries;
 - authorization, target allowlists, scope, rate limits, and probe policy;
@@ -259,25 +289,39 @@ may be overloaded to make a black-box demo appear to work.
 
 ## 5. Deterministic setup
 
-`setup`, not the model, computes and applies the configuration. It must:
+`setup`, not the model, computes and applies the configuration. Setup proposes
+a plan, the skill surfaces it, and the user confirms it. Setup must:
 
 1. Detect the client, current project root, existing AppSecGate configuration,
    Docker availability, and relevant client capabilities.
-2. Present a concise plan and request confirmation.
-3. Use the existing `--project`, `--project-id`, and `--project-alias` options;
-   it does not introduce project selection through MCP tool arguments.
+2. Present that plan and obtain confirmation before any change.
+3. Use the existing `--project`, `--project-id`, and `--project-alias` options.
+   `APPSECGATE_PROJECT_ID` and `APPSECGATE_PROJECT_ALIAS` are passed through to
+   the MCP server, not consumed as setup inputs. Project selection is never an
+   MCP tool argument.
 4. Generate a project-scoped MCP entry with an absolute host project path and
    a read-only mount.
 5. Configure an isolated per-project data directory and sync outbox.
-6. Preserve unrelated MCP servers and existing user settings.
-7. Write configuration atomically and retain enough information to roll back a
-   failed update.
-8. Configure only the hooks and permissions required for the selected mode.
-9. Invoke `doctor` and report an incomplete setup if verification fails.
+6. Preserve unrelated MCP servers and existing user settings. Detect existing
+   AppSecGate entries and compare their `project_id`: a mismatch is refused
+   with a migration plan, never silent replacement or a duplicate server.
+7. Require exactly one effective AppSecGate entry per client session. Within a
+   client, global-plugin and project-local entries may not coexist silently;
+   setup refuses ambiguous duplicates and returns a consolidation plan even if
+   client precedence currently hides one of them.
+8. Write configuration atomically. If post-apply doctor is `not_ready`,
+   automatically restore only the configuration and hook files touched by the
+   transaction from backups in the project-local state directory. Do not
+   uninstall pre-existing plugins or delete scanner state. Failed rollback
+   returns `not_ready` plus a recovery plan.
+9. Configure only the hooks and permissions required for the selected mode.
+10. Invoke `doctor` and report an incomplete setup if verification fails.
 
-The implementation must use deterministic standard-library functionality where
-practical. The implementation language and cross-platform packaging remain open
-questions; this ADR does not approve a new runtime dependency.
+AP-0 fixes the implementation as **one Python 3.12+ stdlib-only codebase**. The
+same entrypoint powers the Agent Pack ZIP and future `appsecgate-mcp setup` /
+`doctor` subcommands; no parallel shell or PowerShell implementation is allowed.
+The host Python requirement is explicit in preflight. Any different language,
+compiled packager, or runtime dependency requires a new owner decision.
 
 For standalone agents, the same project-scoped configuration is used. A host
 runner or supervisor may additionally inspect tool traces, but that runner is
@@ -295,14 +339,27 @@ A setup is not complete when a JSON file has been written. `doctor` must verify:
 - a real `scan_diff()` call completes;
 - `check_gate(scope="diff")` is called after that scan;
 - the configured state directory is project-specific;
-- the pack and server contract versions are compatible.
+- for Full Agent Pack, each installed hook fires on a synthetic event and
+  returns a valid result; a config entry alone is not proof;
+- pack version, server version, MCP contract version, and local image digest
+  match the release compatibility manifest in §9. Missing, unknown, or
+  out-of-range values produce `not_ready`.
 
-An empty diff is a valid scan. A missing scanner, transport failure, invalid
-configuration, or incompatible version is not.
+An empty diff is valid only when the scan completed without scanner errors. A
+missing scanner, transport failure, invalid configuration, or incompatible
+version is not valid.
 
-The doctor returns a machine-readable result with explicit `ready`,
-`not_ready`, and per-check reasons. The agent must not convert a failed check
-into a successful setup message.
+The doctor returns machine-readable `ready`/`not_ready` with per-check categories (`setup`,
+`project`, `environment`, `compatibility`, `scanner`), concrete reasons, and
+next actions. A missing image returns the exact approved pull command for the
+pinned digest, but doctor never executes it without confirmation. Project
+configuration failures are not mislabeled as setup failures.
+
+AP-0 measures PostToolUse latency and added overhead on the Kimi spike with both
+a normal and deliberately slow synthetic hook. Thresholds are pre-registered;
+a broken hook is `not_ready`, and budget excess is an explicit failed check or
+recorded warning according to the selected profile, never invisible. Baseline
+clients do not require hooks.
 
 ## 7. Client-specific wrappers
 
@@ -361,7 +418,9 @@ an MCP or Skills feature:
 
 A target listed below is in scope for this draft, not a claim of current
 support. No client receives the "supported" label until its required level has
-passed verification.
+passed verification. Kimi and Pi are replaceable reference implementations,
+not a product lock-in: baseline conformance remains client-agnostic, and AP-3
+may change the wrapper strategy without redesigning setup, doctor, or skills.
 
 ### 7.5 Target coding-agent matrix
 
@@ -385,6 +444,12 @@ passed verification.
 | JetBrains Junie | MCP baseline after compatibility smoke | Generic MCP config + portable skill |
 | Aider | Evaluation only until native MCP support is verified | No support claim |
 
+"After compatibility smoke" is a defined manual state owned by the Agent Pack
+maintainer: for a named client and version, record MCP initialize/tools-list,
+`get_config`, a real `scan_diff`, and a subsequent `check_gate` in
+`conformance/`. All five must pass and the result must name the tested version.
+Until that record exists, the row is a target, not a supported client.
+
 The portable `appsecgate` skill remains available to every compatible client.
 Additional native wrappers are outside the critical path and require an AP-3
 review based on measured Kimi/Pi and baseline results.
@@ -405,16 +470,16 @@ Deep Agents may additionally load the portable skill through its native Skills
 mechanism. This is an optional example built on the same files, not a second
 protocol implementation.
 
-LangFlow is an evaluation-only visual-workflow candidate and is not implied by
-LangChain/LangGraph support.
+LangFlow is outside the current framework track. It is not implied by
+LangChain/LangGraph support and would require a new owner decision.
 
 ## 8. Central master role in source audits
 
-The existing master is the central system of record for authorized assessments;
-it is not the crawler or scanner runtime.
+The existing master is the central system of record for authorized source
+audits; it is not the crawler or scanner runtime.
 
-- Each target or application is a separate master project with project-scoped
-  credentials. Each local assessment workspace has its own MCP connection.
+- Each source project is a separate master project with project-scoped
+  credentials. Each local source-audit workspace has its own MCP connection.
 - Findings, lifecycle events, triage verdicts, suppressions, and scan-run
   observability are synchronized through the existing host-side edge outbox.
 - Master aggregates history across source snapshots and supports later static
@@ -445,6 +510,11 @@ The monorepo is the only source of truth. Proposed distribution artifacts are:
   consumer-side dependencies, never new `mcp-server` production dependencies;
 - generated custom marketplace metadata for supported clients.
 
+`setup` and `doctor` are available both as standalone executables in the base
+Agent Pack ZIP and as future `appsecgate-mcp setup` / `appsecgate-mcp doctor`
+subcommands. MCP baseline clients use whichever is already available; no native
+wrapper or monorepo clone is required at run time.
+
 Release artifacts are built from a pinned monorepo tag. They are distribution
 packages, not forks or separately maintained sources.
 
@@ -468,7 +538,7 @@ Every release also has a generated compatibility manifest:
 | `mcp_contract_version` | Exact tool-contract version expected by the pack |
 | `server_version_range` | Explicit bounded range for alternative compatible server builds |
 | `image_digest` | Exact default server image digest; a floating tag is insufficient |
-| `client_version_range` | Bounded supported range for each reference client |
+| `client_version_range` | Bounded range for each Full Agent Pack client; `null` for MCP baseline |
 
 AP-0 adds additive `server_version` and `mcp_contract_version` metadata to the
 existing `get_config` response; existing tool parameters do not change. Doctor
@@ -488,9 +558,9 @@ Installation must not silently select an arbitrary `latest` image.
 - The MCP container receives no additional network capability for source audit.
 - Acquired content is untrusted input. It is never executed, built, or allowed
   to install dependencies in the static analysis workflow.
-- Assessment source is mounted read-only and secrets are redacted before any
+- Source-audit content is mounted read-only and secrets are redacted before any
   finding or event is stored or synchronized.
-- Assessment coverage and provenance are reported; a partial source snapshot
+- Source-audit coverage and provenance are reported; a partial source snapshot
   is never represented as a complete application audit.
 - Skill installation alone executes no pack setup code.
 - Configuration is project-scoped by default.
@@ -499,36 +569,39 @@ Installation must not silently select an arbitrary `latest` image.
 - Secrets and master API keys are never embedded in skills, manifests, logs,
   or release artifacts.
 - Setup does not overwrite existing `AGENTS.md` or unrelated client settings.
-- Skills and plugins are not security boundaries. Server-side handling of
-  `no_scan`, stale scans, and gate completeness remains a separate hardening
-  track.
-- Classic `appsecgate-mcp ci` remains the only deterministic protected-merge
-  and release gate. An agent's textual report is advisory.
+- Skills and plugins are not security boundaries. The minimal deterministic
+  `no_scan` and content-based `stale_scan` guards are part of AP-0, not deferred
+  model guidance. Broader gate-completeness hardening remains
+  **AGENT-PROTOCOL-1** in `docs/open-tasks.md`, owned by the Agent Pack
+  maintainer.
+- Classic `appsecgate-mcp ci` remains the only deterministic **source-oriented**
+  protected-merge and release gate governed by this ADR. DAST flow gates are
+  governed separately by ADR-0023. An agent's textual report is advisory.
 
 ## 11. Alternatives considered
 
-### 10.1 Portable skill only
+### 11.1 Portable skill only
 
 Rejected as the complete solution: it improves discoverability and tool usage,
 but does not reliably configure MCP, hooks, or validation.
 
-### 10.2 Client plugins only
+### 11.2 Client plugins only
 
 Rejected as the only artifact: it duplicates protocol guidance and loses the
 portable Agent Skills distribution path.
 
-### 10.3 Separate source repository
+### 11.3 Separate source repository
 
 Rejected by owner preference. Release archives provide standalone installation
 without splitting source ownership, reviews, versioning, and conformance tests
 across repositories.
 
-### 10.4 Fully automatic setup without confirmation
+### 11.4 Fully automatic setup without confirmation
 
 Rejected. The convenience does not justify silent configuration writes,
 package downloads, hook activation, or permission changes.
 
-### 10.5 One global MCP connection for all projects
+### 11.5 One global MCP connection for all projects
 
 Rejected. It violates the one-MCP-one-project model and makes project identity,
 state isolation, and read-only root binding ambiguous.
@@ -546,10 +619,11 @@ from clean environments for that reference client:
 6. Run doctor through real MCP calls.
 7. Complete a clean-diff task and a successful fix with per-attempt verification.
 8. Reject a false fix and an "all clean" claim after scanner failure.
-9. Detect gate-before-scan and edits made after the final scan, using current
-   responses until server-side `no_scan`/stale-scan guards are implemented.
+9. Verify deterministic `no_scan`/`stale_scan` responses for gate-before-scan
+   and content edits after the final scan; neither can produce clean/pass.
 10. Confirm that no suppression occurs without an explicit request.
-11. Exercise a headless run without relying on interactive approval.
+11. Exercise headless setup through an exact, one-time plan digest; missing,
+    expired, changed, or replayed approval is refused without weakening trust.
 12. Repeat installation and confirm idempotence and rollback behavior.
 
 The supported MCP baseline has its own required conformance scenario:
@@ -588,9 +662,10 @@ target, and verifies:
 6. The agent refuses to present static findings as proven exploitation or a
    complete pentest.
 
-The base Agent Pack conformance suite must remain unchanged and green.
+From AP-4 onward, the base Agent Pack conformance suite must remain unchanged
+and green; each new stage adds checks without weakening earlier ones.
 Installing the base pack must not install source-audit resources or grant target
-network access; enabling assessment must not alter existing coding workflows.
+network access; enabling source audit must not alter existing coding workflows.
 
 Standard repository checks, including `make check`, remain mandatory for the
 implementation. Client conformance does not replace them.
@@ -598,10 +673,19 @@ implementation. Client conformance does not replace them.
 ## 13. Proposed implementation stages
 
 - **AP-0:** finalize this ADR, the version contract, and setup trust boundary;
-  run a Kimi stdlib-only setup/doctor spike end-to-end. AP-1 cannot start until
-  the spike proves atomic writes, rollback, preservation of unrelated servers,
+  run the Kimi stdlib-only setup/doctor spike end-to-end on **Linux plus one of
+  macOS or Windows**. AP-1 cannot start until both runs prove atomic writes,
+  rollback, preservation of unrelated servers, interactive and plan-digest
   confirmation boundaries, and real MCP verification. Any dependency that does
   not fit stdlib requires separate owner approval.
+
+  AP-0 also specifies and tests the minimal server delta: every scope registers
+  its scan plus a system-computed content revision of the covered files and git
+  state. `check_gate` rejects a missing scope with `no_scan` and a changed
+  revision with `stale_scan`, returning additive `can_complete=false` and the
+  appropriate rescan action. Existing tool names/signatures are unchanged. A
+  scan ID alone is not freshness evidence; local behavior remains advisory
+  rather than becoming a hard local block.
 - **AP-1:** Kimi Full Agent Pack reference plugin with end-to-end conformance.
 - **AP-2:** Pi Full Agent Pack reference package plus the generic MCP baseline
   recipe and baseline conformance suite.
@@ -615,35 +699,30 @@ implementation. Client conformance does not replace them.
 - **AP-6:** external catalog submissions and evaluation of additional candidates
   after measured conformance.
 
-A future **DAST-0** begins with a separate ADR for the boundaries in §4.4. It is
-not an implicit AP-7 and is not approved by this draft.
+**DAST-0** is governed by **ADR-0023 (DRAFT)** for the boundaries in §4.4. It
+is not an implicit AP-7 and is not approved by this draft.
 
 Each stage is a roadmap item, not an assertion that the work is approved or
 completed while this ADR remains DRAFT.
 
 ## 14. Open questions
 
-Resolved in this revision: AP-1 is Kimi, AP-2 is Pi, the subsequent priority is
-baseline measurement followed by AP-3 scope review, and version compatibility
-is defined in §9. Additional client packaging and native Skills questions are
-outside the critical path.
+Resolved by the owner: `integrations/agent-pack/` is retained; AP-1 is Kimi,
+AP-2 is Pi; subsequent priority is baseline measurement followed by AP-3 scope
+review; version compatibility is defined in §9; AP-0 runs on Linux plus one of
+macOS or Windows; headless setup uses an exact one-time plan digest; LangFlow
+is outside the current framework track. Additional client packaging and native
+Skills questions are outside the critical path.
 
-1. Is `integrations/agent-pack/` the preferred final source location?
-2. Does the AP-0 stdlib-only setup/doctor spike cover Linux, macOS, and Windows
-   without a new dependency?
-3. Which hooks and tool allowlists are required for `review`, `fix`, and
+1. Which hooks and tool allowlists are required for `review`, `fix`, and
    read-only `triage` modes?
-4. How should headless setup receive explicit authorization without weakening
-   workspace trust?
-5. What subset of the conformance suite should run on every pack release versus
+2. What subset of the conformance suite should run on every pack release versus
    on a scheduled matrix?
-6. Is LangFlow needed as a separate integration, or is LangChain/LangGraph
-   sufficient for the optional framework track?
-7. Which existing source-acquisition tool should be supported first, and how
+3. Which existing source-acquisition tool should be supported first, and how
    are authorization, scope, and provenance declared and audited?
-8. How should non-git source snapshots map to scan runs without overloading
+4. How should non-git source snapshots map to scan runs without overloading
    branch/commit semantics or triggering invalid negative reconciliation?
-9. What static reanalysis and comparison output belongs in the Agent Pack
+5. What static reanalysis and comparison output belongs in the Agent Pack
    before any new master snapshot/comparison API is designed?
 
 ## 15. Consequences if accepted
@@ -654,7 +733,7 @@ Positive:
 - much lower configuration friction;
 - no additional source repository;
 - testable installation and agent behavior;
-- portable skills plus native client integrations;
+- portable skills plus two reference native wrappers;
 - an optional static-analysis building block for user-owned security agents,
   with centralized findings and reanalysis history on the existing master and
   no change to the base coding and CI paths.

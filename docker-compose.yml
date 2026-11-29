@@ -21,7 +21,7 @@ services:
     build:
       context: ./appsecgate-master
       dockerfile: Dockerfile
-    image: moondoom/appsecgate-master:0.1.0
+    image: moondoom/appsecgate-master:0.2.0
     container_name: appsecgate-master
 
     user: "1000:1000"
@@ -56,7 +56,7 @@ services:
 
   edge:
     # Тот же образ MCP-сервера, но с командой `sync` (MS-3/MS-5).
-    image: moondoom/appsecgate-mcp:0.1.0
+    image: moondoom/appsecgate-mcp:0.2.0
     depends_on:
       master:
         condition: service_healthy

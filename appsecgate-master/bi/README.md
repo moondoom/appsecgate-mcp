@@ -177,15 +177,31 @@ payload carries `cve_id`; `secret` for scanners `gitleaks`/`trufflehog`;
 
 ## Grafana
 
-See `grafana/datasource.md` (datasource provisioning) and
-`grafana/dashboard.json` (the ONE dashboard, 5 variables per ADR-0026 §3.1).
+See `grafana/datasource.md` (datasource provisioning) and two provisioned
+dashboards, both with the same 5 variables (project, severity, category,
+status, branch — multi-select with All):
+
+- `grafana/dashboard.json` — "AppSecGate — AppSec Overview" (uid
+  `appsecgate-bi-overview`), the funnel/process dashboard (ADR-0026 §3.1).
+- `grafana/dashboard-projects.json` — "AppSecGate — Projects Overview" (uid
+  `appsecgate-bi-projects`), per-project finding status visibility (ADR-0026
+  §3.3): summary stat row, a per-project table (severity + status columns,
+  last activity, drill-down link into the Overview dashboard), top-15 bar
+  chart, and a stacked per-project severity mix.
+
+Layout conventions for both dashboards (full list in ADR-0026 §3.1): the
+24-column grid is never overflowed (`x + w ≤ 24`), panels in one row band
+share the same height, multi-field stat panels use
+`orientation: "horizontal"` at height ≤ 8, bar charts with long project
+names are horizontal, and tables fit their columns at a 1920px viewport.
 
 ## Dev BI stack (demo)
 
 A local demo deployment lives in `dev/` and the root
 `docker-compose.dev.yml`: PostgreSQL 16 + appsecgate-master API +
 Grafana 10.4 with file-based provisioning (datasource uid
-`appsecgate-bi`, dashboard from `grafana/dashboard.json`). Data is
+`appsecgate-bi`, dashboards from `grafana/dashboard.json` and
+`grafana/dashboard-projects.json`). Data is
 SYNTHETIC (`dev/seed.py` — deterministic, `demo-*` projects only); no
 real repositories, secrets, or private infrastructure.
 

@@ -1,0 +1,15 @@
+{
+  "manifest_version": 1,
+  "pack_version": "0.2.0",
+  "mcp_contract_version": "1.0.0",
+  "server_version_range": ">=0.1.0,<0.3.0",
+  "image_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+  "client_version_range": {
+    "kimi": ">=1.0.0,<2.0.0",
+    "pi": ">=1.0.0,<2.0.0",
+    "generic": null
+  },
+  "checksums": {
+    "agent-pack-0.2.0.zip": "0000000000000000000000000000000000000000000000000000000000000000"
+  }
+}

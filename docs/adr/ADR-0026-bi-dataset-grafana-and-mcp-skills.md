@@ -62,11 +62,14 @@ not depended upon)
   export links suffice for now.
 - **No multi-dashboard sprawl.** Vision §5.4.2 lists five role dashboards; the
   owner decision is one well-built dashboard. Additional dashboards require a
-  new ADR.
+  new ADR. *(Amended 2026-11-29: the owner requested a second dashboard,
+  "Projects Overview" — see §3.3. The rule stands for anything beyond these
+  two.)*
 - **No new MCP tools.** The skills use the existing two master MCP tools.
 - **No write path from BI or skills to master.** No mutations, no suppressions,
   no feedback via Grafana or skills.
-- **No compliance (GOST) dashboards** — Phase 5 territory.
+- **No compliance/regulatory dashboards** — compliance reporting is outside
+  the product scope (owner decision 2026-11-29).
 - **Not dependent on ADR-0022.** That DRAFT defines distribution mechanics for
   skills/plugins. This ADR defines skill *content and file layout in this
   monorepo only*; whatever ADR-0022 decides about packaging applies later.
@@ -100,8 +103,9 @@ appsecgate-master/bi/
 │   ├── 020_views_process.sql  # process metric views
 │   └── MANIFEST.md            # version, checksums, change log
 └── grafana/
-    ├── datasource.md          # datasource provisioning doc (§3.2)
-    └── dashboard.json         # the ONE dashboard (§3.1)
+    ├── datasource.md              # datasource provisioning doc (§3.2)
+    ├── dashboard.json             # the AppSec Overview dashboard (§3.1)
+    └── dashboard-projects.json    # the Projects Overview dashboard (§3.3)
 ```
 
 Files are **migration-free**: `CREATE OR REPLACE VIEW` only, idempotent,
@@ -253,6 +257,25 @@ the panel description:
 Panel queries reference only `bi.*` views; no ad-hoc raw-table SQL. Any panel
 whose metric is *requires future event types* (§2.3) is omitted.
 
+**Layout conventions (established 2026-11-29, apply to both dashboards).**
+The "crooked tiles" defect was caused by a panel overflowing the 24-column
+grid (`x:16, w:12` → 28 > 24, which forces Grafana to reflow rows), mixed
+panel heights inside one row, and a stat panel too tall for its field count
+(values clipped). Conventions:
+
+- `x + w ≤ 24` for every panel; verify with a script before commit.
+- Panels sharing a row band have the **same height** (`h`); rows stack as
+  contiguous bands with no gaps and no overlaps.
+- Stat panels with several fields: height ≤ 8 grid units and
+  `orientation: "horizontal"` (Grafana renders each field as
+  name-left/value-right rows; taller panels clip the last value).
+- Bar charts with long project names use `orientation: "horizontal"` so
+  labels render on the y-axis instead of stretching/clipping the x-axis.
+- Table panels should fit their columns without horizontal scrolling at a
+  1920px viewport; drop zero-information columns rather than overflow.
+- Empty-but-honest panels (e.g. MTTR with no latency data) are kept blank,
+  not hidden or fake-zeroed (§2.3 availability honesty).
+
 ### 3.2. Datasource config
 
 Documented in `datasource.md`: PostgreSQL datasource, host placeholder
@@ -262,6 +285,28 @@ RFC1918 addresses, no internal hostnames; the owner-approved logical alias
 `appsecgate-lab` may appear in example screenshots only. Grafana itself is
 operator-deployed (docker-compose snippet documented, not committed with real
 values).
+
+### 3.3. Second dashboard: Projects Overview (added 2026-11-29)
+
+`appsecgate-master/bi/grafana/dashboard-projects.json` (uid
+`appsecgate-bi-projects`, "AppSecGate — Projects Overview") — owner-requested
+per-project finding status visibility: trigger counts across projects as a
+whole plus drill-down per project. Same 5 variables as §3.1 (identical
+queries, multi + All). Panels:
+
+1. Summary stat row (Projects, Open findings, Fixed / in verification, Scan
+   verdicts blocked / clean) — `bi_finding_state`, `bi_scan_runs`.
+2. Findings by project (table): per-project severity columns
+   (critical/high/medium), status columns (shown/potentially_fixed/fixed/
+   reopened), `last_activity`; sorted by total desc; `project_key` carries a
+   data link into the §3.1 dashboard pre-filtered to that project. The `low`
+   and `suppressed`/`wont_fix` columns are omitted: zero-information on real
+   data and they forced horizontal scrolling (layout conventions §3.1).
+3. Top 15 projects by findings (horizontal bar chart) — `bi_finding_state`.
+4. Severity mix per project, top 15 (stacked horizontal bar chart) —
+   `bi_finding_state`.
+
+Reads only `bi.*` views; no new views or SQL changes were needed.
 
 ---
 
@@ -327,7 +372,7 @@ description: <one-line intent>
 
 - **Intent:** compare current unresolved state against project gate config.
 - **Calls:** `describe_schema`; `query_findings_db` ×2: (a) gate policy view
-  (`v_config`-equivalent) for block severities; (b) open findings at
+  (`v_gate_policy`; ранний драфт называл его `v_config`) for block severities; (b) open findings at
   block-listed severities on the target branch. Optionally a third call for
   latest `scan_runs` verdict via the runs view if whitelisted.
 - **Output:** policy row + findings rows; agent produces a readiness summary
@@ -492,5 +537,5 @@ Costs / risks:
 ## 9. Changes to `docs/adr/README.md`
 
 ```markdown
-| [ADR-0026](ADR-0026-bi-dataset-grafana-and-mcp-skills.md) | BI dataset, single Grafana dashboard, and master-MCP query skills | Accepted 2026-11-28 (BI-1..BI-5 implemented) |
+| [ADR-0026](ADR-0026-bi-dataset-grafana-and-mcp-skills.md) | BI dataset, Grafana dashboards, and master-MCP query skills | Accepted 2026-11-28 (BI-1..BI-5 implemented; SQL-валидация на corpus-100 выполнена 2026-11-29, Grafana UI screenshots waived владельцем для 0.2.0 → post-0.2.0) |
 ```

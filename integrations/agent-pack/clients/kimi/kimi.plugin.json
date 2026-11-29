@@ -1,0 +1,21 @@
+{
+  "name": "appsecgate",
+  "version": "0.2.0",
+  "description": "AppSecGate Agent Pack for Kimi Code: portable scan/fix/verify/gate skills, deterministic setup/doctor, and a post-edit gate reminder hook. MCP configuration is project-scoped and produced only by the confirmed setup — this manifest deliberately declares no mcpServers (ADR-0022 §7.1).",
+  "skills": "./skills/",
+  "sessionStart": {
+    "skill": "appsecgate"
+  },
+  "hooks": [
+    {
+      "event": "PostToolUse",
+      "matcher": "^(Edit|Write)$",
+      "command": "python3 ./hooks/post_edit_reminder.py",
+      "timeout": 5
+    }
+  ],
+  "interface": {
+    "displayName": "AppSecGate",
+    "shortDescription": "Deterministic security scan/fix/verify/gate protocol for the current project"
+  }
+}

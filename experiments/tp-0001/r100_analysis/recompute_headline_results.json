@@ -1,0 +1,424 @@
+{
+  "tp_root": "/home/animage/projects/tp-0001/tp/tp-0001",
+  "scope": "headline recomputation from primary artifacts (read-only)",
+  "total_checks": 45,
+  "failed_count": 0,
+  "failed": [],
+  "checks": [
+    {
+      "check": "funnel_repos",
+      "artifact": "vibe100-funnel.json",
+      "computed": 100,
+      "expected": 100,
+      "status": "ok"
+    },
+    {
+      "check": "funnel_files",
+      "artifact": "vibe100-funnel.json",
+      "computed": 58446,
+      "expected": 58446,
+      "status": "ok"
+    },
+    {
+      "check": "funnel_lines",
+      "artifact": "vibe100-funnel.json",
+      "computed": 13485009,
+      "expected": 13485009,
+      "status": "ok"
+    },
+    {
+      "check": "funnel_raw_findings",
+      "artifact": "vibe100-funnel.json",
+      "computed": 4931,
+      "expected": 4931,
+      "status": "ok"
+    },
+    {
+      "check": "funnel_shown_deduped",
+      "artifact": "vibe100-funnel.json",
+      "computed": 574,
+      "expected": 574,
+      "status": "ok"
+    },
+    {
+      "check": "funnel_model_tp",
+      "artifact": "vibe100-funnel.json",
+      "computed": 435,
+      "expected": 435,
+      "status": "ok"
+    },
+    {
+      "check": "funnel_model_nr",
+      "artifact": "vibe100-funnel.json",
+      "computed": 70,
+      "expected": 70,
+      "status": "ok"
+    },
+    {
+      "check": "funnel_model_fp",
+      "artifact": "vibe100-funnel.json",
+      "computed": 59,
+      "expected": 59,
+      "status": "ok"
+    },
+    {
+      "check": "funnel_unverdicted",
+      "artifact": "derived",
+      "computed": 10,
+      "expected": 10,
+      "status": "ok"
+    },
+    {
+      "check": "corpus_size",
+      "artifact": "vibe100-final.json",
+      "computed": 100,
+      "expected": 100,
+      "status": "ok"
+    },
+    {
+      "check": "corpus_contrast_split",
+      "artifact": "vibe100-final.json",
+      "computed": [
+        70,
+        30
+      ],
+      "expected": [
+        70,
+        30
+      ],
+      "status": "ok"
+    },
+    {
+      "check": "stage3_first_pass",
+      "artifact": "vibe100-benchmark.json",
+      "computed": [
+        86,
+        100
+      ],
+      "expected": [
+        86,
+        100
+      ],
+      "status": "ok"
+    },
+    {
+      "check": "stage3_fix_pass",
+      "artifact": "vibe100fix-benchmark.json",
+      "computed": [
+        14,
+        14
+      ],
+      "expected": [
+        14,
+        14
+      ],
+      "status": "ok"
+    },
+    {
+      "check": "stage3_fix_wall_sec",
+      "artifact": "vibe100fix-benchmark.json",
+      "computed": 620,
+      "expected": 620,
+      "status": "ok"
+    },
+    {
+      "check": "stage3_failed14_list",
+      "artifact": "vibe100-failed14.json",
+      "computed": 14,
+      "expected": 14,
+      "status": "ok"
+    },
+    {
+      "check": "triage_rows",
+      "artifact": "vibe100-triage.json",
+      "computed": 505,
+      "expected": 505,
+      "status": "ok"
+    },
+    {
+      "check": "final_tp",
+      "artifact": "vibe100-triage.json triage_verdict",
+      "computed": 389,
+      "expected": 389,
+      "status": "ok"
+    },
+    {
+      "check": "final_fp",
+      "artifact": "vibe100-triage.json triage_verdict",
+      "computed": 116,
+      "expected": 116,
+      "status": "ok"
+    },
+    {
+      "check": "analysis_total_tp",
+      "artifact": "vibe100-findings-analysis.json",
+      "computed": 389,
+      "expected": 389,
+      "status": "ok"
+    },
+    {
+      "check": "analysis_categories",
+      "artifact": "vibe100-findings-analysis.json",
+      "computed": {
+        "sca": 371,
+        "iac": 13,
+        "secrets": 4,
+        "sast": 1
+      },
+      "expected": {
+        "sca": 371,
+        "iac": 13,
+        "secrets": 4,
+        "sast": 1
+      },
+      "status": "ok"
+    },
+    {
+      "check": "analysis_sca_severity",
+      "artifact": "vibe100-findings-analysis.json",
+      "computed": [
+        157,
+        214
+      ],
+      "expected": [
+        157,
+        214
+      ],
+      "status": "ok"
+    },
+    {
+      "check": "analysis_sca_ecosystems",
+      "artifact": "vibe100-findings-analysis.json",
+      "computed": {
+        "PyPI": 82,
+        "Go": 11,
+        "npm": 276,
+        "crates.io": 2
+      },
+      "expected": {
+        "npm": 276,
+        "PyPI": 82,
+        "Go": 11,
+        "crates.io": 2
+      },
+      "status": "ok"
+    },
+    {
+      "check": "analysis_iac_rules",
+      "artifact": "vibe100-findings-analysis.json",
+      "computed": {
+        "DS-0002": 6,
+        "DS-0029": 6,
+        "AWS-0104": 1
+      },
+      "expected": {
+        "DS-0002": 6,
+        "DS-0029": 6,
+        "AWS-0104": 1
+      },
+      "status": "ok"
+    },
+    {
+      "check": "cluster_vibe_density",
+      "artifact": "vibe100-clusters.json",
+      "computed": 3.9,
+      "expected": 3.9,
+      "status": "ok"
+    },
+    {
+      "check": "cluster_contrast_density",
+      "artifact": "vibe100-clusters.json",
+      "computed": 3.8,
+      "expected": 3.8,
+      "status": "ok"
+    },
+    {
+      "check": "cluster_low_stars_density",
+      "artifact": "vibe100-clusters.json",
+      "computed": 34.8,
+      "expected": 34.8,
+      "status": "ok"
+    },
+    {
+      "check": "cluster_small_team_density",
+      "artifact": "vibe100-clusters.json",
+      "computed": 21.4,
+      "expected": 21.4,
+      "status": "ok"
+    },
+    {
+      "check": "oss20_f1_gemmaq3",
+      "artifact": "oss20-f1-scores.json",
+      "computed": [
+        0.143,
+        0.077
+      ],
+      "expected": [
+        0.143,
+        0.077
+      ],
+      "status": "ok"
+    },
+    {
+      "check": "oss20_f1_deepseek",
+      "artifact": "oss20-f1-scores.json",
+      "computed": [
+        0.375,
+        0.231
+      ],
+      "expected": [
+        0.375,
+        0.231
+      ],
+      "status": "ok"
+    },
+    {
+      "check": "oss20_f1_gemma4-12b",
+      "artifact": "oss20-f1-scores.json",
+      "computed": [
+        0.115,
+        0.061
+      ],
+      "expected": [
+        0.115,
+        0.061
+      ],
+      "status": "ok"
+    },
+    {
+      "check": "oss20_f1_qwen35-4b",
+      "artifact": "oss20-f1-scores.json",
+      "computed": [
+        0.25,
+        0.143
+      ],
+      "expected": [
+        0.25,
+        0.143
+      ],
+      "status": "ok"
+    },
+    {
+      "check": "oss20_f1_glm",
+      "artifact": "oss20-f1-scores.json",
+      "computed": [
+        0.3,
+        0.176
+      ],
+      "expected": [
+        0.3,
+        0.176
+      ],
+      "status": "ok"
+    },
+    {
+      "check": "oss20_f1_qwen",
+      "artifact": "oss20-f1-scores.json",
+      "computed": [
+        0.214,
+        0.12
+      ],
+      "expected": [
+        0.214,
+        0.12
+      ],
+      "status": "ok"
+    },
+    {
+      "check": "oss20_ground_truth_size",
+      "artifact": "oss20-ground-truth.json",
+      "computed": 63,
+      "expected": 63,
+      "status": "ok"
+    },
+    {
+      "check": "oss20_ground_truth_tp",
+      "artifact": "oss20-ground-truth.json",
+      "computed": 3,
+      "expected": 3,
+      "status": "ok"
+    },
+    {
+      "check": "oss20_gemmaq3_rpm",
+      "artifact": "oss20-benchmark-gemmaq3.json",
+      "computed": 4.4,
+      "expected": 4.4,
+      "status": "ok"
+    },
+    {
+      "check": "oss20_gemmaq3_p50",
+      "artifact": "oss20-benchmark-gemmaq3.json",
+      "computed": 35.8,
+      "expected": 35.8,
+      "status": "ok"
+    },
+    {
+      "check": "oss20_gemmaq3_p95",
+      "artifact": "oss20-benchmark-gemmaq3.json",
+      "computed": 126.4,
+      "expected": 126.4,
+      "status": "ok"
+    },
+    {
+      "check": "oss20_gemmaq3_runs",
+      "artifact": "oss20-benchmark-gemmaq3.json",
+      "computed": [
+        20,
+        20
+      ],
+      "expected": [
+        20,
+        20
+      ],
+      "status": "ok"
+    },
+    {
+      "check": "cost_gemmaq3_rub_per_1m",
+      "artifact": "cost-system-baseline.json",
+      "computed": 0.61,
+      "expected": 0.61,
+      "status": "ok"
+    },
+    {
+      "check": "gate21_8of8",
+      "artifact": "gate21-gate-results.json",
+      "computed": 8,
+      "expected": 8,
+      "status": "ok"
+    },
+    {
+      "check": "gate23_3of3",
+      "artifact": "gate23-live-results.json",
+      "computed": 3,
+      "expected": 3,
+      "status": "ok"
+    },
+    {
+      "check": "gate30_39_80of80",
+      "artifact": "gate3{0..9}-gate-results.json",
+      "computed": 80,
+      "expected": 80,
+      "status": "ok"
+    },
+    {
+      "check": "freeze_model",
+      "artifact": "artifacts/stage2-freeze.json",
+      "computed": [
+        "gemmaq3",
+        "hf.co/unsloth/gemma-4-26B-A4B-it-GGUF:UD-Q3_K_M"
+      ],
+      "expected": [
+        "gemmaq3",
+        "hf.co/unsloth/gemma-4-26B-A4B-it-GGUF:UD-Q3_K_M"
+      ],
+      "status": "ok"
+    },
+    {
+      "check": "freeze_digest_present",
+      "artifact": "artifacts/stage2-freeze.json",
+      "computed": 64,
+      "expected": 64,
+      "status": "ok"
+    }
+  ]
+}

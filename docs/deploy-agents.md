@@ -27,7 +27,7 @@ and configs therefore use `appsecgate` verbatim.
 ## 2. Prerequisites
 
 - Docker image built: `make docker-build` (from repo root).
-  Published image: `moondoom/appsecgate-mcp:0.1.0`.
+  Published image: `moondoom/appsecgate-mcp:0.2.0`.
 - The project being scanned is mounted `:ro` in the container.
 - Network is disabled (`--network=none`) — scanner rules ship locally
   (Rules Bundle), the server is fully offline.
@@ -43,6 +43,13 @@ and configs therefore use `appsecgate` verbatim.
 - to override it explicitly, pass `--project-alias <name>` (or
   `--project-id <id>`); the same flags are available as
   `APPSECGATE_PROJECT_ALIAS` / `APPSECGATE_PROJECT_ID` env vars.
+  An explicit `--project-id` / `APPSECGATE_PROJECT_ID` value must be a
+  canonical **16 lowercase hex characters** (`[0-9a-f]{16}`) — the same
+  format the server derives itself (`sha256(...)[:16]`). Validation is
+  centralized and rejects anything else (uppercase, wrong length,
+  non-hex) instead of silently accepting a non-canonical identity. If you
+  want a human-readable name, use `--project-alias`, which is hashed into
+  the canonical form automatically.
 
 ## 3. Common config block
 
@@ -70,7 +77,7 @@ args:
   - appsecgate-cache:/home/appsecgate/.cache
   - -v
   - appsecgate-data:/home/appsecgate/.appsecgate-mcp
-  - moondoom/appsecgate-mcp:0.1.0
+  - moondoom/appsecgate-mcp:0.2.0
   - --transport
   - stdio
   - --project
@@ -105,7 +112,7 @@ Create `<project>/.continue/mcpServers/appsecgate.yaml`
 
 ```yaml
 name: appsecgate
-version: 0.1.0
+version: 0.2.0
 schema: v1
 mcpServers:
   - name: appsecgate
@@ -126,7 +133,7 @@ mcpServers:
       - appsecgate-cache:/home/appsecgate/.cache
       - -v
       - appsecgate-data:/home/appsecgate/.appsecgate-mcp
-      - moondoom/appsecgate-mcp:0.1.0
+      - moondoom/appsecgate-mcp:0.2.0
       - --transport
       - stdio
       - --project
@@ -153,7 +160,7 @@ Project config file: `<project>/.mcp.json` (or via
         "-v", ".:/workspace:ro",
         "-v", "appsecgate-cache:/home/appsecgate/.cache",
         "-v", "appsecgate-data:/home/appsecgate/.appsecgate-mcp",
-        "moondoom/appsecgate-mcp:0.1.0",
+        "moondoom/appsecgate-mcp:0.2.0",
         "--transport", "stdio", "--project", "/workspace"
       ]
     }
@@ -183,7 +190,7 @@ Add the `appsecgate` server to `~/.cline/data/settings/cline_mcp_settings.json`:
         "-v", "/absolute/path/to/project:/workspace:ro",
         "-v", "appsecgate-cache:/home/appsecgate/.cache",
         "-v", "appsecgate-data:/home/appsecgate/.appsecgate-mcp",
-        "moondoom/appsecgate-mcp:0.1.0",
+        "moondoom/appsecgate-mcp:0.2.0",
         "--transport", "stdio", "--project", "/workspace"
       ],
       "cwd": "/absolute/path/to/project",
@@ -227,7 +234,7 @@ File: `<project>/.cursor/mcp.json`:
         "-v", ".:/workspace:ro",
         "-v", "appsecgate-cache:/home/appsecgate/.cache",
         "-v", "appsecgate-data:/home/appsecgate/.appsecgate-mcp",
-        "moondoom/appsecgate-mcp:0.1.0",
+        "moondoom/appsecgate-mcp:0.2.0",
         "--transport", "stdio", "--project", "/workspace"
       ]
     }
@@ -363,7 +370,7 @@ docker run --rm --read-only \
   -e APPSECGATE_MASTER_API_KEY="$APPSECGATE_MASTER_API_KEY" \
   -e APPSECGATE_PROJECT_ID="$APPSECGATE_PROJECT_ID" \
   -v "$PWD":/workspace:ro \
-  moondoom/appsecgate-mcp:0.1.0 \
+  moondoom/appsecgate-mcp:0.2.0 \
   ci --project /workspace --base-ref "origin/main" --format text
 ```
 

@@ -83,7 +83,10 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--include",
         default=None,
-        help="Дополнительные состояния для SARIF (comma-list: suppressed,fixed,wont_fix)",
+        help=(
+            "Дополнительные состояния для SARIF "
+            "(comma-list: suppressed,fixed,wont_fix,risk_accepted)"
+        ),
     )
     parser.add_argument(
         "--log-level",
@@ -203,6 +206,7 @@ def _status_from_decision(decision: GateDecision | None) -> str:
         "wont_fix": "WONT_FIX",
         "wont_fix_other_branch": "WONT_FIX",
         "reopened": "REOPENED",
+        "risk_accepted": "RISK_ACCEPTED",
     }
     return mapping.get(decision.reason, "SHOWN")
 

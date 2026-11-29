@@ -11,6 +11,15 @@ BEGIN;
 -- Shared category taxonomy (README §taxonomy): sast | secret | sca | iac | cve.
 -- Derived from scanner name / rule namespace of the latest rule-bearing
 -- events payload. iac is a heuristic on the rule namespace.
+-- Corpus events may carry rule_id without scanner (e.g. discovered events
+-- from the corpus-300 edge): then the taxonomy falls back to the rule
+-- namespace (CVE-/GHSA- prefixes → cve, DS-\d+ → iac, gitleaks-style secret
+-- rule ids → secret, external semgrep/opengrep namespace → sast). The secret
+-- keywords match rule NAMES only, never credential values.
+
+-- bi_finding_state picks the latest rule-bearing event per finding,
+-- preferring scanner-bearing events: discovered events carry no scanner key,
+-- so a plain at-DESC ordering would collapse the taxonomy to sast/iac.
 
 CREATE OR REPLACE VIEW bi.bi_funnel_daily AS
 SELECT
@@ -18,12 +27,17 @@ SELECT
     date_trunc('day', NULLIF(e.at, '')::timestamptz) AS day,
     COALESCE(a.severity, 'unknown') AS severity,
     CASE
-        WHEN e.payload::jsonb ->> 'cve_id' IS NOT NULL THEN 'cve'
+        WHEN e.payload::jsonb ->> 'cve_id' IS NOT NULL
+            OR e.payload::jsonb ->> 'rule_id' ~ '^(CVE-|GHSA-)' THEN 'cve'
         WHEN e.payload::jsonb ->> 'scanner' IN ('gitleaks', 'trufflehog') THEN 'secret'
-        WHEN lower(e.payload::jsonb ->> 'rule_id') ~ '(iac|terraform|docker|k8s|kubernetes)'
-            THEN 'iac'
+        WHEN lower(e.payload::jsonb ->> 'rule_id') ~
+            '(iac|terraform|docker|k8s|kubernetes|^ds-[0-9]+)' THEN 'iac'
         WHEN e.payload::jsonb ->> 'scanner' LIKE 'trivy%' THEN 'sca'
         WHEN e.payload::jsonb ->> 'scanner' ~ '^(semgrep|opengrep|sarif:)' THEN 'sast'
+        WHEN e.payload::jsonb ->> 'rule_id' ~ '^(home\.appsecgate|opt\.appsecgate)' THEN 'sast'
+        WHEN lower(e.payload::jsonb ->> 'rule_id') ~
+            '(api-key|private-key|access-token|secret|password|auth-header|credential)'
+            THEN 'secret'
         ELSE 'sast'
     END AS category,
     COUNT(*) FILTER (WHERE e.event_type = 'discovered') AS discovered,
@@ -41,7 +55,7 @@ LEFT JOIN aggregates a ON a.project_key = e.project_key AND a.fp = e.fp
 WHERE e.fp IS NOT NULL
 GROUP BY 1, 2, 3, 4;
 
-COMMENT ON VIEW bi.bi_funnel_daily IS 'bi_dataset_version 0.1.0 (ADR-0026)';
+COMMENT ON VIEW bi.bi_funnel_daily IS 'bi_dataset_version 0.1.1 (ADR-0026)';
 
 CREATE OR REPLACE VIEW bi.bi_finding_state AS
 SELECT
@@ -50,11 +64,15 @@ SELECT
     a.status,
     COALESCE(a.severity, 'unknown') AS severity,
     CASE
-        WHEN r.cve_id IS NOT NULL THEN 'cve'
+        WHEN r.cve_id IS NOT NULL OR r.rule_id ~ '^(CVE-|GHSA-)' THEN 'cve'
         WHEN r.scanner IN ('gitleaks', 'trufflehog') THEN 'secret'
-        WHEN lower(r.rule_id) ~ '(iac|terraform|docker|k8s|kubernetes)' THEN 'iac'
+        WHEN lower(r.rule_id) ~ '(iac|terraform|docker|k8s|kubernetes|^ds-[0-9]+)' THEN 'iac'
         WHEN r.scanner LIKE 'trivy%' THEN 'sca'
         WHEN r.scanner ~ '^(semgrep|opengrep|sarif:)' THEN 'sast'
+        WHEN r.rule_id ~ '^(home\.appsecgate|opt\.appsecgate)' THEN 'sast'
+        WHEN lower(r.rule_id) ~
+            '(api-key|private-key|access-token|secret|password|auth-header|credential)'
+            THEN 'secret'
         ELSE 'sast'
     END AS category,
     r.rule_id,
@@ -82,11 +100,12 @@ LEFT JOIN LATERAL (
     WHERE e.project_key = a.project_key
       AND e.fp = a.fp
       AND e.payload::jsonb ->> 'rule_id' IS NOT NULL
-    ORDER BY NULLIF(e.at, '')::timestamptz DESC
+    ORDER BY (e.payload::jsonb ->> 'scanner' IS NULL),
+        NULLIF(e.at, '')::timestamptz DESC
     LIMIT 1
 ) r ON TRUE;
 
-COMMENT ON VIEW bi.bi_finding_state IS 'bi_dataset_version 0.1.0 (ADR-0026)';
+COMMENT ON VIEW bi.bi_finding_state IS 'bi_dataset_version 0.1.1 (ADR-0026)';
 
 CREATE OR REPLACE VIEW bi.bi_escalation_latency AS
 SELECT
@@ -111,7 +130,7 @@ SELECT
         - NULLIF(a.first_seen_at, '')::timestamptz)) / 3600.0 AS hours_to_verify
 FROM aggregates a;
 
-COMMENT ON VIEW bi.bi_escalation_latency IS 'bi_dataset_version 0.1.0 (ADR-0026)';
+COMMENT ON VIEW bi.bi_escalation_latency IS 'bi_dataset_version 0.1.1 (ADR-0026)';
 
 CREATE OR REPLACE VIEW bi.bi_scan_runs AS
 SELECT
@@ -136,7 +155,7 @@ SELECT
     s.counters_json
 FROM scan_runs s;
 
-COMMENT ON VIEW bi.bi_scan_runs IS 'bi_dataset_version 0.1.0 (ADR-0026)';
+COMMENT ON VIEW bi.bi_scan_runs IS 'bi_dataset_version 0.1.1 (ADR-0026)';
 
 CREATE OR REPLACE VIEW bi.bi_triage_daily AS
 SELECT
@@ -158,6 +177,6 @@ FROM triage_summaries t
 JOIN scan_runs s ON s.scan_run_id = t.scan_run_id
 GROUP BY 1, 2;
 
-COMMENT ON VIEW bi.bi_triage_daily IS 'bi_dataset_version 0.1.0 (ADR-0026)';
+COMMENT ON VIEW bi.bi_triage_daily IS 'bi_dataset_version 0.1.1 (ADR-0026)';
 
 COMMIT;

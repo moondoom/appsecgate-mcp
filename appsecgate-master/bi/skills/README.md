@@ -14,21 +14,24 @@ key scopes the project server-side). This catalog defines content and file
 layout in this monorepo only; ADR-0022 (Draft) may later define packaging
 and distribution — these skills would be re-exported, not duplicated.
 
-| Skill | Intent | Data availability today |
+| Skill | Intent | Data availability |
 |---|---|---|
-| `master-new-since-release` | delta of findings since the last completed release scan | partial (verdict time window only; branch/release dimensions need a findings view in the MCP whitelist) |
+| `master-new-since-release` | delta of findings since the last completed release scan | full (`v_findings` + `v_scan_runs`) |
 | `master-top-noisy-rules` | rules with the worst FP ratio over trailing 30 days | full (`v_triage_verdicts`) |
-| `master-release-readiness` | unresolved state vs gate policy | blocked (gate policy + findings views are not whitelisted yet) |
-| `master-my-unresolved` | shown findings still unresolved | blocked (findings view not whitelisted yet) |
-| `master-risk-acceptance-candidates` | findings stuck escalated > N days | blocked (findings/status view not whitelisted yet) |
-| `master-suppression-debt` | active/expiring/expired suppressions | blocked (suppressions view not whitelisted yet) |
-| `master-scan-run-health` | completed/failed/hung runs, verdicts | blocked (scan-runs view not whitelisted yet) |
+| `master-release-readiness` | unresolved state vs gate policy | full (`v_gate_policy` + `v_findings` + `v_scan_runs`) |
+| `master-my-unresolved` | shown findings still unresolved | full (`v_findings`) |
+| `master-risk-acceptance-candidates` | findings stuck escalated > N days | full (`v_findings`) |
+| `master-suppression-debt` | active/expiring/expired suppressions | full (`v_suppressions`) |
+| `master-scan-run-health` | completed/failed/hung runs, verdicts | full (`v_scan_runs`) |
 
-"Blocked" skills ship the full intent + query templates and always start
-with `describe_schema`; when the corresponding view lands in the master MCP
-whitelist (a deliberate server-side change, ADR-0013), the same skill works
-unchanged. Until then the agent reports the scope as unavailable rather
-than faking it.
+All seven skills run in full mode since 0.2.0: the operational views
+(`v_findings`, `v_suppressions`, `v_scan_runs`, `v_gate_policy`) are
+whitelisted in the master MCP alongside the knowledge views
+(`v_triage_verdicts`, `v_triage_knowledge`, `v_cve`, `v_cve_affected`).
+Views are project-scoped (RLS `security_invoker` on PostgreSQL, injected
+`project_key` predicate on SQLite) and expose curated column allowlists —
+free-text fields are excluded except `suppress_reason` (untrusted,
+ADR-0026 §5).
 
 ## Cross-skill guardrails (duplicated in every SKILL.md)
 

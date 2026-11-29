@@ -17,37 +17,28 @@ dashboard / `bi_finding_state`).
 
 # Tool calls
 
-Data availability note: today's master MCP whitelist (`describe_schema`)
-contains `v_triage_verdicts`, `v_triage_knowledge`, `v_cve`,
-`v_cve_affected` — no findings/status view yet. Until a findings view lands
-in the whitelist (deliberate server-side change, ADR-0013), this skill runs
-in degraded mode:
-
-1. `describe_schema {}` — check for a findings/status view.
-2. Degraded mode (today): `query_findings_db` — the closest proxy is
-   TRUE_POSITIVE / NEEDS_REVIEW verdicts not yet superseded:
+1. `describe_schema {}` — confirm `v_findings` and its columns (`status`,
+   `severity`, `status_updated_at`, …).
+2. `query_findings_db` over `v_findings` — open lifecycle states, oldest
+   first:
 
    ```json
    {
-     "sql": "SELECT fp, rule_id, verdict, confidence_level, at FROM v_triage_verdicts WHERE verdict IN ('TRUE_POSITIVE', 'NEEDS_REVIEW') ORDER BY at",
+     "sql": "SELECT fp, severity, status, last_seen_branch, first_seen_at, status_updated_at FROM v_findings WHERE status IN ('SHOWN', 'REOPENED', 'POTENTIALLY_FIXED') ORDER BY status_updated_at",
      "params": []
    }
    ```
 
-3. Full mode (when whitelisted): findings view with
-   `status IN ('SHOWN','REOPENED','POTENTIALLY_FIXED')`, ordered by
-   `status_updated_at` ascending (oldest first).
-
 # Expected output
 
 `{"status": "ok", "rows": [...], "row_count": n, "sql": <finalized>}`.
-Rows (full mode): `{fp, severity, status, last_seen_branch, first_seen_at}`.
-Empty rows = nothing unresolved in scope — report that, never "clean".
+Rows: `{fp, severity, status, last_seen_branch, first_seen_at,
+status_updated_at}`. Empty rows = nothing unresolved in scope — report
+that, never "clean".
 
 # Report template
 
-- State the mode (degraded/full) explicitly.
-- Group by severity, cite age since `status_updated_at`/`at`.
+- Group by severity, cite age since `status_updated_at`.
 - The API key scopes the project automatically; never add project filters
   you cannot know.
 

@@ -1,0 +1,501 @@
+{
+  "uid": "appsecgate-bi-overview",
+  "title": "AppSecGate — AppSec Overview",
+  "description": "ADR-0026 §3.1: the ONE dashboard. Panels read only bi.* views (bi_dataset_version 0.1.0). Exactly 5 variables: project, severity, category, status, branch.",
+  "tags": [
+    "appsecgate",
+    "bi"
+  ],
+  "timezone": "utc",
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": false,
+  "graphTooltip": 0,
+  "time": {
+    "from": "now-90d",
+    "to": "now"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "project",
+        "label": "Project",
+        "type": "query",
+        "datasource": {
+          "type": "postgres",
+          "uid": "appsecgate-bi"
+        },
+        "query": "SELECT DISTINCT project_key FROM bi_funnel_daily ORDER BY 1",
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "allValue": "",
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        }
+      },
+      {
+        "name": "severity",
+        "label": "Severity",
+        "type": "query",
+        "datasource": {
+          "type": "postgres",
+          "uid": "appsecgate-bi"
+        },
+        "query": "SELECT DISTINCT severity FROM bi_finding_state ORDER BY 1",
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "allValue": "",
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        }
+      },
+      {
+        "name": "category",
+        "label": "Category",
+        "type": "query",
+        "datasource": {
+          "type": "postgres",
+          "uid": "appsecgate-bi"
+        },
+        "query": "SELECT DISTINCT category FROM bi_finding_state ORDER BY 1",
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "allValue": "",
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        }
+      },
+      {
+        "name": "status",
+        "label": "Status",
+        "type": "query",
+        "datasource": {
+          "type": "postgres",
+          "uid": "appsecgate-bi"
+        },
+        "query": "SELECT DISTINCT status FROM bi_finding_state ORDER BY 1",
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "allValue": "",
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        }
+      },
+      {
+        "name": "branch",
+        "label": "Branch",
+        "type": "query",
+        "datasource": {
+          "type": "postgres",
+          "uid": "appsecgate-bi"
+        },
+        "query": "SELECT DISTINCT last_seen_branch FROM bi_finding_state ORDER BY 1",
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "allValue": "",
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Funnel rates (Agent Fix / Self-Service / Escalation)",
+      "description": "ADR-0026 panel 1. Source: bi_funnel_daily. Variables honored: project, severity, category.",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "appsecgate-bi"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT day AS \"time\", sum(verify_fixed)::numeric / NULLIF(sum(verify_fixed + verify_not_fixed), 0) AS \"Agent Fix Rate\", sum(verify_fixed)::numeric / NULLIF(sum(discovered + reaffirmed), 0) AS \"Dev Self-Service Rate\", (sum(suppressed) + sum(verify_wont_fix))::numeric / NULLIF(sum(discovered), 0) AS \"AppSec Escalation Rate\" FROM bi_funnel_daily WHERE $__timeFilter(day) AND project_key IN (${project:sqlstring}) AND severity IN (${severity:sqlstring}) AND category IN (${category:sqlstring}) GROUP BY day ORDER BY day"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "CI Block Rate / Risk Acceptance Rate (proxies)",
+      "description": "ADR-0026 panel 2. Source: bi_funnel_daily. CI Block Rate proxy = escalations per shown finding; Risk Acceptance proxy = suppression uptake. Variables honored: project, severity, category.",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "appsecgate-bi"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT day AS \"time\", (sum(suppressed) + sum(verify_wont_fix))::numeric / NULLIF(sum(discovered + reaffirmed), 0) AS \"CI Block Rate (proxy)\", sum(suppressed)::numeric / NULLIF(sum(discovered + reaffirmed), 0) AS \"Risk Acceptance Rate (proxy)\" FROM bi_funnel_daily WHERE $__timeFilter(day) AND project_key IN (${project:sqlstring}) AND severity IN (${severity:sqlstring}) AND category IN (${category:sqlstring}) GROUP BY day ORDER BY day"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Mean Time to Escalate / MTTR",
+      "description": "ADR-0026 panel 3. Source: bi_escalation_latency. Variables honored: project, severity, status, branch.",
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 8
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "appsecgate-bi"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "h"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "horizontal",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT avg(hours_to_suppress) AS \"Mean Time to Escalate (h)\", avg(hours_to_verify) AS \"MTTR (h)\" FROM bi_escalation_latency WHERE project_key IN (${project:sqlstring}) AND severity IN (${severity:sqlstring}) AND status IN (${status:sqlstring}) AND last_seen_branch IN (${branch:sqlstring})"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "barchart",
+      "title": "Findings backlog by status",
+      "description": "ADR-0026 panel 4. Source: bi_finding_state. Variables honored: project, severity, category, status, branch.",
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 8
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "appsecgate-bi"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "orientation": "auto",
+        "xField": "status",
+        "showValue": "auto",
+        "stacking": "none",
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT status, count(*) AS findings FROM bi_finding_state WHERE project_key IN (${project:sqlstring}) AND severity IN (${severity:sqlstring}) AND category IN (${category:sqlstring}) AND status IN (${status:sqlstring}) AND last_seen_branch IN (${branch:sqlstring}) GROUP BY status ORDER BY findings DESC"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "False Positive Rate trend",
+      "description": "ADR-0026 panel 5a. Source: bi_triage_daily (no severity/status/branch dimensions — those variables are ignored). FPR is the weighted aggregate sum(fp_count)/sum(findings_triaged) per day (unweighted avg(fp_rate) over run-level rates deviated up to ~12pp on corpus-300 data, BI-CORPUS300). Variables honored: project.",
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 8
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "appsecgate-bi"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT day AS \"time\", sum(fp_count)::numeric / NULLIF(sum(findings_triaged), 0) AS \"FPR\" FROM bi_triage_daily WHERE $__timeFilter(day) AND project_key IN (${project:sqlstring}) GROUP BY day ORDER BY day"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "table",
+      "title": "Top Noisy Rules (30d)",
+      "description": "ADR-0026 panel 5b. Source: bi_noisy_rules. Ratios with verdicts_30d < 5 are low confidence. Variables honored: project, category.",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 16
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "appsecgate-bi"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT rule_id, scanner, category, fp_count, tp_count, needs_review_count, verdicts_30d, fp_ratio FROM bi_noisy_rules WHERE project_key IN (${project:sqlstring}) AND category IN (${category:sqlstring}) ORDER BY fp_ratio DESC NULLS LAST LIMIT 20"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "stat",
+      "title": "Suppression Debt",
+      "description": "ADR-0026 panel 6a. Source: bi_suppression_debt. Variables honored: project, severity, status, branch.",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 16
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "appsecgate-bi"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "horizontal",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT count(*) AS \"Active suppressions\", max(age_days) AS \"Max age (days)\", count(*) FILTER (WHERE expired_active) AS \"Expired-but-active\" FROM bi_suppression_debt WHERE project_key IN (${project:sqlstring}) AND severity IN (${severity:sqlstring}) AND status IN (${status:sqlstring}) AND last_seen_branch IN (${branch:sqlstring})"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "table",
+      "title": "Suppressions expiring soon (<=30d) / expired-but-active",
+      "description": "ADR-0026 panel 6b. Source: bi_suppression_debt. Variables honored: project, severity, status, branch.",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 24
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "appsecgate-bi"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT project_key, fp, severity, status, suppression_scope, suppressed_at, suppression_expires_at, age_days, expires_in_days, expired_active FROM bi_suppression_debt WHERE project_key IN (${project:sqlstring}) AND severity IN (${severity:sqlstring}) AND status IN (${status:sqlstring}) AND last_seen_branch IN (${branch:sqlstring}) AND (expired_active OR expires_in_days <= 30) ORDER BY expires_in_days ASC NULLS LAST LIMIT 100"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "stat",
+      "title": "Scan run verdict distribution / hung runs (30d)",
+      "description": "ADR-0026 panel 7. Source: bi_scan_runs. Variables honored: project, branch.",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 24
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "appsecgate-bi"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "horizontal",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT count(*) FILTER (WHERE verdict = 'clean') AS \"clean\", count(*) FILTER (WHERE verdict = 'issues') AS \"issues\", count(*) FILTER (WHERE verdict = 'blocked') AS \"blocked\", count(*) FILTER (WHERE hung_run) AS \"hung runs\" FROM bi_scan_runs WHERE $__timeFilter(started_at) AND project_key IN (${project:sqlstring}) AND branch IN (${branch:sqlstring})"
+        }
+      ]
+    }
+  ]
+}

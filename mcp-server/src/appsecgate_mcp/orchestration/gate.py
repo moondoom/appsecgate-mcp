@@ -4,7 +4,9 @@
 матрица §2.3: severity-гейт независим от статуса (кроме POTENTIALLY_FIXED,
 которым управляет ``potentially_fixed_on_block_severity``), WONT_FIX
 скипается только на своей ветке (``<unknown>`` → block), local-подавление
-не скрывает (двойной контур).
+не скрывает (двойной контур). RISK_ACCEPTED (ADR-0025 §4.2) — управляемое
+approval-решение master: skip безусловно, до severity-гейта и без
+branch-условия (в отличие от WONT_FIX).
 """
 
 from __future__ import annotations
@@ -32,6 +34,7 @@ class GateReason(StrEnum):
     SUPPRESSED = "suppressed"
     WONT_FIX = "wont_fix"
     WONT_FIX_OTHER_BRANCH = "wont_fix_other_branch"
+    RISK_ACCEPTED = "risk_accepted"
     CI_NEW = "ci_new"
     LOCAL_WARN = "local_warn"
     LOCAL_INFO = "local_info"
@@ -86,6 +89,9 @@ def decide(
     pf_action = "block" if cfg.potentially_fixed_on_block_severity == "block" else "warn"
 
     table: list[tuple[bool, str, str]] = [
+        # 0. RISK_ACCEPTED (ADR-0025 §4.2) — skip безусловно: управляемое
+        # approval-решение master, branch-агностично, до severity-гейта.
+        (status == "RISK_ACCEPTED", "skip", GateReason.RISK_ACCEPTED),
         # 4. POTENTIALLY_FIXED + block-severity — конфиг (Q2), до severity-гейта.
         (
             status == "POTENTIALLY_FIXED" and sev_block,

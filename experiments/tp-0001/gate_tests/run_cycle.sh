@@ -20,9 +20,18 @@ if [[ -n "${OVERRIDE_MASTER_API_KEYS}" ]]; then
 fi
 export APPSECGATE_LLM_URL="${APPSECGATE_LLM_URL:-http://host.docker.internal:4001/v1}"
 export APPSECGATE_LLM_MODEL="${APPSECGATE_LLM_MODEL:-mock-gate}"
+PYTHON="${PYTHON:-python3}"
+
+# Deterministic fixture setup: the gitignored gate_project must exist (as the
+# invoking user, not a root-owned Docker auto-created mount) before any run.
+FIXTURE_DIR="${ROOT}/repos/gate_project"
+mkdir -p "${FIXTURE_DIR}"
+if [[ ! -f "${FIXTURE_DIR}/requirements.txt" ]]; then
+  printf '%s\n' 'django==3.2.18' >"${FIXTURE_DIR}/requirements.txt"
+fi
 
 lookup_key() {
-  LOOKUP_PROJECT="$1" python -c 'import json,os; print(json.loads(os.environ["APPSECGATE_MASTER_API_KEYS"])[os.environ["LOOKUP_PROJECT"]])'
+  LOOKUP_PROJECT="$1" "${PYTHON}" -c 'import json,os; print(json.loads(os.environ["APPSECGATE_MASTER_API_KEYS"])[os.environ["LOOKUP_PROJECT"]])'
 }
 
 run_case() {
@@ -38,7 +47,7 @@ run_case() {
 post_event() {
   local project_id="$1" event="$2" key
   key="$(lookup_key "${project_id}")"
-  python - "$project_id" "$key" "$event" <<'PY'
+  "${PYTHON}" - "$project_id" "$key" "$event" <<'PY'
 import json, os, sys, urllib.request, uuid
 project, key, event = sys.argv[1:]
 payload = json.loads(event)
@@ -55,7 +64,7 @@ PY
 
 suppress_local() {
   local data_dir="$1" project_id="$2"
-  python - "$data_dir/shown_findings.db" "$project_id" <<'PY'
+  "${PYTHON}" - "$data_dir/shown_findings.db" "$project_id" <<'PY'
 import sqlite3, sys
 path, project = sys.argv[1:]
 db = sqlite3.connect(path)
@@ -87,7 +96,7 @@ for test in ${TESTS:-t01 t02 t03 t04 t05 t06 t07 t08}; do
       patched="${ROOT}/runtime/${GATE_PREFIX:-gate05}-${MODEL}-t03-patched"
       mkdir -p "${patched}"
       cp "${ROOT}/repos/gate_project/requirements.txt" "${patched}/requirements.txt"
-      python - "${patched}/requirements.txt" <<'PY'
+      "${PYTHON}" - "${patched}/requirements.txt" <<'PY'
 from pathlib import Path
 import sys
 path = Path(sys.argv[1])
@@ -99,6 +108,7 @@ PY
       ;;
     t04)
       RUN_ID="${GATE_PREFIX:-gate05}-${MODEL}-t04" DATA_DIR="${ROOT}/runtime/data-${GATE_PREFIX:-gate05}-${MODEL}-t04" \
+        PROJECT="${ROOT}/repos/gate_project" \
         APPSECGATE_PROJECT_ID="${project_id}" APPSECGATE_MASTER_API_KEY="$(lookup_key "${project_id}")" \
         APPSECGATE_MASTER_URL="http://127.0.0.1:9" "${ROOT}/invoke-docker.sh" || test "$?" = 2
       ;;
@@ -119,7 +129,7 @@ PY
         index=$((index + 1))
         event_id="$(printf '00000000-0000-4000-8000-%012d' "${index}")"
         post_event "${project_id}" "{\"client_event_id\":\"${event_id}\",\"event_type\":\"suppressed\",\"at\":\"2026-11-03T00:00:01Z\",\"fp\":\"${fp}\",\"scope\":\"ci\",\"reason\":\"TP-0001 fixture\"}"
-      done < <(python -c 'import json; print("\n".join(x["finding_id"] for x in json.load(open("'"${ROOT}"'/artifacts/'"${GATE_PREFIX:-gate05}"'-'"${MODEL}"'-t06a/report.json"))["findings"]))')
+      done < <("${PYTHON}" -c 'import json; print("\n".join(x["finding_id"] for x in json.load(open("'"${ROOT}"'/artifacts/'"${GATE_PREFIX:-gate05}"'-'"${MODEL}"'-t06a/report.json"))["findings"]))')
       APPSECGATE_MASTER_API_KEY="$(lookup_key "${project_id}")" "${REPO_ROOT}/mcp-server/.venv/bin/appsecgate-mcp" sync \
         --data-dir "${ROOT}/runtime/data-${GATE_PREFIX:-gate05}-${MODEL}-t06a" --project-id "${project_id}" \
         --master-url "${APPSECGATE_MASTER_HOST_URL:-http://127.0.0.1:8000}"

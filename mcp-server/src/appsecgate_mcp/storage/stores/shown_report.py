@@ -56,7 +56,8 @@ async def list_imported_findings(db: Any, project_id: str, scanner_prefix: str) 
 async def list_active_findings(db: Any, project_id: str) -> list[Finding]:
     """Активные (не FIXED) находки проекта как Finding — для verdict (ADR-0011 §3).
 
-    Статусы SHOWN/REOPENED/POTENTIALLY_FIXED/SUPPRESSED/WONT_FIX: решение по
+    Статусы SHOWN/REOPENED/POTENTIALLY_FIXED/SUPPRESSED/WONT_FIX/RISK_ACCEPTED:
+    решение по
     каждой принимает gate-матрица (ADR-0006 §2.3), включая double-contour
     local-suppression.
     """

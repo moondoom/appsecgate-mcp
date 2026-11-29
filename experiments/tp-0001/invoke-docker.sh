@@ -31,6 +31,12 @@ DATA_DIR="${DATA_DIR:?DATA_DIR is required}"
 ARTIFACT_DIR="${ARTIFACT_DIR:-${ROOT}/artifacts/${RUN_ID}}"
 CACHE_DIR="${CACHE_DIR:-${ROOT}/runtime/shared-cache}"
 LLM_API_KEY="${APPSECGATE_LLM_API_KEY:-${LITELLM_API_KEY:-}}"
+# Empty key must not be passed explicitly: an empty env var overrides the CLI
+# default ("local") and the OpenAI client (>=3.x) rejects empty credentials.
+DOCKER_LLM_KEY_ARGS=()
+if [[ -n "${LLM_API_KEY}" ]]; then
+  DOCKER_LLM_KEY_ARGS+=(-e "APPSECGATE_LLM_API_KEY=${LLM_API_KEY}")
+fi
 mkdir -p "${DATA_DIR}" "${CACHE_DIR}/trivy-cache" "${CACHE_DIR}/semgrep-cache" "${ARTIFACT_DIR}"
 
 DOCKER_RULES_ARGS=()
@@ -53,7 +59,7 @@ timeout --signal=TERM --kill-after=30s "${APPSECGATE_RUN_WALL_TIMEOUT:-130m}" do
   --add-host=host.docker.internal:host-gateway \
   -e APPSECGATE_LLM_URL="${APPSECGATE_LLM_URL:-http://10.0.0.222:4000/v1}" \
   -e APPSECGATE_SCANNER_TIMEOUT="${APPSECGATE_SCANNER_TIMEOUT:-900}" \
-  -e APPSECGATE_LLM_API_KEY="${LLM_API_KEY}" \
+  "${DOCKER_LLM_KEY_ARGS[@]}" \
   -e APPSECGATE_LLM_TIMEOUT="${APPSECGATE_LLM_TIMEOUT:-600}" \
   -e APPSECGATE_LLM_FAILURE_TIMEOUT_S="${APPSECGATE_LLM_FAILURE_TIMEOUT_S:-600}" \
   -e APPSECGATE_LLM_MODEL="${APPSECGATE_LLM_MODEL:?APPSECGATE_LLM_MODEL is required}" \
@@ -86,7 +92,7 @@ timeout --signal=TERM --kill-after=30s "${APPSECGATE_RUN_WALL_TIMEOUT:-130m}" do
   -v "${CACHE_DIR}/trivy-cache:/home/appsecgate/.cache/trivy:rw" \
   -v "${CACHE_DIR}/semgrep-cache:/home/appsecgate/.cache/semgrep:rw" \
   "${DOCKER_RULES_ARGS[@]}" \
-  moondoom/appsecgate-mcp:0.1.0 \
+  "${APPSECGATE_IMAGE:-moondoom/appsecgate-mcp:0.2.0}" \
   agent --mode=ro --scan=full --policy="${POLICY:-warn}" --output-format=json \
   --project=/workspace --project-id="${APPSECGATE_PROJECT_ID:-pygoat-tp0001}" \
   --data-dir=/home/appsecgate/.appsecgate-mcp --run-id="${RUN_ID}" \
@@ -95,7 +101,7 @@ timeout --signal=TERM --kill-after=30s "${APPSECGATE_RUN_WALL_TIMEOUT:-130m}" do
 status=$?
 set -e
 if [[ ! -s "${ARTIFACT_DIR}/report.json" ]]; then
-  python - "${RUN_ID}" "${status}" "${APPSECGATE_LLM_MODEL}" "${ARTIFACT_DIR}/report.json" <<'PY'
+  "${PYTHON:-python3}" - "${RUN_ID}" "${status}" "${APPSECGATE_LLM_MODEL}" "${ARTIFACT_DIR}/report.json" <<'PY'
 import json, sys
 run_id, status, model, path = sys.argv[1:]
 report = {

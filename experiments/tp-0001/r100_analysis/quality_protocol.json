@@ -1,0 +1,246 @@
+{
+  "first_pass": {
+    "total_runs": 100,
+    "successful_runs": 86,
+    "protocol_retries_total": 1,
+    "runs_with_retries": 1,
+    "retries_histogram": {
+      "0": 99,
+      "1": 1
+    },
+    "exit_reasons": {
+      "report_generated": 30,
+      "gate_block": 56,
+      "llm_error": 14
+    },
+    "exit_codes": {
+      "0": 86,
+      "2": 14
+    },
+    "duration_p50": 72.891,
+    "duration_p95": 222.88,
+    "wall_sec": 2380.1263239383698,
+    "top_retry_runs": [
+      [
+        "vibe100-gemmaq3-p4-whisper-writer",
+        1,
+        "gate_block"
+      ]
+    ]
+  },
+  "fix_pass": {
+    "total_runs": 14,
+    "successful_runs": 14,
+    "protocol_retries_total": 28,
+    "runs_with_retries": 11,
+    "retries_histogram": {
+      "3": 1,
+      "4": 2,
+      "9": 1,
+      "0": 3,
+      "1": 6,
+      "2": 1
+    },
+    "exit_reasons": {
+      "gate_block": 14
+    },
+    "exit_codes": {
+      "0": 14
+    },
+    "duration_p50": 168.169,
+    "duration_p95": 270.082,
+    "wall_sec": 620.0155417919159,
+    "top_retry_runs": [
+      [
+        "vibe100fix-gemmaq3-p4-claude-tap",
+        9,
+        "gate_block"
+      ],
+      [
+        "vibe100fix-gemmaq3-p4-desloppify",
+        4,
+        "gate_block"
+      ],
+      [
+        "vibe100fix-gemmaq3-p4-llms-txt-hub",
+        4,
+        "gate_block"
+      ],
+      [
+        "vibe100fix-gemmaq3-p4-atopile",
+        3,
+        "gate_block"
+      ],
+      [
+        "vibe100fix-gemmaq3-p4-opentabs",
+        2,
+        "gate_block"
+      ],
+      [
+        "vibe100fix-gemmaq3-p4-dr-claw",
+        1,
+        "gate_block"
+      ],
+      [
+        "vibe100fix-gemmaq3-p4-smaug",
+        1,
+        "gate_block"
+      ],
+      [
+        "vibe100fix-gemmaq3-p4-GPTZero",
+        1,
+        "gate_block"
+      ],
+      [
+        "vibe100fix-gemmaq3-p4-claude-code-skills",
+        1,
+        "gate_block"
+      ],
+      [
+        "vibe100fix-gemmaq3-p4-JKVideo",
+        1,
+        "gate_block"
+      ],
+      [
+        "vibe100fix-gemmaq3-p4-saas-starter-kit",
+        1,
+        "gate_block"
+      ]
+    ]
+  },
+  "per_run_reports": {
+    "n_reports": 114,
+    "exit_reasons": {
+      "gate_block": 70,
+      "report_generated": 30,
+      "llm_error": 14
+    },
+    "verdict_counts": {
+      "TRUE_POSITIVE": 435,
+      "FALSE_POSITIVE": 59,
+      "NEEDS_REVIEW": 70
+    },
+    "findings_without_verdict": 10
+  },
+  "needs_review": {
+    "n": 70,
+    "promoted_to_tp": 47,
+    "resolved_fp": 23,
+    "by_rule": [
+      [
+        "generic-api-key",
+        11
+      ],
+      [
+        "appsecgate-generic-password-assignment",
+        6
+      ],
+      [
+        "CVE-2026-111181",
+        4
+      ],
+      [
+        "CVE-2026-75604",
+        2
+      ],
+      [
+        "CVE-2026-90711",
+        2
+      ],
+      [
+        "GHSA-2xp9-vwfh-vxw4",
+        2
+      ],
+      [
+        "CVE-2026-104850",
+        2
+      ],
+      [
+        "CVE-2026-112393",
+        2
+      ],
+      [
+        "opt.appsecgate.rules.opengrep-community.lgpl.javascript.ssrf.rules_lgpl_javascript_ssrf_rule-node-ssrf",
+        2
+      ],
+      [
+        "DS-0031",
+        1
+      ],
+      [
+        "GHSA-2464-fhr4-w9xw",
+        1
+      ],
+      [
+        "GHSA-673q-mjm6-r5xr",
+        1
+      ],
+      [
+        "GHSA-vcvr-r3jv-pc5j",
+        1
+      ],
+      [
+        "CVE-2026-102276",
+        1
+      ],
+      [
+        "CVE-2026-102422",
+        1
+      ]
+    ],
+    "by_scanner": {
+      "trivy": 48,
+      "gitleaks": 19,
+      "semgrep": 3
+    },
+    "by_auto_assessment": {
+      "PLAUSIBLE": 10,
+      "LIKELY_FP": 14,
+      "NEEDS_HUMAN": 46
+    },
+    "by_auto_reason": [
+      [
+        "SCA: нужна проверка fixed-версии и достижимости",
+        27
+      ],
+      [
+        "lockfile: зависит от dev/prod и деплоя (см. прецедент retrofit)",
+        19
+      ],
+      [
+        "нет очевидных признаков FP",
+        10
+      ],
+      [
+        "tests/fixtures/examples — недостижимо в проде",
+        10
+      ],
+      [
+        "документация, не код",
+        4
+      ]
+    ],
+    "promotion_reasons": [
+      [
+        "human: policy: lockfile-находки считаем TP",
+        27
+      ],
+      [
+        "auto: package-lock.json существует, доверяем trivy range-match",
+        14
+      ],
+      [
+        "auto: pnpm-lock.yaml существует, доверяем trivy range-match",
+        4
+      ],
+      [
+        "human(sarif-explorer): TP",
+        1
+      ],
+      [
+        "auto: requirements.txt существует, доверяем trivy range-match",
+        1
+      ]
+    ]
+  }
+}

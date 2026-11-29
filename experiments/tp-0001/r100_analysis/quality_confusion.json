@@ -1,0 +1,1497 @@
+{
+  "n_rows": 505,
+  "confusion_model_vs_adjusted": {
+    "NEEDS_REVIEW -> FALSE_POSITIVE": 23,
+    "NEEDS_REVIEW -> TRUE_POSITIVE": 47,
+    "TRUE_POSITIVE -> FALSE_POSITIVE": 93,
+    "TRUE_POSITIVE -> TRUE_POSITIVE": 342
+  },
+  "by_scanner": {
+    "trivy": {
+      "NEEDS_REVIEW->FALSE_POSITIVE": 2,
+      "NEEDS_REVIEW->TRUE_POSITIVE": 46,
+      "TRUE_POSITIVE->FALSE_POSITIVE": 21,
+      "TRUE_POSITIVE->TRUE_POSITIVE": 338
+    },
+    "gitleaks": {
+      "NEEDS_REVIEW->FALSE_POSITIVE": 18,
+      "NEEDS_REVIEW->TRUE_POSITIVE": 1,
+      "TRUE_POSITIVE->FALSE_POSITIVE": 57,
+      "TRUE_POSITIVE->TRUE_POSITIVE": 3
+    },
+    "semgrep": {
+      "NEEDS_REVIEW->FALSE_POSITIVE": 3,
+      "TRUE_POSITIVE->FALSE_POSITIVE": 15,
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    }
+  },
+  "by_severity": {
+    "high": {
+      "NEEDS_REVIEW->FALSE_POSITIVE": 22,
+      "NEEDS_REVIEW->TRUE_POSITIVE": 26,
+      "TRUE_POSITIVE->FALSE_POSITIVE": 87,
+      "TRUE_POSITIVE->TRUE_POSITIVE": 205
+    },
+    "critical": {
+      "NEEDS_REVIEW->FALSE_POSITIVE": 1,
+      "NEEDS_REVIEW->TRUE_POSITIVE": 21,
+      "TRUE_POSITIVE->FALSE_POSITIVE": 5,
+      "TRUE_POSITIVE->TRUE_POSITIVE": 137
+    },
+    "medium": {
+      "TRUE_POSITIVE->FALSE_POSITIVE": 1
+    }
+  },
+  "by_auto_assessment": {
+    "NEEDS_HUMAN": {
+      "NEEDS_REVIEW->FALSE_POSITIVE": 1,
+      "NEEDS_REVIEW->TRUE_POSITIVE": 45,
+      "TRUE_POSITIVE->FALSE_POSITIVE": 6,
+      "TRUE_POSITIVE->TRUE_POSITIVE": 284
+    },
+    "LIKELY_FP": {
+      "NEEDS_REVIEW->FALSE_POSITIVE": 13,
+      "NEEDS_REVIEW->TRUE_POSITIVE": 1,
+      "TRUE_POSITIVE->FALSE_POSITIVE": 39,
+      "TRUE_POSITIVE->TRUE_POSITIVE": 41
+    },
+    "PLAUSIBLE": {
+      "NEEDS_REVIEW->FALSE_POSITIVE": 9,
+      "NEEDS_REVIEW->TRUE_POSITIVE": 1,
+      "TRUE_POSITIVE->FALSE_POSITIVE": 48,
+      "TRUE_POSITIVE->TRUE_POSITIVE": 17
+    }
+  },
+  "by_contrast": {
+    "False": {
+      "NEEDS_REVIEW->FALSE_POSITIVE": 20,
+      "NEEDS_REVIEW->TRUE_POSITIVE": 29,
+      "TRUE_POSITIVE->FALSE_POSITIVE": 68,
+      "TRUE_POSITIVE->TRUE_POSITIVE": 240
+    },
+    "True": {
+      "NEEDS_REVIEW->FALSE_POSITIVE": 3,
+      "NEEDS_REVIEW->TRUE_POSITIVE": 18,
+      "TRUE_POSITIVE->FALSE_POSITIVE": 25,
+      "TRUE_POSITIVE->TRUE_POSITIVE": 102
+    }
+  },
+  "by_rule": {
+    "generic-api-key": {
+      "NEEDS_REVIEW->FALSE_POSITIVE": 10,
+      "NEEDS_REVIEW->TRUE_POSITIVE": 1,
+      "TRUE_POSITIVE->FALSE_POSITIVE": 38,
+      "TRUE_POSITIVE->TRUE_POSITIVE": 3
+    },
+    "appsecgate-generic-password-assignment": {
+      "NEEDS_REVIEW->FALSE_POSITIVE": 6,
+      "TRUE_POSITIVE->FALSE_POSITIVE": 14
+    },
+    "CVE-2026-90711": {
+      "NEEDS_REVIEW->TRUE_POSITIVE": 2,
+      "TRUE_POSITIVE->TRUE_POSITIVE": 13
+    },
+    "DS-0002": {
+      "TRUE_POSITIVE->FALSE_POSITIVE": 8,
+      "TRUE_POSITIVE->TRUE_POSITIVE": 6
+    },
+    "CVE-2026-102276": {
+      "NEEDS_REVIEW->TRUE_POSITIVE": 1,
+      "TRUE_POSITIVE->FALSE_POSITIVE": 2,
+      "TRUE_POSITIVE->TRUE_POSITIVE": 11
+    },
+    "CVE-2026-102278": {
+      "NEEDS_REVIEW->TRUE_POSITIVE": 1,
+      "TRUE_POSITIVE->FALSE_POSITIVE": 2,
+      "TRUE_POSITIVE->TRUE_POSITIVE": 9
+    },
+    "CVE-2026-111181": {
+      "NEEDS_REVIEW->FALSE_POSITIVE": 1,
+      "NEEDS_REVIEW->TRUE_POSITIVE": 3,
+      "TRUE_POSITIVE->TRUE_POSITIVE": 8
+    },
+    "opt.appsecgate.rules.opengrep-community.lgpl.javascript.eval.rules_lgpl_javascript_eval_rule-yaml-deserialize": {
+      "TRUE_POSITIVE->FALSE_POSITIVE": 9
+    },
+    "CVE-2026-59873": {
+      "TRUE_POSITIVE->FALSE_POSITIVE": 1,
+      "TRUE_POSITIVE->TRUE_POSITIVE": 8
+    },
+    "CVE-2026-75604": {
+      "NEEDS_REVIEW->TRUE_POSITIVE": 2,
+      "TRUE_POSITIVE->FALSE_POSITIVE": 1,
+      "TRUE_POSITIVE->TRUE_POSITIVE": 5
+    },
+    "opt.appsecgate.rules.opengrep-community.lgpl.javascript.ssrf.rules_lgpl_javascript_ssrf_rule-node-ssrf": {
+      "NEEDS_REVIEW->FALSE_POSITIVE": 2,
+      "TRUE_POSITIVE->FALSE_POSITIVE": 6
+    },
+    "CVE-2026-101898": {
+      "NEEDS_REVIEW->TRUE_POSITIVE": 1,
+      "TRUE_POSITIVE->TRUE_POSITIVE": 6
+    },
+    "DS-0029": {
+      "TRUE_POSITIVE->FALSE_POSITIVE": 1,
+      "TRUE_POSITIVE->TRUE_POSITIVE": 6
+    },
+    "GHSA-2464-fhr4-w9xw": {
+      "NEEDS_REVIEW->TRUE_POSITIVE": 1,
+      "TRUE_POSITIVE->TRUE_POSITIVE": 6
+    },
+    "GHSA-2xp9-vwfh-vxw4": {
+      "NEEDS_REVIEW->TRUE_POSITIVE": 2,
+      "TRUE_POSITIVE->TRUE_POSITIVE": 5
+    },
+    "CVE-2026-101901": {
+      "NEEDS_REVIEW->TRUE_POSITIVE": 1,
+      "TRUE_POSITIVE->TRUE_POSITIVE": 5
+    },
+    "CVE-2026-63374": {
+      "NEEDS_REVIEW->TRUE_POSITIVE": 1,
+      "TRUE_POSITIVE->TRUE_POSITIVE": 4
+    },
+    "CVE-2026-112393": {
+      "NEEDS_REVIEW->TRUE_POSITIVE": 2,
+      "TRUE_POSITIVE->TRUE_POSITIVE": 3
+    },
+    "CVE-2026-112398": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 5
+    },
+    "CVE-2026-112403": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 5
+    },
+    "CVE-2025-7783": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 5
+    },
+    "DS-0031": {
+      "NEEDS_REVIEW->FALSE_POSITIVE": 1,
+      "TRUE_POSITIVE->FALSE_POSITIVE": 3
+    },
+    "CVE-2026-112900": {
+      "NEEDS_REVIEW->TRUE_POSITIVE": 1,
+      "TRUE_POSITIVE->TRUE_POSITIVE": 3
+    },
+    "CVE-2026-96639": {
+      "NEEDS_REVIEW->TRUE_POSITIVE": 1,
+      "TRUE_POSITIVE->TRUE_POSITIVE": 3
+    },
+    "GHSA-673q-mjm6-r5xr": {
+      "NEEDS_REVIEW->TRUE_POSITIVE": 1,
+      "TRUE_POSITIVE->TRUE_POSITIVE": 3
+    },
+    "GHSA-vcvr-r3jv-pc5j": {
+      "NEEDS_REVIEW->TRUE_POSITIVE": 1,
+      "TRUE_POSITIVE->TRUE_POSITIVE": 3
+    },
+    "CVE-2026-111767": {
+      "NEEDS_REVIEW->TRUE_POSITIVE": 1,
+      "TRUE_POSITIVE->TRUE_POSITIVE": 3
+    },
+    "CVE-2026-111768": {
+      "NEEDS_REVIEW->TRUE_POSITIVE": 1,
+      "TRUE_POSITIVE->TRUE_POSITIVE": 3
+    },
+    "CVE-2026-9277": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 4
+    },
+    "CVE-2026-13149": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 4
+    },
+    "CVE-2026-101916": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 3
+    },
+    "CVE-2026-109383": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 3
+    },
+    "CVE-2026-112942": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 3
+    },
+    "CVE-2026-14257": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 3
+    },
+    "CVE-2026-102422": {
+      "NEEDS_REVIEW->TRUE_POSITIVE": 1,
+      "TRUE_POSITIVE->TRUE_POSITIVE": 2
+    },
+    "GHSA-cg2g-xh64-v4q7": {
+      "NEEDS_REVIEW->TRUE_POSITIVE": 1,
+      "TRUE_POSITIVE->TRUE_POSITIVE": 2
+    },
+    "CVE-2026-104850": {
+      "NEEDS_REVIEW->TRUE_POSITIVE": 2,
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2025-58754": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 3
+    },
+    "CVE-2025-29927": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 3
+    },
+    "CVE-2026-73420": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 3
+    },
+    "CVE-2023-30533": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 3
+    },
+    "CVE-2024-22363": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 3
+    },
+    "CVE-2023-45133": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 3
+    },
+    "appsecgate-private-key-block": {
+      "NEEDS_REVIEW->FALSE_POSITIVE": 1,
+      "TRUE_POSITIVE->FALSE_POSITIVE": 2
+    },
+    "CVE-2025-47913": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 2
+    },
+    "CVE-2026-41242": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 2
+    },
+    "CVE-2024-45296": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 2
+    },
+    "CVE-2023-6572": {
+      "NEEDS_REVIEW->TRUE_POSITIVE": 1,
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2023-6730": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 2
+    },
+    "CVE-2024-1728": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 2
+    },
+    "CVE-2025-23042": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 2
+    },
+    "CVE-2023-51449": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 2
+    },
+    "CVE-2023-7018": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 2
+    },
+    "CVE-2024-0964": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 2
+    },
+    "CVE-2024-11392": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 2
+    },
+    "CVE-2024-11393": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 2
+    },
+    "CVE-2024-11394": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 2
+    },
+    "CVE-2026-21884": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 2
+    },
+    "CVE-2026-22029": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 2
+    },
+    "CVE-2026-23745": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 2
+    },
+    "CVE-2026-23950": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 2
+    },
+    "CVE-2025-67221": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 2
+    },
+    "CVE-2026-102268": {
+      "NEEDS_REVIEW->TRUE_POSITIVE": 1,
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "GHSA-6q48-6c7w-9gw2": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 2
+    },
+    "CVE-2026-112390": {
+      "NEEDS_REVIEW->TRUE_POSITIVE": 1,
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2026-112392": {
+      "NEEDS_REVIEW->TRUE_POSITIVE": 1,
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2021-44906": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 2
+    },
+    "CVE-2025-6545": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 2
+    },
+    "CVE-2025-59343": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 2
+    },
+    "CVE-2025-64756": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 2
+    },
+    "CVE-2026-12866": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 2
+    },
+    "CVE-2024-4367": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 2
+    },
+    "CVE-2026-4926": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 2
+    },
+    "CVE-2026-113872": {
+      "NEEDS_REVIEW->TRUE_POSITIVE": 1,
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2026-48779": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 2
+    },
+    "private-key": {
+      "TRUE_POSITIVE->FALSE_POSITIVE": 2
+    },
+    "CVE-2026-12143": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 2
+    },
+    "CVE-2025-55182": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 2
+    },
+    "CVE-2025-55184": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 2
+    },
+    "CVE-2026-13676": {
+      "NEEDS_REVIEW->TRUE_POSITIVE": 1,
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2026-16221": {
+      "NEEDS_REVIEW->TRUE_POSITIVE": 1,
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2025-71329": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 2
+    },
+    "CVE-2025-71330": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 2
+    },
+    "CVE-2026-114139": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 2
+    },
+    "opt.appsecgate.rules.opengrep-community.python.exec.python_exec_rule-subprocess-popen-shell-true": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2022-40897": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2024-6345": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2025-47273": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "GHSA-r277-6w6q-xmqw": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2024-45338": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2025-1975": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2025-22869": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2026-100349": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2026-100352": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2026-100354": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2026-109869": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2026-111755": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2026-111497": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2025-6176": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "GHSA-26w7-cxv4-gfx2": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2026-67213": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2026-67214": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2026-69152": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2026-73566": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2026-27699": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2026-102990": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2025-66418": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2025-66471": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2026-96760": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2025-62727": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2025-66416": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2026-102267": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2020-7769": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2021-23369": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2021-23383": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2021-3918": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2021-42740": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2025-6547": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2026-104846": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2026-59940": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2025-48387": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2026-102828": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2026-102829": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2026-61824": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2026-115905": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2026-102823": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2024-21538": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2026-26996": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2026-27903": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2026-27904": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2026-32141": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2026-33228": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "gcp-api-key": {
+      "TRUE_POSITIVE->FALSE_POSITIVE": 1
+    },
+    "CVE-2026-93749": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2026-102989": {
+      "NEEDS_REVIEW->TRUE_POSITIVE": 1
+    },
+    "CVE-2026-75899": {
+      "NEEDS_REVIEW->TRUE_POSITIVE": 1
+    },
+    "CVE-2026-75931": {
+      "NEEDS_REVIEW->TRUE_POSITIVE": 1
+    },
+    "CVE-2025-9288": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2022-25881": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2022-25883": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "GHSA-mrv2-3pqr-j5jr": {
+      "NEEDS_REVIEW->TRUE_POSITIVE": 1
+    },
+    "AWS-0104": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2026-33815": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2026-33816": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "GCP-0015": {
+      "TRUE_POSITIVE->FALSE_POSITIVE": 1
+    },
+    "GCP-0061": {
+      "TRUE_POSITIVE->FALSE_POSITIVE": 1
+    },
+    "CVE-2023-45311": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2021-32803": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2021-32804": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2021-37701": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2021-37712": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2021-37713": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2026-24842": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2026-41066": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2026-48818": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2026-49476": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2026-49477": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2026-54283": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2026-54466": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2024-21536": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2024-37890": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2024-4068": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2025-12816": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2025-66031": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2022-24999": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2026-29074": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2026-4800": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2026-59869": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2026-73088": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2026-73089": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2026-73650": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2026-84370": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2026-84375": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2026-24053": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2026-25725": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2026-33068": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2026-39861": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2023-50447": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2025-43859": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2023-37920": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2023-43804": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2025-59288": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2025-65945": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2026-118664": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2026-101894": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2026-53486": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2026-78676": {
+      "NEEDS_REVIEW->TRUE_POSITIVE": 1
+    },
+    "CVE-2026-111064": {
+      "NEEDS_REVIEW->TRUE_POSITIVE": 1
+    },
+    "CVE-2026-111066": {
+      "NEEDS_REVIEW->TRUE_POSITIVE": 1
+    },
+    "CVE-2026-112397": {
+      "NEEDS_REVIEW->TRUE_POSITIVE": 1
+    },
+    "github-pat": {
+      "NEEDS_REVIEW->FALSE_POSITIVE": 1
+    },
+    "DS-0001": {
+      "TRUE_POSITIVE->FALSE_POSITIVE": 1
+    },
+    "CVE-2026-102282": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "CVE-2026-41248": {
+      "NEEDS_REVIEW->TRUE_POSITIVE": 1
+    },
+    "CVE-2026-18446": {
+      "NEEDS_REVIEW->TRUE_POSITIVE": 1
+    },
+    "CVE-2026-54290": {
+      "NEEDS_REVIEW->TRUE_POSITIVE": 1
+    },
+    "CVE-2026-6321": {
+      "NEEDS_REVIEW->TRUE_POSITIVE": 1
+    },
+    "CVE-2026-48713": {
+      "TRUE_POSITIVE->TRUE_POSITIVE": 1
+    },
+    "opt.appsecgate.rules.opengrep-community.lgpl.javascript.eval.rules_lgpl_javascript_eval_rule-eval-nodejs": {
+      "NEEDS_REVIEW->FALSE_POSITIVE": 1
+    }
+  },
+  "tp_to_fp": {
+    "n": 93,
+    "by_reason": [
+      [
+        "auto: docs/tests/fixtures",
+        38
+      ],
+      [
+        "auto: непродакшн/архивный код",
+        13
+      ],
+      [
+        "human: имена переменных (*Key), не значения",
+        10
+      ],
+      [
+        "auto: плейсхолдер рядом со строкой",
+        9
+      ],
+      [
+        "human(sarif-explorer): FP",
+        6
+      ],
+      [
+        "human: маппинг имён папок, не секреты",
+        5
+      ],
+      [
+        "auto: devDependency brace-expansion",
+        4
+      ],
+      [
+        "human: пример ключа в комментарии",
+        1
+      ],
+      [
+        "auto: next 16.2.7 не ниже fixed 15.5.24",
+        1
+      ],
+      [
+        "human: тестовый файл",
+        1
+      ],
+      [
+        "human: ipv4_enabled=false — безопасная конфигурация",
+        1
+      ],
+      [
+        "human: ENV API_KEY= пустой дефолт, без материала",
+        1
+      ],
+      [
+        "auto: devDependency tar",
+        1
+      ],
+      [
+        "human: SSRF: фетч статей — назначение приложения",
+        1
+      ],
+      [
+        "human: SSRF: HEAD-проверка URL — назначение приложения",
+        1
+      ]
+    ],
+    "by_cause_bucket": [
+      [
+        "auto:non-production-path",
+        38
+      ],
+      [
+        "human:naming-not-secret-material",
+        17
+      ],
+      [
+        "auto:non-production-code",
+        13
+      ],
+      [
+        "auto:placeholder",
+        9
+      ],
+      [
+        "human-sarif-explorer:other",
+        6
+      ],
+      [
+        "auto:dependency-scope-dev",
+        5
+      ],
+      [
+        "human:by-design-functionality",
+        2
+      ],
+      [
+        "auto:fixed-version-not-vulnerable",
+        1
+      ],
+      [
+        "human:non-production-path",
+        1
+      ],
+      [
+        "human:safe-configuration",
+        1
+      ]
+    ],
+    "by_rule": [
+      [
+        "generic-api-key",
+        38
+      ],
+      [
+        "appsecgate-generic-password-assignment",
+        14
+      ],
+      [
+        "opt.appsecgate.rules.opengrep-community.lgpl.javascript.eval.rules_lgpl_javascript_eval_rule-yaml-deserialize",
+        9
+      ],
+      [
+        "DS-0002",
+        8
+      ],
+      [
+        "opt.appsecgate.rules.opengrep-community.lgpl.javascript.ssrf.rules_lgpl_javascript_ssrf_rule-node-ssrf",
+        6
+      ],
+      [
+        "DS-0031",
+        3
+      ],
+      [
+        "CVE-2026-102276",
+        2
+      ],
+      [
+        "CVE-2026-102278",
+        2
+      ],
+      [
+        "private-key",
+        2
+      ],
+      [
+        "appsecgate-private-key-block",
+        2
+      ],
+      [
+        "CVE-2026-75604",
+        1
+      ],
+      [
+        "gcp-api-key",
+        1
+      ],
+      [
+        "GCP-0015",
+        1
+      ],
+      [
+        "GCP-0061",
+        1
+      ],
+      [
+        "DS-0029",
+        1
+      ],
+      [
+        "DS-0001",
+        1
+      ],
+      [
+        "CVE-2026-59873",
+        1
+      ]
+    ],
+    "by_scanner": [
+      [
+        "gitleaks",
+        57
+      ],
+      [
+        "trivy",
+        21
+      ],
+      [
+        "semgrep",
+        15
+      ]
+    ],
+    "by_severity": [
+      [
+        "high",
+        87
+      ],
+      [
+        "critical",
+        5
+      ],
+      [
+        "medium",
+        1
+      ]
+    ]
+  },
+  "nr_to_tp_promotions": {
+    "n": 47,
+    "by_reason": [
+      [
+        "human: policy: lockfile-находки считаем TP",
+        27
+      ],
+      [
+        "auto: package-lock.json существует, доверяем trivy range-match",
+        14
+      ],
+      [
+        "auto: pnpm-lock.yaml существует, доверяем trivy range-match",
+        4
+      ],
+      [
+        "human(sarif-explorer): TP",
+        1
+      ],
+      [
+        "auto: requirements.txt существует, доверяем trivy range-match",
+        1
+      ]
+    ],
+    "by_cause_bucket": [
+      [
+        "human:policy-lockfile-tp",
+        27
+      ],
+      [
+        "auto:sca-lockfile-evidence",
+        19
+      ],
+      [
+        "human-sarif-explorer:other",
+        1
+      ]
+    ],
+    "by_rule": [
+      [
+        "CVE-2026-111181",
+        3
+      ],
+      [
+        "CVE-2026-75604",
+        2
+      ],
+      [
+        "CVE-2026-90711",
+        2
+      ],
+      [
+        "GHSA-2xp9-vwfh-vxw4",
+        2
+      ],
+      [
+        "CVE-2026-104850",
+        2
+      ],
+      [
+        "CVE-2026-112393",
+        2
+      ],
+      [
+        "generic-api-key",
+        1
+      ],
+      [
+        "GHSA-2464-fhr4-w9xw",
+        1
+      ],
+      [
+        "GHSA-673q-mjm6-r5xr",
+        1
+      ],
+      [
+        "GHSA-vcvr-r3jv-pc5j",
+        1
+      ],
+      [
+        "CVE-2026-102276",
+        1
+      ],
+      [
+        "CVE-2026-102422",
+        1
+      ],
+      [
+        "CVE-2026-102989",
+        1
+      ],
+      [
+        "CVE-2026-102278",
+        1
+      ],
+      [
+        "CVE-2026-75899",
+        1
+      ],
+      [
+        "CVE-2026-75931",
+        1
+      ],
+      [
+        "GHSA-cg2g-xh64-v4q7",
+        1
+      ],
+      [
+        "GHSA-mrv2-3pqr-j5jr",
+        1
+      ],
+      [
+        "CVE-2023-6572",
+        1
+      ],
+      [
+        "CVE-2026-101901",
+        1
+      ],
+      [
+        "CVE-2026-102268",
+        1
+      ],
+      [
+        "CVE-2026-63374",
+        1
+      ],
+      [
+        "CVE-2026-78676",
+        1
+      ],
+      [
+        "CVE-2026-112900",
+        1
+      ],
+      [
+        "CVE-2026-96639",
+        1
+      ],
+      [
+        "CVE-2026-111064",
+        1
+      ],
+      [
+        "CVE-2026-111066",
+        1
+      ],
+      [
+        "CVE-2026-112390",
+        1
+      ],
+      [
+        "CVE-2026-112392",
+        1
+      ],
+      [
+        "CVE-2026-112397",
+        1
+      ],
+      [
+        "CVE-2026-113872",
+        1
+      ],
+      [
+        "CVE-2026-41248",
+        1
+      ],
+      [
+        "CVE-2026-101898",
+        1
+      ],
+      [
+        "CVE-2026-111767",
+        1
+      ],
+      [
+        "CVE-2026-111768",
+        1
+      ],
+      [
+        "CVE-2026-13676",
+        1
+      ],
+      [
+        "CVE-2026-16221",
+        1
+      ],
+      [
+        "CVE-2026-18446",
+        1
+      ],
+      [
+        "CVE-2026-54290",
+        1
+      ],
+      [
+        "CVE-2026-6321",
+        1
+      ]
+    ],
+    "by_scanner": [
+      [
+        "trivy",
+        46
+      ],
+      [
+        "gitleaks",
+        1
+      ]
+    ],
+    "by_severity": [
+      [
+        "high",
+        26
+      ],
+      [
+        "critical",
+        21
+      ]
+    ]
+  },
+  "nr_to_fp": {
+    "n": 23,
+    "by_reason": [
+      [
+        "auto: docs/tests/fixtures",
+        11
+      ],
+      [
+        "human: тестовый файл",
+        3
+      ],
+      [
+        "human: маппинг имён папок, не секреты",
+        3
+      ],
+      [
+        "human: ENV *_MODE — не секрет",
+        1
+      ],
+      [
+        "auto: непродакшн-путь (website/)",
+        1
+      ],
+      [
+        "human(sarif-explorer): FP",
+        1
+      ],
+      [
+        "auto: непродакшн/архивный код",
+        1
+      ],
+      [
+        "human: eval-rule: в строке нет динамического eval, CLI-вызов by design",
+        1
+      ],
+      [
+        "human: SSRF: webhookUrl из конфига владельца",
+        1
+      ]
+    ],
+    "by_cause_bucket": [
+      [
+        "auto:non-production-path",
+        11
+      ],
+      [
+        "human:other",
+        3
+      ],
+      [
+        "human:non-production-path",
+        3
+      ],
+      [
+        "human:naming-not-secret-material",
+        3
+      ],
+      [
+        "auto:non-production-code",
+        2
+      ],
+      [
+        "human-sarif-explorer:other",
+        1
+      ]
+    ],
+    "by_rule": [
+      [
+        "generic-api-key",
+        10
+      ],
+      [
+        "appsecgate-generic-password-assignment",
+        6
+      ],
+      [
+        "opt.appsecgate.rules.opengrep-community.lgpl.javascript.ssrf.rules_lgpl_javascript_ssrf_rule-node-ssrf",
+        2
+      ],
+      [
+        "DS-0031",
+        1
+      ],
+      [
+        "CVE-2026-111181",
+        1
+      ],
+      [
+        "appsecgate-private-key-block",
+        1
+      ],
+      [
+        "github-pat",
+        1
+      ],
+      [
+        "opt.appsecgate.rules.opengrep-community.lgpl.javascript.eval.rules_lgpl_javascript_eval_rule-eval-nodejs",
+        1
+      ]
+    ],
+    "by_scanner": [
+      [
+        "gitleaks",
+        18
+      ],
+      [
+        "semgrep",
+        3
+      ],
+      [
+        "trivy",
+        2
+      ]
+    ],
+    "by_severity": [
+      [
+        "high",
+        22
+      ],
+      [
+        "critical",
+        1
+      ]
+    ]
+  },
+  "tp_to_fp_by_adjudicator": {
+    "auto": 66,
+    "human-sarif-explorer": 6,
+    "human": 21
+  },
+  "triage_reason_cause_taxonomy_all": [
+    [
+      "auto:sca-lockfile-evidence",
+      265
+    ],
+    [
+      "human:policy-lockfile-tp",
+      65
+    ],
+    [
+      "auto:non-production-path",
+      49
+    ],
+    [
+      "auto:other",
+      41
+    ],
+    [
+      "human-sarif-explorer:other",
+      23
+    ],
+    [
+      "human:naming-not-secret-material",
+      20
+    ],
+    [
+      "auto:non-production-code",
+      15
+    ],
+    [
+      "auto:placeholder",
+      9
+    ],
+    [
+      "human:other",
+      5
+    ],
+    [
+      "auto:dependency-scope-dev",
+      5
+    ],
+    [
+      "human:non-production-path",
+      4
+    ],
+    [
+      "human:by-design-functionality",
+      2
+    ],
+    [
+      "auto:fixed-version-not-vulnerable",
+      1
+    ],
+    [
+      "human:safe-configuration",
+      1
+    ]
+  ],
+  "triage_reason_top40_all": [
+    [
+      "human: policy: lockfile-находки считаем TP",
+      65
+    ],
+    [
+      "auto: package-lock.json существует, доверяем trivy range-match",
+      57
+    ],
+    [
+      "auto: docs/tests/fixtures",
+      49
+    ],
+    [
+      "auto: pnpm-lock.yaml существует, доверяем trivy range-match",
+      22
+    ],
+    [
+      "auto: prod-зависимость brace-expansion в lockfile",
+      18
+    ],
+    [
+      "human(sarif-explorer): TP",
+      16
+    ],
+    [
+      "auto: непродакшн/архивный код",
+      14
+    ],
+    [
+      "human: имена переменных (*Key), не значения",
+      10
+    ],
+    [
+      "auto: плейсхолдер рядом со строкой",
+      9
+    ],
+    [
+      "auto: prod-зависимость axios в lockfile",
+      9
+    ],
+    [
+      "human: маппинг имён папок, не секреты",
+      8
+    ],
+    [
+      "human(sarif-explorer): FP",
+      7
+    ],
+    [
+      "auto: prod-зависимость body-parser в lockfile",
+      7
+    ],
+    [
+      "auto: prod-зависимость brace-expansion (pnpm)",
+      7
+    ],
+    [
+      "auto: pillow запинен в requirements.txt, 11.3.0 < 13.0.0",
+      7
+    ],
+    [
+      "auto: prod-зависимость proxy-addr в lockfile",
+      6
+    ],
+    [
+      "auto: prod-зависимость tar в lockfile",
+      5
+    ],
+    [
+      "auto: prod-зависимость undici в lockfile",
+      4
+    ],
+    [
+      "human: тестовый файл",
+      4
+    ],
+    [
+      "auto: devDependency brace-expansion",
+      4
+    ],
+    [
+      "auto: прямая зависимость github.com/getkin/kin-openapi в go.mod, версия не сверена",
+      3
+    ],
+    [
+      "auto: go.mod существует, доверяем trivy range-match",
+      3
+    ],
+    [
+      "auto: прямая зависимость golang.org/x/crypto в go.mod, версия не сверена",
+      3
+    ],
+    [
+      "auto: transformers запинен в requirements.txt, 4.30.1 < 4.48.0",
+      3
+    ],
+    [
+      "auto: prod-зависимость proxy-addr (pnpm)",
+      3
+    ],
+    [
+      "auto: prod-зависимость axios (pnpm)",
+      3
+    ],
+    [
+      "auto: prod-зависимость next в lockfile",
+      3
+    ],
+    [
+      "auto: prod-зависимость form-data в lockfile",
+      3
+    ],
+    [
+      "auto: prod-зависимость tar-fs в lockfile",
+      3
+    ],
+    [
+      "auto: prod-зависимость Next.js (pnpm)",
+      3
+    ],
+    [
+      "auto: prod-зависимость minimatch в lockfile",
+      3
+    ],
+    [
+      "auto: Pillow запинен в requirements.txt, 9.5.0 < 13.0.0",
+      3
+    ],
+    [
+      "auto: transformers запинен в requirements.txt, 4.26.0 < 4.48.0",
+      3
+    ],
+    [
+      "auto: prod-зависимость image-size в lockfile",
+      3
+    ],
+    [
+      "auto: prod-зависимость protobufjs в lockfile",
+      2
+    ],
+    [
+      "auto: prod-зависимость path-to-regexp (pnpm)",
+      2
+    ],
+    [
+      "auto: transformers запинен в requirements.txt, 4.30.1 < 4.36.0",
+      2
+    ],
+    [
+      "auto: prod-зависимость shell-quote (pnpm)",
+      2
+    ],
+    [
+      "auto: prod-зависимость dompurify (pnpm)",
+      2
+    ],
+    [
+      "auto: prod-зависимость basic-ftp в lockfile",
+      2
+    ]
+  ],
+  "human_reviewed_rows": 23,
+  "sarif_explorer_rows": 23
+}

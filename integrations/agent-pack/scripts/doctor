@@ -1,0 +1,11 @@
+#!/usr/bin/env python3
+"""AppSecGate Agent Pack deterministic doctor (ADR-0022 §6)."""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from pack.cli import doctor_main
+
+if __name__ == "__main__":
+    raise SystemExit(doctor_main())

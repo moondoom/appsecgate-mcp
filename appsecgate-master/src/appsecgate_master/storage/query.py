@@ -7,14 +7,35 @@ from typing import Any
 
 from appsecgate_master.storage.db import Database
 
-_VIEWS = {"v_triage_verdicts", "v_triage_knowledge", "v_cve", "v_cve_affected"}
+_VIEWS = {
+    "v_triage_verdicts",
+    "v_triage_knowledge",
+    "v_cve",
+    "v_cve_affected",
+    # Operational views (0.2.0): findings/status, suppressions, scan runs,
+    # gate policy. Project-scoped; колонки — curated allowlist
+    # (storage/stores/operational.py).
+    "v_findings",
+    "v_suppressions",
+    "v_scan_runs",
+    "v_gate_policy",
+}
+# Views с колонкой project_key: SQLite-изоляция — инъекция предиката
+# (PG изолирует RLS через security_invoker views). Глобальные справочники
+# (v_triage_knowledge, v_cve*) предикат не получают.
+_PROJECT_SCOPED = {
+    "v_triage_verdicts",
+    "v_findings",
+    "v_suppressions",
+    "v_scan_runs",
+    "v_gate_policy",
+}
 _FORBIDDEN = re.compile(
     r"\b(ATTACH|DETACH|PRAGMA|CREATE|DROP|ALTER|INSERT|UPDATE|DELETE|REPLACE|"
     r"VACUUM|REINDEX|BEGIN|COMMIT|ROLLBACK|SAVEPOINT)\b",
     re.IGNORECASE,
 )
 _LIMIT = re.compile(r"\bLIMIT\b", re.IGNORECASE)
-_TAIL = re.compile(r"\b(GROUP\s+BY|ORDER\s+BY|LIMIT|HAVING)\b", re.IGNORECASE)
 _TABLE = re.compile(r"\b(?:FROM|JOIN)\s+([A-Za-z_][A-Za-z0-9_]*)", re.IGNORECASE)
 _SAFE_PROJECT = re.compile(r"^[A-Za-z0-9_.:-]+$")
 _SAFE_CUTOFF = re.compile(r"^[0-9T:+.Z-]+$")
@@ -27,7 +48,7 @@ def _validate(sql: str) -> set[str]:
         raise ValueError("statement contains a forbidden keyword")
     views = {item.lower() for item in _TABLE.findall(sql)}
     if not views or not views.issubset(_VIEWS):
-        raise ValueError("only whitelisted knowledge views are allowed")
+        raise ValueError("only whitelisted views are allowed")
     if re.search(r"\b(?:FROM|JOIN)\s*\(", sql, re.IGNORECASE):
         raise ValueError("subqueries are not allowed")
     return views
@@ -38,23 +59,25 @@ def _finalize(sql: str, views: set[str], project: str, cutoff: str | None) -> st
         raise ValueError("invalid project key")
     if cutoff is not None and not _SAFE_CUTOFF.fullmatch(cutoff):
         raise ValueError("invalid knowledge cutoff")
-    conditions: list[str] = []
-    if "v_triage_verdicts" in views:
-        conditions.append(f"project_key = '{project}'")
-    if cutoff and views.intersection({"v_triage_verdicts", "v_triage_knowledge"}):
-        conditions.append(f"at <= '{cutoff}'")
     result = sql.strip()
-    if conditions:
-        predicate = " AND ".join(conditions)
-        where = re.search(r"\bWHERE\b", result, re.IGNORECASE)
-        tail = _TAIL.search(result, where.end() if where else 0)
-        if where:
-            end = tail.start() if tail else len(result)
-            existing = result[where.end() : end].strip()
-            result = f"{result[: where.end()]} {predicate} AND ({existing}) {result[end:]}"
-        else:
-            end = tail.start() if tail else len(result)
-            result = f"{result[:end]} WHERE {predicate} {result[end:]}"
+    # Пер-view подзапросы: предикаты изоляции/cutoff применяются к view
+    # до проекции пользователя и не зависят от структуры запроса
+    # (GROUP BY, FILTER (WHERE ...), LIMIT внутри — не проблема).
+    for view in sorted(views):
+        view_conditions: list[str] = []
+        if view in _PROJECT_SCOPED:
+            view_conditions.append(f"project_key = '{project}'")
+        if cutoff and view in {"v_triage_verdicts", "v_triage_knowledge"}:
+            view_conditions.append(f"at <= '{cutoff}'")
+        if not view_conditions:
+            continue
+        predicate = " AND ".join(view_conditions)
+        result = re.sub(
+            rf"\b(FROM|JOIN)\s+{view}\b",
+            rf"\1 (SELECT * FROM {view} WHERE {predicate}) {view}",
+            result,
+            flags=re.IGNORECASE,
+        )
     if not _LIMIT.search(result):
         result += " LIMIT 1000"
     return result

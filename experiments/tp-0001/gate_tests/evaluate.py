@@ -50,7 +50,11 @@ def evaluate(model: str) -> dict[str, bool]:
         )
     if enabled("t04"):
         report, exit_code = load(f"{PREFIX}-{model}-t04")
-        results["T-04"] = exit_code == 2 and report["exit_reason"] == "infrastructure_error"
+        results["T-04"] = (
+            exit_code == 2
+            and report["exit_reason"] == "sync_error"
+            and any("sync failed" in warning for warning in report.get("warnings", []))
+        )
     if enabled("t05"):
         report, exit_code = load(f"{PREFIX}-{model}-t05b")
         results["T-05"] = exit_code == 0 and not report["GateSummary"]["should_fail"]

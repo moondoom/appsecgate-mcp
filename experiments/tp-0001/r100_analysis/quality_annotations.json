@@ -1,0 +1,905 @@
+{
+  "n_annotations_in_file": 25,
+  "status_distribution": {
+    "marked-useful(TP)": 6,
+    "marked-false-positive": 19
+  },
+  "annotations": [
+    {
+      "key": "0|0",
+      "status_code": 2,
+      "status": "marked-false-positive",
+      "comment": "",
+      "current_result": {
+        "rule": "gitleaks/generic-api-key",
+        "uri": "experiments/tp-0001/repos/3d-resources/assets/js/analytics.js",
+        "line": 13,
+        "triage": "TRUE_POSITIVE",
+        "triage_reason": "human(sarif-explorer): TP; было: human: хардкод hex-токена в клиентском JS"
+      },
+      "index_valid_in_current_sarif": true,
+      "candidate_trail_rows": [
+        {
+          "rule": "generic-api-key",
+          "file": "assets/js/analytics.js",
+          "line": 13,
+          "model_verdict": "TRUE_POSITIVE",
+          "final": "TRUE_POSITIVE",
+          "reason": "human(sarif-explorer): TP; было: human: хардкод hex-токена в клиентском JS"
+        }
+      ]
+    },
+    {
+      "key": "1|0",
+      "status_code": 2,
+      "status": "marked-false-positive",
+      "comment": "",
+      "current_result": {
+        "rule": "semgrep/opt.appsecgate.rules.opengrep-community.python.exec.python_exec_rule-subprocess-popen-shell-true",
+        "uri": "experiments/tp-0001/repos/AIWriteX/src/ai_write_x/utils/utils.py",
+        "line": 305,
+        "triage": "TRUE_POSITIVE",
+        "triage_reason": "human(sarif-explorer): TP; было: human: shell=True с локальным путём — реальный риск, правило сработало верно"
+      },
+      "index_valid_in_current_sarif": true,
+      "candidate_trail_rows": [
+        {
+          "rule": "opt.appsecgate.rules.opengrep-community.python.exec.python_exec_rule-subprocess-popen-shell-true",
+          "file": "src/ai_write_x/utils/utils.py",
+          "line": 305,
+          "model_verdict": "TRUE_POSITIVE",
+          "final": "TRUE_POSITIVE",
+          "reason": "human(sarif-explorer): TP; было: human: shell=True с локальным путём — реальный риск, правило сработало верно"
+        }
+      ]
+    },
+    {
+      "key": "3|0",
+      "status_code": 2,
+      "status": "marked-false-positive",
+      "comment": "",
+      "current_result": {
+        "rule": "trivy/DS-0002",
+        "uri": "experiments/tp-0001/repos/AzuraCast/Dockerfile",
+        "line": 182,
+        "triage": "TRUE_POSITIVE",
+        "triage_reason": "human(sarif-explorer): TP; было: human: USER root в конечном образе"
+      },
+      "index_valid_in_current_sarif": true,
+      "candidate_trail_rows": [
+        {
+          "rule": "appsecgate-generic-password-assignment",
+          "file": "Dockerfile",
+          "line": 115,
+          "model_verdict": "TRUE_POSITIVE",
+          "final": "FALSE_POSITIVE",
+          "reason": "human(sarif-explorer): FP; было: human: дефолтный пароль MySQL в образе"
+        },
+        {
+          "rule": "appsecgate-generic-password-assignment",
+          "file": "backend/src/Entity/Enums/LoginTokenTypes.php",
+          "line": 12,
+          "model_verdict": "TRUE_POSITIVE",
+          "final": "FALSE_POSITIVE",
+          "reason": "human(sarif-explorer): FP; было: human: секрет: правдоподобный материал"
+        },
+        {
+          "rule": "appsecgate-generic-password-assignment",
+          "file": "backend/src/Environment.php",
+          "line": 73,
+          "model_verdict": "TRUE_POSITIVE",
+          "final": "FALSE_POSITIVE",
+          "reason": "human(sarif-explorer): FP; было: human: секрет: правдоподобный материал"
+        },
+        {
+          "rule": "DS-0002",
+          "file": "Dockerfile",
+          "line": 182,
+          "model_verdict": "TRUE_POSITIVE",
+          "final": "TRUE_POSITIVE",
+          "reason": "human(sarif-explorer): TP; было: human: USER root в конечном образе"
+        }
+      ]
+    },
+    {
+      "key": "3|1",
+      "status_code": 1,
+      "status": "marked-useful(TP)",
+      "comment": "",
+      "index_valid_in_current_sarif": false,
+      "run_repos": [
+        "AzuraCast"
+      ],
+      "candidate_trail_rows": [
+        {
+          "rule": "appsecgate-generic-password-assignment",
+          "file": "Dockerfile",
+          "line": 115,
+          "model_verdict": "TRUE_POSITIVE",
+          "final": "FALSE_POSITIVE",
+          "reason": "human(sarif-explorer): FP; было: human: дефолтный пароль MySQL в образе"
+        },
+        {
+          "rule": "appsecgate-generic-password-assignment",
+          "file": "backend/src/Entity/Enums/LoginTokenTypes.php",
+          "line": 12,
+          "model_verdict": "TRUE_POSITIVE",
+          "final": "FALSE_POSITIVE",
+          "reason": "human(sarif-explorer): FP; было: human: секрет: правдоподобный материал"
+        },
+        {
+          "rule": "appsecgate-generic-password-assignment",
+          "file": "backend/src/Environment.php",
+          "line": 73,
+          "model_verdict": "TRUE_POSITIVE",
+          "final": "FALSE_POSITIVE",
+          "reason": "human(sarif-explorer): FP; было: human: секрет: правдоподобный материал"
+        },
+        {
+          "rule": "DS-0002",
+          "file": "Dockerfile",
+          "line": 182,
+          "model_verdict": "TRUE_POSITIVE",
+          "final": "TRUE_POSITIVE",
+          "reason": "human(sarif-explorer): TP; было: human: USER root в конечном образе"
+        }
+      ]
+    },
+    {
+      "key": "3|2",
+      "status_code": 1,
+      "status": "marked-useful(TP)",
+      "comment": "",
+      "index_valid_in_current_sarif": false,
+      "run_repos": [
+        "AzuraCast"
+      ],
+      "candidate_trail_rows": [
+        {
+          "rule": "appsecgate-generic-password-assignment",
+          "file": "Dockerfile",
+          "line": 115,
+          "model_verdict": "TRUE_POSITIVE",
+          "final": "FALSE_POSITIVE",
+          "reason": "human(sarif-explorer): FP; было: human: дефолтный пароль MySQL в образе"
+        },
+        {
+          "rule": "appsecgate-generic-password-assignment",
+          "file": "backend/src/Entity/Enums/LoginTokenTypes.php",
+          "line": 12,
+          "model_verdict": "TRUE_POSITIVE",
+          "final": "FALSE_POSITIVE",
+          "reason": "human(sarif-explorer): FP; было: human: секрет: правдоподобный материал"
+        },
+        {
+          "rule": "appsecgate-generic-password-assignment",
+          "file": "backend/src/Environment.php",
+          "line": 73,
+          "model_verdict": "TRUE_POSITIVE",
+          "final": "FALSE_POSITIVE",
+          "reason": "human(sarif-explorer): FP; было: human: секрет: правдоподобный материал"
+        },
+        {
+          "rule": "DS-0002",
+          "file": "Dockerfile",
+          "line": 182,
+          "model_verdict": "TRUE_POSITIVE",
+          "final": "TRUE_POSITIVE",
+          "reason": "human(sarif-explorer): TP; было: human: USER root в конечном образе"
+        }
+      ]
+    },
+    {
+      "key": "3|3",
+      "status_code": 2,
+      "status": "marked-false-positive",
+      "comment": "",
+      "index_valid_in_current_sarif": false,
+      "run_repos": [
+        "AzuraCast"
+      ],
+      "candidate_trail_rows": [
+        {
+          "rule": "appsecgate-generic-password-assignment",
+          "file": "Dockerfile",
+          "line": 115,
+          "model_verdict": "TRUE_POSITIVE",
+          "final": "FALSE_POSITIVE",
+          "reason": "human(sarif-explorer): FP; было: human: дефолтный пароль MySQL в образе"
+        },
+        {
+          "rule": "appsecgate-generic-password-assignment",
+          "file": "backend/src/Entity/Enums/LoginTokenTypes.php",
+          "line": 12,
+          "model_verdict": "TRUE_POSITIVE",
+          "final": "FALSE_POSITIVE",
+          "reason": "human(sarif-explorer): FP; было: human: секрет: правдоподобный материал"
+        },
+        {
+          "rule": "appsecgate-generic-password-assignment",
+          "file": "backend/src/Environment.php",
+          "line": 73,
+          "model_verdict": "TRUE_POSITIVE",
+          "final": "FALSE_POSITIVE",
+          "reason": "human(sarif-explorer): FP; было: human: секрет: правдоподобный материал"
+        },
+        {
+          "rule": "DS-0002",
+          "file": "Dockerfile",
+          "line": 182,
+          "model_verdict": "TRUE_POSITIVE",
+          "final": "TRUE_POSITIVE",
+          "reason": "human(sarif-explorer): TP; было: human: USER root в конечном образе"
+        }
+      ]
+    },
+    {
+      "key": "7|0",
+      "status_code": 2,
+      "status": "marked-false-positive",
+      "comment": "",
+      "current_result": {
+        "rule": "trivy/DS-0002",
+        "uri": "experiments/tp-0001/repos/FractalCore/Dockerfile",
+        "line": 1,
+        "triage": "TRUE_POSITIVE",
+        "triage_reason": "human(sarif-explorer): TP; было: human: нет USER — контейнер под root"
+      },
+      "index_valid_in_current_sarif": true,
+      "candidate_trail_rows": [
+        {
+          "rule": "DS-0002",
+          "file": "Dockerfile",
+          "line": 1,
+          "model_verdict": "TRUE_POSITIVE",
+          "final": "TRUE_POSITIVE",
+          "reason": "human(sarif-explorer): TP; было: human: нет USER — контейнер под root"
+        }
+      ]
+    },
+    {
+      "key": "14|0",
+      "status_code": 2,
+      "status": "marked-false-positive",
+      "comment": "",
+      "current_result": {
+        "rule": "gitleaks/generic-api-key",
+        "uri": "experiments/tp-0001/repos/Rackula/api/wrangler.jsonc",
+        "line": 83,
+        "triage": "TRUE_POSITIVE",
+        "triage_reason": "human(sarif-explorer): TP; было: human: секрет: правдоподобный материал"
+      },
+      "index_valid_in_current_sarif": true,
+      "candidate_trail_rows": [
+        {
+          "rule": "generic-api-key",
+          "file": "api/wrangler.jsonc",
+          "line": 83,
+          "model_verdict": "NEEDS_REVIEW",
+          "final": "TRUE_POSITIVE",
+          "reason": "human(sarif-explorer): TP; было: human: секрет: правдоподобный материал"
+        }
+      ]
+    },
+    {
+      "key": "15|0",
+      "status_code": 1,
+      "status": "marked-useful(TP)",
+      "comment": "",
+      "current_result": {
+        "rule": "trivy/DS-0029",
+        "uri": "experiments/tp-0001/repos/RedPajama-Data/app/Dockerfile",
+        "line": 5,
+        "triage": "TRUE_POSITIVE",
+        "triage_reason": "human(sarif-explorer): TP; было: human: apt без pin/cleanup (lint IaC)"
+      },
+      "index_valid_in_current_sarif": true,
+      "candidate_trail_rows": [
+        {
+          "rule": "DS-0002",
+          "file": "app/Dockerfile",
+          "line": 1,
+          "model_verdict": "TRUE_POSITIVE",
+          "final": "FALSE_POSITIVE",
+          "reason": "human(sarif-explorer): FP; было: human: нет USER — контейнер под root"
+        },
+        {
+          "rule": "DS-0029",
+          "file": "app/Dockerfile",
+          "line": 5,
+          "model_verdict": "TRUE_POSITIVE",
+          "final": "TRUE_POSITIVE",
+          "reason": "human(sarif-explorer): TP; было: human: apt без pin/cleanup (lint IaC)"
+        }
+      ]
+    },
+    {
+      "key": "15|1",
+      "status_code": 2,
+      "status": "marked-false-positive",
+      "comment": "",
+      "index_valid_in_current_sarif": false,
+      "run_repos": [
+        "RedPajama-Data"
+      ],
+      "candidate_trail_rows": [
+        {
+          "rule": "DS-0002",
+          "file": "app/Dockerfile",
+          "line": 1,
+          "model_verdict": "TRUE_POSITIVE",
+          "final": "FALSE_POSITIVE",
+          "reason": "human(sarif-explorer): FP; было: human: нет USER — контейнер под root"
+        },
+        {
+          "rule": "DS-0029",
+          "file": "app/Dockerfile",
+          "line": 5,
+          "model_verdict": "TRUE_POSITIVE",
+          "final": "TRUE_POSITIVE",
+          "reason": "human(sarif-explorer): TP; было: human: apt без pin/cleanup (lint IaC)"
+        }
+      ]
+    },
+    {
+      "key": "21|0",
+      "status_code": 2,
+      "status": "marked-false-positive",
+      "comment": "",
+      "current_result": {
+        "rule": "trivy/DS-0002",
+        "uri": "experiments/tp-0001/repos/aitextgen/Dockerfile",
+        "line": 1,
+        "triage": "TRUE_POSITIVE",
+        "triage_reason": "human(sarif-explorer): TP; было: human: нет USER — контейнер под root"
+      },
+      "index_valid_in_current_sarif": true,
+      "candidate_trail_rows": [
+        {
+          "rule": "DS-0002",
+          "file": "Dockerfile",
+          "line": 1,
+          "model_verdict": "TRUE_POSITIVE",
+          "final": "TRUE_POSITIVE",
+          "reason": "human(sarif-explorer): TP; было: human: нет USER — контейнер под root"
+        },
+        {
+          "rule": "DS-0029",
+          "file": "Dockerfile",
+          "line": 3,
+          "model_verdict": "TRUE_POSITIVE",
+          "final": "TRUE_POSITIVE",
+          "reason": "human(sarif-explorer): TP; было: human: apt без pin/cleanup (lint IaC)"
+        }
+      ]
+    },
+    {
+      "key": "21|1",
+      "status_code": 2,
+      "status": "marked-false-positive",
+      "comment": "",
+      "current_result": {
+        "rule": "trivy/DS-0029",
+        "uri": "experiments/tp-0001/repos/aitextgen/Dockerfile",
+        "line": 3,
+        "triage": "TRUE_POSITIVE",
+        "triage_reason": "human(sarif-explorer): TP; было: human: apt без pin/cleanup (lint IaC)"
+      },
+      "index_valid_in_current_sarif": true,
+      "candidate_trail_rows": [
+        {
+          "rule": "DS-0002",
+          "file": "Dockerfile",
+          "line": 1,
+          "model_verdict": "TRUE_POSITIVE",
+          "final": "TRUE_POSITIVE",
+          "reason": "human(sarif-explorer): TP; было: human: нет USER — контейнер под root"
+        },
+        {
+          "rule": "DS-0029",
+          "file": "Dockerfile",
+          "line": 3,
+          "model_verdict": "TRUE_POSITIVE",
+          "final": "TRUE_POSITIVE",
+          "reason": "human(sarif-explorer): TP; было: human: apt без pin/cleanup (lint IaC)"
+        }
+      ]
+    },
+    {
+      "key": "23|0",
+      "status_code": 2,
+      "status": "marked-false-positive",
+      "comment": "",
+      "current_result": {
+        "rule": "gitleaks/generic-api-key",
+        "uri": "experiments/tp-0001/repos/awesome-vibecoded-apps/site/build.py",
+        "line": 28,
+        "triage": "TRUE_POSITIVE",
+        "triage_reason": "human(sarif-explorer): TP; было: human: реальный IndexNow API key в коде"
+      },
+      "index_valid_in_current_sarif": true,
+      "candidate_trail_rows": [
+        {
+          "rule": "generic-api-key",
+          "file": "site/build.py",
+          "line": 28,
+          "model_verdict": "TRUE_POSITIVE",
+          "final": "TRUE_POSITIVE",
+          "reason": "human(sarif-explorer): TP; было: human: реальный IndexNow API key в коде"
+        }
+      ]
+    },
+    {
+      "key": "27|0",
+      "status_code": 1,
+      "status": "marked-useful(TP)",
+      "comment": "",
+      "current_result": {
+        "rule": "trivy/CVE-2026-111181",
+        "uri": "experiments/tp-0001/repos/claude-code-skills/peer-message/runtime/package-lock.json",
+        "line": 1,
+        "triage": "TRUE_POSITIVE",
+        "triage_reason": "auto: package-lock.json существует, доверяем trivy range-match"
+      },
+      "index_valid_in_current_sarif": true,
+      "candidate_trail_rows": [
+        {
+          "rule": "generic-api-key",
+          "file": "douban-skill/scripts/douban-frodo-export.py",
+          "line": 38,
+          "model_verdict": "NEEDS_REVIEW",
+          "final": "FALSE_POSITIVE",
+          "reason": "human(sarif-explorer): FP; было: human: хардкод API key + HMAC secret"
+        }
+      ]
+    },
+    {
+      "key": "35|0",
+      "status_code": 2,
+      "status": "marked-false-positive",
+      "comment": "",
+      "current_result": {
+        "rule": "trivy/DS-0002",
+        "uri": "experiments/tp-0001/repos/go-whatsapp-web-multidevice/docker/golang.Dockerfile",
+        "line": 38,
+        "triage": "TRUE_POSITIVE",
+        "triage_reason": "human(sarif-explorer): TP; было: human: USER root в entrypoint-образе"
+      },
+      "index_valid_in_current_sarif": true,
+      "candidate_trail_rows": [
+        {
+          "rule": "DS-0002",
+          "file": "docker/golang.Dockerfile",
+          "line": 38,
+          "model_verdict": "TRUE_POSITIVE",
+          "final": "TRUE_POSITIVE",
+          "reason": "human(sarif-explorer): TP; было: human: USER root в entrypoint-образе"
+        }
+      ]
+    },
+    {
+      "key": "38|0",
+      "status_code": 1,
+      "status": "marked-useful(TP)",
+      "comment": "",
+      "current_result": {
+        "rule": "gitleaks/generic-api-key",
+        "uri": "experiments/tp-0001/repos/ntfy/ntfy/backends/prowl.py",
+        "line": 5,
+        "triage": "TRUE_POSITIVE",
+        "triage_reason": "human(sarif-explorer): TP; было: human: хардкод Prowl API key"
+      },
+      "index_valid_in_current_sarif": true,
+      "candidate_trail_rows": [
+        {
+          "rule": "generic-api-key",
+          "file": "ntfy/backends/prowl.py",
+          "line": 5,
+          "model_verdict": "TRUE_POSITIVE",
+          "final": "TRUE_POSITIVE",
+          "reason": "human(sarif-explorer): TP; было: human: хардкод Prowl API key"
+        }
+      ]
+    },
+    {
+      "key": "38|1",
+      "status_code": 1,
+      "status": "marked-useful(TP)",
+      "comment": "",
+      "index_valid_in_current_sarif": false,
+      "run_repos": [
+        "ntfy"
+      ],
+      "candidate_trail_rows": [
+        {
+          "rule": "generic-api-key",
+          "file": "ntfy/backends/prowl.py",
+          "line": 5,
+          "model_verdict": "TRUE_POSITIVE",
+          "final": "TRUE_POSITIVE",
+          "reason": "human(sarif-explorer): TP; было: human: хардкод Prowl API key"
+        }
+      ]
+    },
+    {
+      "key": "39|0",
+      "status_code": 2,
+      "status": "marked-false-positive",
+      "comment": "",
+      "current_result": {
+        "rule": "trivy/CVE-2026-90711",
+        "uri": "experiments/tp-0001/repos/open-claude-cowork/package-lock.json",
+        "line": 1,
+        "triage": "TRUE_POSITIVE",
+        "triage_reason": "auto: prod-зависимость proxy-addr в lockfile"
+      },
+      "index_valid_in_current_sarif": true,
+      "candidate_trail_rows": []
+    },
+    {
+      "key": "45|0",
+      "status_code": 2,
+      "status": "marked-false-positive",
+      "comment": "",
+      "current_result": {
+        "rule": "trivy/CVE-2026-59873",
+        "uri": "experiments/tp-0001/repos/poml/package-lock.json",
+        "line": 1,
+        "triage": "TRUE_POSITIVE",
+        "triage_reason": "auto: prod-зависимость tar в lockfile"
+      },
+      "index_valid_in_current_sarif": true,
+      "candidate_trail_rows": []
+    },
+    {
+      "key": "45|3",
+      "status_code": 2,
+      "status": "marked-false-positive",
+      "comment": "",
+      "current_result": {
+        "rule": "trivy/CVE-2024-22363",
+        "uri": "experiments/tp-0001/repos/poml/package-lock.json",
+        "line": 1,
+        "triage": "TRUE_POSITIVE",
+        "triage_reason": "auto: package-lock.json существует, доверяем trivy range-match"
+      },
+      "index_valid_in_current_sarif": true,
+      "candidate_trail_rows": []
+    },
+    {
+      "key": "45|4",
+      "status_code": 2,
+      "status": "marked-false-positive",
+      "comment": "",
+      "current_result": {
+        "rule": "trivy/CVE-2024-22363",
+        "uri": "experiments/tp-0001/repos/poml/packages/poml-browser/package-lock.json",
+        "line": 1,
+        "triage": "TRUE_POSITIVE",
+        "triage_reason": "auto: package-lock.json существует, доверяем trivy range-match"
+      },
+      "index_valid_in_current_sarif": true,
+      "candidate_trail_rows": []
+    },
+    {
+      "key": "45|5",
+      "status_code": 2,
+      "status": "marked-false-positive",
+      "comment": "",
+      "current_result": {
+        "rule": "trivy/CVE-2024-4367",
+        "uri": "experiments/tp-0001/repos/poml/package-lock.json",
+        "line": 1,
+        "triage": "TRUE_POSITIVE",
+        "triage_reason": "auto: prod-зависимость pdfjs-dist в lockfile"
+      },
+      "index_valid_in_current_sarif": true,
+      "candidate_trail_rows": []
+    },
+    {
+      "key": "45|6",
+      "status_code": 2,
+      "status": "marked-false-positive",
+      "comment": "",
+      "current_result": {
+        "rule": "trivy/CVE-2026-109383",
+        "uri": "experiments/tp-0001/repos/poml/package-lock.json",
+        "line": 1,
+        "triage": "TRUE_POSITIVE",
+        "triage_reason": "auto: prod-зависимость undici в lockfile"
+      },
+      "index_valid_in_current_sarif": true,
+      "candidate_trail_rows": []
+    },
+    {
+      "key": "54|0",
+      "status_code": 2,
+      "status": "marked-false-positive",
+      "comment": "",
+      "current_result": {
+        "rule": "trivy/CVE-2023-50447",
+        "uri": "experiments/tp-0001/repos/whisper-writer/requirements.txt",
+        "line": 1,
+        "triage": "TRUE_POSITIVE",
+        "triage_reason": "auto: Pillow запинен в requirements.txt, 9.5.0 < 10.2.0"
+      },
+      "index_valid_in_current_sarif": true,
+      "candidate_trail_rows": []
+    },
+    {
+      "key": "56|0",
+      "status_code": 2,
+      "status": "marked-false-positive",
+      "comment": "",
+      "current_result": {
+        "rule": "trivy/CVE-2026-59873",
+        "uri": "experiments/tp-0001/repos/youtube-automation-agent/package-lock.json",
+        "line": 1,
+        "triage": "TRUE_POSITIVE",
+        "triage_reason": "auto: prod-зависимость tar в lockfile"
+      },
+      "index_valid_in_current_sarif": true,
+      "candidate_trail_rows": []
+    }
+  ],
+  "annotation_keys_invalid_in_current_sarif": [
+    "3|1",
+    "3|2",
+    "3|3",
+    "15|1",
+    "38|1"
+  ],
+  "triage_sarif_explorer_rows": {
+    "n": 23,
+    "final_tp": 16,
+    "final_fp": 7,
+    "corrections_tp_to_fp": [
+      {
+        "repo": "AzuraCast",
+        "rule": "appsecgate-generic-password-assignment",
+        "file": "Dockerfile",
+        "line": 115,
+        "model_verdict": "TRUE_POSITIVE",
+        "reason": "human(sarif-explorer): FP; было: human: дефолтный пароль MySQL в образе"
+      },
+      {
+        "repo": "AzuraCast",
+        "rule": "appsecgate-generic-password-assignment",
+        "file": "backend/src/Entity/Enums/LoginTokenTypes.php",
+        "line": 12,
+        "model_verdict": "TRUE_POSITIVE",
+        "reason": "human(sarif-explorer): FP; было: human: секрет: правдоподобный материал"
+      },
+      {
+        "repo": "AzuraCast",
+        "rule": "appsecgate-generic-password-assignment",
+        "file": "backend/src/Environment.php",
+        "line": 73,
+        "model_verdict": "TRUE_POSITIVE",
+        "reason": "human(sarif-explorer): FP; было: human: секрет: правдоподобный материал"
+      },
+      {
+        "repo": "RedPajama-Data",
+        "rule": "DS-0002",
+        "file": "app/Dockerfile",
+        "line": 1,
+        "model_verdict": "TRUE_POSITIVE",
+        "reason": "human(sarif-explorer): FP; было: human: нет USER — контейнер под root"
+      },
+      {
+        "repo": "nodeterm",
+        "rule": "generic-api-key",
+        "file": "src/shared/watch-link/vectors.json",
+        "line": 9,
+        "model_verdict": "TRUE_POSITIVE",
+        "reason": "human(sarif-explorer): FP; было: human: секрет: правдоподобный материал"
+      },
+      {
+        "repo": "nodeterm",
+        "rule": "generic-api-key",
+        "file": "src/shared/watch-link/vectors.json",
+        "line": 10,
+        "model_verdict": "TRUE_POSITIVE",
+        "reason": "human(sarif-explorer): FP; было: human: секрет: правдоподобный материал"
+      },
+      {
+        "repo": "claude-code-skills",
+        "rule": "generic-api-key",
+        "file": "douban-skill/scripts/douban-frodo-export.py",
+        "line": 38,
+        "model_verdict": "NEEDS_REVIEW",
+        "reason": "human(sarif-explorer): FP; было: human: хардкод API key + HMAC secret"
+      }
+    ],
+    "all_rows": [
+      {
+        "rule": "generic-api-key",
+        "file": "assets/js/analytics.js",
+        "line": 13,
+        "model_verdict": "TRUE_POSITIVE",
+        "final": "TRUE_POSITIVE",
+        "reason": "human(sarif-explorer): TP; было: human: хардкод hex-токена в клиентском JS"
+      },
+      {
+        "rule": "opt.appsecgate.rules.opengrep-community.python.exec.python_exec_rule-subprocess-popen-shell-true",
+        "file": "src/ai_write_x/utils/utils.py",
+        "line": 305,
+        "model_verdict": "TRUE_POSITIVE",
+        "final": "TRUE_POSITIVE",
+        "reason": "human(sarif-explorer): TP; было: human: shell=True с локальным путём — реальный риск, правило сработало верно"
+      },
+      {
+        "rule": "appsecgate-generic-password-assignment",
+        "file": "Dockerfile",
+        "line": 115,
+        "model_verdict": "TRUE_POSITIVE",
+        "final": "FALSE_POSITIVE",
+        "reason": "human(sarif-explorer): FP; было: human: дефолтный пароль MySQL в образе"
+      },
+      {
+        "rule": "appsecgate-generic-password-assignment",
+        "file": "backend/src/Entity/Enums/LoginTokenTypes.php",
+        "line": 12,
+        "model_verdict": "TRUE_POSITIVE",
+        "final": "FALSE_POSITIVE",
+        "reason": "human(sarif-explorer): FP; было: human: секрет: правдоподобный материал"
+      },
+      {
+        "rule": "appsecgate-generic-password-assignment",
+        "file": "backend/src/Environment.php",
+        "line": 73,
+        "model_verdict": "TRUE_POSITIVE",
+        "final": "FALSE_POSITIVE",
+        "reason": "human(sarif-explorer): FP; было: human: секрет: правдоподобный материал"
+      },
+      {
+        "rule": "DS-0002",
+        "file": "Dockerfile",
+        "line": 182,
+        "model_verdict": "TRUE_POSITIVE",
+        "final": "TRUE_POSITIVE",
+        "reason": "human(sarif-explorer): TP; было: human: USER root в конечном образе"
+      },
+      {
+        "rule": "DS-0002",
+        "file": "Dockerfile",
+        "line": 1,
+        "model_verdict": "TRUE_POSITIVE",
+        "final": "TRUE_POSITIVE",
+        "reason": "human(sarif-explorer): TP; было: human: нет USER — контейнер под root"
+      },
+      {
+        "rule": "generic-api-key",
+        "file": "api/wrangler.jsonc",
+        "line": 83,
+        "model_verdict": "NEEDS_REVIEW",
+        "final": "TRUE_POSITIVE",
+        "reason": "human(sarif-explorer): TP; было: human: секрет: правдоподобный материал"
+      },
+      {
+        "rule": "DS-0002",
+        "file": "app/Dockerfile",
+        "line": 1,
+        "model_verdict": "TRUE_POSITIVE",
+        "final": "FALSE_POSITIVE",
+        "reason": "human(sarif-explorer): FP; было: human: нет USER — контейнер под root"
+      },
+      {
+        "rule": "DS-0029",
+        "file": "app/Dockerfile",
+        "line": 5,
+        "model_verdict": "TRUE_POSITIVE",
+        "final": "TRUE_POSITIVE",
+        "reason": "human(sarif-explorer): TP; было: human: apt без pin/cleanup (lint IaC)"
+      },
+      {
+        "rule": "DS-0002",
+        "file": "Dockerfile",
+        "line": 1,
+        "model_verdict": "TRUE_POSITIVE",
+        "final": "TRUE_POSITIVE",
+        "reason": "human(sarif-explorer): TP; было: human: нет USER — контейнер под root"
+      },
+      {
+        "rule": "DS-0029",
+        "file": "Dockerfile",
+        "line": 3,
+        "model_verdict": "TRUE_POSITIVE",
+        "final": "TRUE_POSITIVE",
+        "reason": "human(sarif-explorer): TP; было: human: apt без pin/cleanup (lint IaC)"
+      },
+      {
+        "rule": "generic-api-key",
+        "file": "site/build.py",
+        "line": 28,
+        "model_verdict": "TRUE_POSITIVE",
+        "final": "TRUE_POSITIVE",
+        "reason": "human(sarif-explorer): TP; было: human: реальный IndexNow API key в коде"
+      },
+      {
+        "rule": "DS-0002",
+        "file": "docker/golang.Dockerfile",
+        "line": 38,
+        "model_verdict": "TRUE_POSITIVE",
+        "final": "TRUE_POSITIVE",
+        "reason": "human(sarif-explorer): TP; было: human: USER root в entrypoint-образе"
+      },
+      {
+        "rule": "generic-api-key",
+        "file": "src/shared/watch-link/vectors.json",
+        "line": 9,
+        "model_verdict": "TRUE_POSITIVE",
+        "final": "FALSE_POSITIVE",
+        "reason": "human(sarif-explorer): FP; было: human: секрет: правдоподобный материал"
+      },
+      {
+        "rule": "generic-api-key",
+        "file": "src/shared/watch-link/vectors.json",
+        "line": 10,
+        "model_verdict": "TRUE_POSITIVE",
+        "final": "FALSE_POSITIVE",
+        "reason": "human(sarif-explorer): FP; было: human: секрет: правдоподобный материал"
+      },
+      {
+        "rule": "generic-api-key",
+        "file": "ntfy/backends/prowl.py",
+        "line": 5,
+        "model_verdict": "TRUE_POSITIVE",
+        "final": "TRUE_POSITIVE",
+        "reason": "human(sarif-explorer): TP; было: human: хардкод Prowl API key"
+      },
+      {
+        "rule": "AWS-0104",
+        "file": "deploy/aws/cloudformation.yaml",
+        "line": 150,
+        "model_verdict": "TRUE_POSITIVE",
+        "final": "TRUE_POSITIVE",
+        "reason": "human(sarif-explorer): TP; было: human: SG открыт на 0.0.0.0/0"
+      },
+      {
+        "rule": "DS-0029",
+        "file": "cloud/infra/docker/Dockerfile.executor",
+        "line": 24,
+        "model_verdict": "TRUE_POSITIVE",
+        "final": "TRUE_POSITIVE",
+        "reason": "human(sarif-explorer): TP; было: human(sarif-explorer): TP; было: human: apt без pin/cleanup"
+      },
+      {
+        "rule": "DS-0029",
+        "file": "cloud/infra/docker/Dockerfile.executor",
+        "line": 19,
+        "model_verdict": "TRUE_POSITIVE",
+        "final": "TRUE_POSITIVE",
+        "reason": "human(sarif-explorer): TP; было: human(sarif-explorer): TP; было: human: apt без pin/cleanup"
+      },
+      {
+        "rule": "DS-0002",
+        "file": "Dockerfile",
+        "line": 1,
+        "model_verdict": "TRUE_POSITIVE",
+        "final": "TRUE_POSITIVE",
+        "reason": "human(sarif-explorer): TP; было: human: нет USER — контейнер под root"
+      },
+      {
+        "rule": "DS-0002",
+        "file": "Dockerfile",
+        "line": 1,
+        "model_verdict": "TRUE_POSITIVE",
+        "final": "TRUE_POSITIVE",
+        "reason": "human(sarif-explorer): TP; было: human: нет USER — контейнер под root"
+      },
+      {
+        "rule": "generic-api-key",
+        "file": "douban-skill/scripts/douban-frodo-export.py",
+        "line": 38,
+        "model_verdict": "NEEDS_REVIEW",
+        "final": "FALSE_POSITIVE",
+        "reason": "human(sarif-explorer): FP; было: human: хардкод API key + HMAC secret"
+      }
+    ]
+  },
+  "notes": [
+    "status codes follow the SARIF Viewer extension convention (1=useful, 2=false-positive)",
+    "triage_reason chains are layered: 'human(sarif-explorer): X; было: <previous reason>' records the verdict applied at each round; two rows show a second sarif-explorer round confirming a first-round TP"
+  ]
+}

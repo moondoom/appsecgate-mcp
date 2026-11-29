@@ -24,6 +24,7 @@ from appsecgate_mcp.orchestration.coordinator import ScanCoordinator
 from appsecgate_mcp.orchestration.gate import GateEngine
 from appsecgate_mcp.rules import TrivyDbStatus, seed_trivy_db, trivy_db_status
 from appsecgate_mcp.scanners.registry import ScannerRegistry
+from appsecgate_mcp.server.freshness import ScopeRevision
 from appsecgate_mcp.server.project_identity import (  # noqa: F401 (реэкспорт в фасад)
     _compute_project_id,
     _find_git_dir,
@@ -155,6 +156,8 @@ class SessionState:
 
         self.findings: OrderedDict[str, Finding] = OrderedDict()
         self.last_results: dict[str, ScanResult] = {}
+        # Ревизии содержимого scope для no_scan/stale_scan guards (ADR-0022 AP-0).
+        self.scan_revisions: dict[str, ScopeRevision] = {}
         self.config_loader = ConfigLoader()
         self.trivy_db: TrivyDbStatus | None = None
         self._lock = asyncio.Lock()
@@ -328,6 +331,7 @@ class SessionState:
                 pass
         self.databases = {}
         self.last_results = {}
+        self.scan_revisions = {}
         self.initialized = False
 
     # ------------------------------------------------------------------

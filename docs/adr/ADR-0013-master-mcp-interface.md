@@ -90,7 +90,7 @@
 |---|---|---|
 | `v_findings` | Агрегаты `(project_key, fp)`: state, severity, branch, commit, counters | ✅ по `project_key` |
 | `v_suppressions` | CI/global suppressions с `expires_at`, `reason`, `created_by` | ✅ |
-| `v_config` | Политики gates, thresholds, rules для проекта | ✅ |
+| `v_gate_policy` | Политики gates, thresholds, rules для проекта (последний `config_policy` event; фактическое имя вида — ранний драфт называл его `v_config`) | ✅ |
 | `v_audit` | Audit trail с фильтрами по `at`, `actor`, `event` | ✅ |
 | `v_events` | Raw event-log (с `LIMIT` по умолчанию) | ✅ |
 | `v_triage_verdicts` | Project-scoped model/human verdict history with provenance and review status | ✅ |

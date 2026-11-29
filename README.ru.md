@@ -28,9 +28,27 @@ Code, Cursor, Cline или Continue** — офлайн, без отправки 
 
 **НЕ используйте, если:**
 
-- вам нужны масштабный GUI-триаж, RBAC, командные дашборды или интеграция с ASOC.
-  Локальное сканирование, централизованная policy и классическая блокировка в CI
-  уже реализованы; дашборды и интеграция с ASOC — нет.
+- вам нужен масштабный GUI-триаж с собственным Web UI — его нет; на стороне
+  master есть REST API, read-only MCP, RBAC с approval-воркфлоу и
+  Grafana-дашборды поверх документированного SQL-датасета;
+- вам нужна live-синхронизация с ASOC — интеграция с ASOC это SARIF 2.1.0
+  файловый артефакт (экспорт из CI или one-shot локально); live-синхронизации нет.
+
+**Статус:** релиз 0.2.0 — **технически RC пройден, не опубликован**;
+единственный оставшийся гейт — B8 (registry digest + publish), явно оставлен
+владельцу; список — [docs/open-tasks.md](docs/open-tasks.md) («Release
+blockers 0.2.0»). Финальный локальный RC пройден на чисто пересобранном образе
+(`moondoom/appsecgate-mcp:0.2.0`, ID `610ce5ccd352…`, master `ca657646cfdb`):
+1001 тест зелёный, Agent Pack 84 зелёные, 2× doctor 15/15, gate smoke
+T-01/T-04/T-07 PASS. Agent Pack (ADR-0022) прошёл live-конформанс на Linux:
+Kimi CLI 2.8.1 и **Pi >=1.0.0,<2.0.0** (evidence:
+[docs/reports/release-0.2.0-rc-2026-11-29.md](docs/reports/release-0.2.0-rc-2026-11-29.md)).
+Конформанс на второй ОС, Grafana UI acceptance и blind review 59 model-FP
+**пропущены владельцем для 0.2.0 (2026-11-29)** — не пройдены: поддержка
+остаётся Linux-only, валидация Grafana — только SQL-level, model recall не
+измерен (follow-ups post-0.2.0). DAST (ADR-0023) — только roadmap-драфт.
+Что вошло и что отменено:
+[docs/history/CHANGELOG.md](docs/history/CHANGELOG.md).
 
 ## Demo
 
@@ -43,7 +61,7 @@ Code, Cursor, Cline или Continue** — офлайн, без отправки 
 никогда не пишет в дерево исходников.
 
 ```bash
-docker pull moondoom/appsecgate-mcp:0.1.0
+docker pull moondoom/appsecgate-mcp:0.2.0
 ```
 
 ### Claude Code
@@ -62,7 +80,7 @@ docker pull moondoom/appsecgate-mcp:0.1.0
         "-v", ".:/workspace:ro",
         "-v", "appsecgate-cache:/home/appsecgate/.cache",
         "-v", "appsecgate-data:/home/appsecgate/.appsecgate-mcp",
-        "moondoom/appsecgate-mcp:0.1.0",
+        "moondoom/appsecgate-mcp:0.2.0",
         "--transport", "stdio", "--project", "/workspace"
       ]
     }
@@ -79,7 +97,7 @@ claude mcp add appsecgate -- docker run --rm -i --network=none --read-only \
   -v .:/workspace:ro \
   -v appsecgate-cache:/home/appsecgate/.cache \
   -v appsecgate-data:/home/appsecgate/.appsecgate-mcp \
-  moondoom/appsecgate-mcp:0.1.0 --transport stdio --project /workspace
+  moondoom/appsecgate-mcp:0.2.0 --transport stdio --project /workspace
 ```
 
 ### Cursor
@@ -98,7 +116,7 @@ claude mcp add appsecgate -- docker run --rm -i --network=none --read-only \
         "-v", ".:/workspace:ro",
         "-v", "appsecgate-cache:/home/appsecgate/.cache",
         "-v", "appsecgate-data:/home/appsecgate/.appsecgate-mcp",
-        "moondoom/appsecgate-mcp:0.1.0",
+        "moondoom/appsecgate-mcp:0.2.0",
         "--transport", "stdio", "--project", "/workspace"
       ]
     }
@@ -124,7 +142,7 @@ Cline (v4.x) читает MCP-серверы из общего файла нас
         "-v", "/absolute/path/to/your/project:/workspace:ro",
         "-v", "appsecgate-cache:/home/appsecgate/.cache",
         "-v", "appsecgate-data:/home/appsecgate/.appsecgate-mcp",
-        "moondoom/appsecgate-mcp:0.1.0",
+        "moondoom/appsecgate-mcp:0.2.0",
         "--transport", "stdio", "--project", "/workspace"
       ],
       "cwd": "/absolute/path/to/your/project",
@@ -146,7 +164,7 @@ Cline (v4.x) читает MCP-серверы из общего файла нас
 
 ```yaml
 name: appsecgate
-version: 0.1.0
+version: 0.2.0
 schema: v1
 mcpServers:
   - name: appsecgate
@@ -167,7 +185,7 @@ mcpServers:
       - appsecgate-cache:/home/appsecgate/.cache
       - -v
       - appsecgate-data:/home/appsecgate/.appsecgate-mcp
-      - moondoom/appsecgate-mcp:0.1.0
+      - moondoom/appsecgate-mcp:0.2.0
       - --transport
       - stdio
       - --project
@@ -181,7 +199,7 @@ mcpServers:
 файла; инструменты появятся с префиксом `mcp__appsecgate__`. Полная инструкция,
 краевые случаи и диагностика: [docs/deploy-agents.md](docs/deploy-agents.md).
 
-## Режим агента (появится в 0.1.8)
+## Режим агента
 
 В исходном дереве уже есть read-only agent runner. Он выполняет полный цикл
 триажа: `scan_project`/`scan_diff` → сбор контекста для исправления → вердикты,
@@ -201,13 +219,15 @@ appsecgate-mcp agent \
 Бенчмарки моделей и агрегированные результаты на 100 репозиториях:
 [отчёт TP-0001](experiments/tp-0001/REPORT.md).
 
-## MCP-инструменты (15)
+## MCP-инструменты (24)
 
 | Инструмент | Что делает |
 |------------|------------|
 | `scan_file` | Сканирует один файл и возвращает нормализованные находки. |
 | `scan_diff` | Сканирует staged + unstaged + untracked изменения в текущем git-репозитории. |
 | `scan_project` | Сканирует весь проект без аргументов — отчёт сверки: counts + TOP-10 + requires_confirmation. |
+| `get_scan_findings` | Возвращает детерминированную страницу находок последнего скана, включая хэш полного inventory. |
+| `read_project_file` | Читает ограниченный, отредактированный диапазон строк файла внутри проекта. |
 | `check_gate` | Оценивает последнее сканирование по advisory policy и возвращает GateSummary с рекомендуемым действием. |
 | `get_fix_context` | Возвращает ContextPack для находки: находка + фрагмент кода + документация правила. |
 | `get_fix_context_batch` | Возвращает ContextPack для нескольких находок, до 20. |
@@ -219,6 +239,13 @@ appsecgate-mcp agent \
 | `update_config` | Выполняет deep-merge изменений в `.appsecgate-mcp/config.yaml` и перезагружает сессию. |
 | `submit_feedback` | Отправляет обратную связь по находке: FALSE_POSITIVE / CONFIRMED / WONT_FIX. |
 | `get_scan_history` | Возвращает журнал показанных находок (shown_findings.db) с попытками верификации. |
+| `emit_scan_started` | Начинает scan run и возвращает его id (ADR-0011); branch и commit определяются на сервере. |
+| `emit_scan_completed` | Завершает scan run с детерминированным вердиктом репозитория из gate-матрицы; вердикт от агента игнорируется с предупреждением. |
+| `get_project_counters` | Возвращает детерминированные пассивные счётчики проекта (языки, оценка LOC, lock-файлы, CI и security-конфиги). |
+| `get_pattern_library` | Возвращает локальный кэш библиотеки security-паттернов после последней синхронизации с master. |
+| `submit_triage_summary` | Сохраняет advisory LLM-сводку триажа для scan run; не влияет на детерминированный вердикт. |
+| `submit_project_summary` | Сохраняет advisory LLM-описание проекта для scan run (побеждает последняя запись). |
+| `submit_assessment` | Сохраняет advisory-оценки security-паттернов для scan run, по одной на паттерн. |
 | `suppress_finding` | Создаёт или удаляет локальное подавление (`action: suppress\|unsuppress`; не влияет на CI gate в Фазе 1). |
 
 ## Сканеры (Фаза 1)
@@ -337,7 +364,7 @@ docker run --rm --network none \
   -v /path/to/project:/workspace:ro \
   -v appsecgate-data:/data \
   -v /path/to/output:/out \
-  moondoom/appsecgate-mcp:0.1.0 \
+  moondoom/appsecgate-mcp:0.2.0 \
   export --format sarif --project /workspace --output /out/appsecgate.sarif
 ```
 
@@ -359,7 +386,7 @@ master + edge, описанная в [docs/deploy-master.md](docs/deploy-master.
 ```bash
 make setup          # создание uv-окружения
 make check          # линтер (ruff) + тесты (pytest)
-make docker-build   # сборка moondoom/appsecgate-mcp:0.1.0
+make docker-build   # сборка moondoom/appsecgate-mcp:0.2.0
 ```
 
 ## Документация
@@ -371,6 +398,9 @@ make docker-build   # сборка moondoom/appsecgate-mcp:0.1.0
 - [E2E-отчёт](docs/reports/e2e-report-2026-10-30.md)
 - [План Stage 2 TP-0001](docs/test-plans/TP-0001-ci-agent-local-llm.md)
 - [Отчёт Stage 2 TP-0001](experiments/tp-0001/REPORT.md) — бенчмарки моделей и агрегированные находки
+- [Синтез R100-05](experiments/tp-0001/R100-05-synthesis.md) — закрытие исследовательской дуги corpus-100 (corpus-300 отменён владельцем)
+- [Программа тестирования 0.2.0](docs/test-plans/release-0.2.0.md)
+- [Changelog](docs/history/CHANGELOG.md)
 - [Видение продукта](docs/product-vision.md)
 - [Открытые задачи](docs/open-tasks.md)
 - [Статья на Хабре](https://habr.com/ru/articles/1099840/) — «Вызываем паранойю у ИИ-агентов: заменит ли MCP AppSec?»

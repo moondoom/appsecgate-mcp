@@ -16,15 +16,11 @@ via the edge MCP tools by the developer.
 
 # Tool calls
 
-Data availability note: today's master MCP whitelist (`describe_schema`)
-contains `v_triage_verdicts`, `v_triage_knowledge`, `v_cve`,
-`v_cve_affected` — no suppressions view yet. Until it lands (deliberate
-server-side change, ADR-0013), this skill is BLOCKED: report the scope as
-unavailable rather than faking it.
-
-1. `describe_schema {}` — check for a suppressions view.
-2. Full mode (when whitelisted): `query_findings_db` with one aggregate call
-   bucketing suppressions by expiry window:
+1. `describe_schema {}` — confirm `v_suppressions` and its columns
+   (`suppression_scope`, `suppressed_at`, `suppression_expires_at`,
+   `affects_ci`, …).
+2. `query_findings_db` — one aggregate call bucketing suppressions by
+   expiry window (all timestamps are params supplied by the caller):
 
    ```json
    {
@@ -33,15 +29,22 @@ unavailable rather than faking it.
    }
    ```
 
-   (View name per `describe_schema`; adjust to actual columns.)
-   Optional second call for the detail rows of the expiring buckets.
+3. Optional second call — detail rows of the expiring buckets, oldest
+   expiry first:
+
+   ```json
+   {
+     "sql": "SELECT fp, severity, suppression_scope, suppressed_at, suppression_expires_at, suppress_reason, last_seen_branch FROM v_suppressions WHERE suppression_expires_at IS NOT NULL AND suppression_expires_at < ? ORDER BY suppression_expires_at",
+     "params": ["<now+30d>"]
+   }
+   ```
 
 # Expected output
 
 `{"status": "ok", "rows": [...], "row_count": n, "sql": <finalized>}` per
-call. Detail rows: `{fp, suppression_scope, suppressed_at,
-suppression_expires_at, suppress_reason}`. Empty rows = no debt in scope —
-report that, never "no risk".
+call. Detail rows: `{fp, severity, suppression_scope, suppressed_at,
+suppression_expires_at, suppress_reason, last_seen_branch}`. Empty rows =
+no debt in scope — report that, never "no risk".
 
 # Report template
 

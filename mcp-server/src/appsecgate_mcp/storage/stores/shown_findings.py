@@ -37,7 +37,7 @@ class ShownFindingsStore:
                 scanner              TEXT NOT NULL,
                 category             TEXT NOT NULL,
 
-                status               TEXT NOT NULL,        -- SHOWN | POTENTIALLY_FIXED | FIXED | REOPENED | SUPPRESSED | WONT_FIX
+                status               TEXT NOT NULL,        -- SHOWN | POTENTIALLY_FIXED | FIXED | REOPENED | SUPPRESSED | WONT_FIX | RISK_ACCEPTED
                 status_updated_at    TIMESTAMP NOT NULL,   -- аудит переходов (ADR-0005 §2.2)
                 missed_scan_count    INTEGER NOT NULL DEFAULT 0,
 
@@ -239,8 +239,9 @@ class ShownFindingsStore:
         )
 
     async def unsuppress(self, fingerprint: str) -> None:
-        """Снимает SUPPRESSED/WONT_FIX → SHOWN (ADR-0006 §2.1, событие ``unsuppressed``).
+        """Снимает SUPPRESSED/WONT_FIX/RISK_ACCEPTED → SHOWN (``unsuppressed``).
 
+        ADR-0006 §2.1 + ADR-0025 §4.2 (RISK_ACCEPTED терминален до unsuppressed).
         Эмитент — ``suppress_finding(action="unsuppress")``; маркеры
         suppression/WONT_FIX очищаются. Для остальных статусов — no-op.
         """
@@ -250,7 +251,7 @@ class ShownFindingsStore:
             UPDATE shown_findings
             SET status = 'SHOWN', suppressed_at = NULL, suppress_reason = NULL,
                 wont_fix_at = NULL, wont_fix_reason = NULL, status_updated_at = ?
-            WHERE fingerprint = ? AND status IN ('SUPPRESSED', 'WONT_FIX')
+            WHERE fingerprint = ? AND status IN ('SUPPRESSED', 'WONT_FIX', 'RISK_ACCEPTED')
             """,
             (now, fingerprint),
         )

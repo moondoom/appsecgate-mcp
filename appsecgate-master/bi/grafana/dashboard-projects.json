@@ -1,0 +1,475 @@
+{
+  "uid": "appsecgate-bi-projects",
+  "title": "AppSecGate — Projects Overview",
+  "description": "ADR-0026 §3.2: per-project finding status visibility. Trigger counts across projects as a whole plus drill-down per project. Panels read only bi.* views (bi_dataset_version 0.1.0). Same 5 variables as the AppSec Overview dashboard: project, severity, category, status, branch.",
+  "tags": [
+    "appsecgate",
+    "bi"
+  ],
+  "timezone": "utc",
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": false,
+  "graphTooltip": 0,
+  "time": {
+    "from": "now-90d",
+    "to": "now"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "project",
+        "label": "Project",
+        "type": "query",
+        "datasource": {
+          "type": "postgres",
+          "uid": "appsecgate-bi"
+        },
+        "query": "SELECT DISTINCT project_key FROM bi_funnel_daily ORDER BY 1",
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "allValue": "",
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        }
+      },
+      {
+        "name": "severity",
+        "label": "Severity",
+        "type": "query",
+        "datasource": {
+          "type": "postgres",
+          "uid": "appsecgate-bi"
+        },
+        "query": "SELECT DISTINCT severity FROM bi_finding_state ORDER BY 1",
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "allValue": "",
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        }
+      },
+      {
+        "name": "category",
+        "label": "Category",
+        "type": "query",
+        "datasource": {
+          "type": "postgres",
+          "uid": "appsecgate-bi"
+        },
+        "query": "SELECT DISTINCT category FROM bi_finding_state ORDER BY 1",
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "allValue": "",
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        }
+      },
+      {
+        "name": "status",
+        "label": "Status",
+        "type": "query",
+        "datasource": {
+          "type": "postgres",
+          "uid": "appsecgate-bi"
+        },
+        "query": "SELECT DISTINCT status FROM bi_finding_state ORDER BY 1",
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "allValue": "",
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        }
+      },
+      {
+        "name": "branch",
+        "label": "Branch",
+        "type": "query",
+        "datasource": {
+          "type": "postgres",
+          "uid": "appsecgate-bi"
+        },
+        "query": "SELECT DISTINCT last_seen_branch FROM bi_finding_state ORDER BY 1",
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "allValue": "",
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Projects",
+      "description": "Distinct projects with findings matching the current filters. Source: bi_finding_state. Variables honored: project, severity, category, status, branch.",
+      "gridPos": {
+        "h": 6,
+        "w": 6,
+        "x": 0,
+        "y": 0
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "appsecgate-bi"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "horizontal",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT count(DISTINCT project_key) AS \"Projects\" FROM bi_finding_state WHERE project_key IN (${project:sqlstring}) AND severity IN (${severity:sqlstring}) AND category IN (${category:sqlstring}) AND status IN (${status:sqlstring}) AND last_seen_branch IN (${branch:sqlstring})"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Open findings",
+      "description": "Findings still open (SHOWN + REOPENED). Source: bi_finding_state. Variables honored: project, severity, category, status, branch.",
+      "gridPos": {
+        "h": 6,
+        "w": 6,
+        "x": 6,
+        "y": 0
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "appsecgate-bi"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "horizontal",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT count(*) FILTER (WHERE status IN ('SHOWN', 'REOPENED')) AS \"Open (SHOWN+REOPENED)\" FROM bi_finding_state WHERE project_key IN (${project:sqlstring}) AND severity IN (${severity:sqlstring}) AND category IN (${category:sqlstring}) AND status IN (${status:sqlstring}) AND last_seen_branch IN (${branch:sqlstring})"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Fixed / in verification",
+      "description": "Findings fixed or awaiting verification. Source: bi_finding_state. Variables honored: project, severity, category, status, branch.",
+      "gridPos": {
+        "h": 6,
+        "w": 6,
+        "x": 12,
+        "y": 0
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "appsecgate-bi"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "horizontal",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT count(*) FILTER (WHERE status = 'POTENTIALLY_FIXED') AS \"Potentially fixed\", count(*) FILTER (WHERE status = 'FIXED') AS \"Fixed\" FROM bi_finding_state WHERE project_key IN (${project:sqlstring}) AND severity IN (${severity:sqlstring}) AND category IN (${category:sqlstring}) AND status IN (${status:sqlstring}) AND last_seen_branch IN (${branch:sqlstring})"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Scan verdicts: blocked / clean",
+      "description": "Deterministic gate verdicts over the selected time range. Source: bi_scan_runs. Variables honored: project, branch.",
+      "gridPos": {
+        "h": 6,
+        "w": 6,
+        "x": 18,
+        "y": 0
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "appsecgate-bi"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "horizontal",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT count(*) FILTER (WHERE verdict = 'blocked') AS \"Blocked runs\", count(*) FILTER (WHERE verdict = 'clean') AS \"Clean runs\" FROM bi_scan_runs WHERE $__timeFilter(started_at) AND project_key IN (${project:sqlstring}) AND branch IN (${branch:sqlstring})"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "table",
+      "title": "Findings by project",
+      "description": "Per-project backlog: severity columns, status columns, last activity. Click a project to drill into the AppSec Overview dashboard filtered to it. Source: bi_finding_state. Variables honored: project, severity, category, status, branch.",
+      "gridPos": {
+        "h": 14,
+        "w": 24,
+        "x": 0,
+        "y": 6
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "appsecgate-bi"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "project_key"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open in AppSec Overview",
+                    "url": "/d/appsecgate-bi-overview/appsecgate-appsec-overview?var-project=${__value.text}"
+                  }
+                ]
+              },
+              {
+                "id": "custom.width",
+                "value": 260
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "last_activity"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dateTimeAsIso"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "sortBy": [
+          {
+            "displayName": "total",
+            "desc": true
+          }
+        ]
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT project_key, count(*) AS total, count(*) FILTER (WHERE severity = 'critical') AS critical, count(*) FILTER (WHERE severity = 'high') AS high, count(*) FILTER (WHERE severity = 'medium') AS medium, count(*) FILTER (WHERE status = 'SHOWN') AS shown, count(*) FILTER (WHERE status = 'POTENTIALLY_FIXED') AS potentially_fixed, count(*) FILTER (WHERE status = 'FIXED') AS fixed, count(*) FILTER (WHERE status = 'REOPENED') AS reopened, max(last_seen_at) AS last_activity FROM bi_finding_state WHERE project_key IN (${project:sqlstring}) AND severity IN (${severity:sqlstring}) AND category IN (${category:sqlstring}) AND status IN (${status:sqlstring}) AND last_seen_branch IN (${branch:sqlstring}) GROUP BY project_key ORDER BY total DESC"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "barchart",
+      "title": "Top 15 projects by findings",
+      "description": "Projects with the largest finding backlog under the current filters. Source: bi_finding_state. Variables honored: project, severity, category, status, branch.",
+      "gridPos": {
+        "h": 10,
+        "w": 12,
+        "x": 0,
+        "y": 20
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "appsecgate-bi"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "xField": "project_key",
+        "showValue": "auto",
+        "stacking": "none",
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT project_key, count(*) AS findings FROM bi_finding_state WHERE project_key IN (${project:sqlstring}) AND severity IN (${severity:sqlstring}) AND category IN (${category:sqlstring}) AND status IN (${status:sqlstring}) AND last_seen_branch IN (${branch:sqlstring}) GROUP BY project_key ORDER BY findings DESC LIMIT 15"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "barchart",
+      "title": "Severity mix per project (top 15)",
+      "description": "Stacked severity breakdown for the 15 projects with the largest backlog. Source: bi_finding_state. Variables honored: project, severity, category, status, branch.",
+      "gridPos": {
+        "h": 10,
+        "w": 12,
+        "x": 12,
+        "y": 20
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "appsecgate-bi"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "xField": "project_key",
+        "showValue": "auto",
+        "stacking": "normal",
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT project_key, count(*) FILTER (WHERE severity = 'critical') AS critical, count(*) FILTER (WHERE severity = 'high') AS high, count(*) FILTER (WHERE severity = 'medium') AS medium, count(*) FILTER (WHERE severity = 'low') AS low FROM bi_finding_state WHERE project_key IN (${project:sqlstring}) AND severity IN (${severity:sqlstring}) AND category IN (${category:sqlstring}) AND status IN (${status:sqlstring}) AND last_seen_branch IN (${branch:sqlstring}) GROUP BY project_key ORDER BY count(*) DESC LIMIT 15"
+        }
+      ]
+    }
+  ]
+}

@@ -16,7 +16,11 @@ from pathlib import Path
 
 BI_DIR = Path(__file__).resolve().parents[2] / "appsecgate-master" / "bi"
 SQL_DIR = BI_DIR / "sql"
-DASHBOARD = BI_DIR / "grafana" / "dashboard.json"
+DASHBOARDS = {
+    "appsecgate-bi-overview": BI_DIR / "grafana" / "dashboard.json",
+    "appsecgate-bi-projects": BI_DIR / "grafana" / "dashboard-projects.json",
+}
+_EXPECTED_VARIABLES = {"project", "severity", "category", "status", "branch"}
 SERVER_PY = (
     Path(__file__).resolve().parents[2]
     / "appsecgate-master"
@@ -79,8 +83,7 @@ def _real_mcp_tools() -> set[str]:
 def test_manifest_checksums_match_files() -> None:
     manifest = (SQL_DIR / "MANIFEST.md").read_text(encoding="utf-8")
     entries = {
-        name: digest
-        for digest, name in re.findall(r"\n([0-9a-f]{64})\s+(\S+\.sql)", manifest)
+        name: digest for digest, name in re.findall(r"\n([0-9a-f]{64})\s+(\S+\.sql)", manifest)
     }
     assert set(entries) == {path.name for path in _sql_files()}
     for path in _sql_files():
@@ -110,39 +113,95 @@ def test_bi_role_is_least_privilege() -> None:
     assert "statement_timeout" in role_sql
 
 
-def _dashboard() -> dict:
-    return json.loads(DASHBOARD.read_text(encoding="utf-8"))
+def _dashboards() -> dict[str, dict]:
+    return {uid: json.loads(path.read_text(encoding="utf-8")) for uid, path in DASHBOARDS.items()}
 
 
-def test_dashboard_json_valid_and_five_variables() -> None:
-    dashboard = _dashboard()
-    variables = dashboard["templating"]["list"]
-    assert {var["name"] for var in variables} == {
-        "project",
-        "severity",
-        "category",
-        "status",
-        "branch",
-    }
-    for var in variables:
-        assert var["multi"] and var["includeAll"], var["name"]
-        assert var["type"] == "query"
-        assert "FROM bi_" in var["query"]
-    # Panel SQL reads only bi.* views, no raw tables.
-    for panel in dashboard["panels"]:
-        for target in panel["targets"]:
-            sql = target["rawSql"]
-            tables = set(re.findall(r"\bFROM\s+([A-Za-z_][A-Za-z0-9_]*)", sql))
-            assert tables and tables <= _EXPECTED_VIEWS, (panel["id"], tables)
-            assert not _FORBIDDEN_SQL.search(sql)
+def test_dashboards_json_valid_and_five_variables() -> None:
+    # ADR-0026 (amended): two provisioned dashboards, both exposing the same
+    # five variables (project, severity, category, status, branch).
+    dashboards = _dashboards()
+    assert set(dashboards) == set(DASHBOARDS)
+    for uid, dashboard in dashboards.items():
+        assert dashboard["uid"] == uid
+        assert dashboard["title"].startswith("AppSecGate — "), uid
+        variables = dashboard["templating"]["list"]
+        assert {var["name"] for var in variables} == _EXPECTED_VARIABLES, uid
+        for var in variables:
+            assert var["multi"] and var["includeAll"], (uid, var["name"])
+            assert var["type"] == "query", (uid, var["name"])
+            assert re.search(r"\bFROM\s+bi_\w+", var["query"]), (uid, var["name"])
+        # Panel SQL reads only bi.* views, no raw tables, no mutations.
+        for panel in dashboard["panels"]:
+            for target in panel["targets"]:
+                sql = target["rawSql"]
+                tables = set(re.findall(r"\bFROM\s+([A-Za-z_][A-Za-z0-9_]*)", sql))
+                assert tables and tables <= _EXPECTED_VIEWS, (uid, panel["id"], tables)
+                assert not _FORBIDDEN_SQL.search(sql), (uid, panel["id"])
 
 
-def test_dashboard_has_no_private_infra() -> None:
-    text = DASHBOARD.read_text(encoding="utf-8")
-    assert not _RFC1918.search(text)
-    assert "appsecgate-bi" in text  # placeholder datasource uid only
-    for panel in _dashboard()["panels"]:
-        assert panel["datasource"] == {"type": "postgres", "uid": "appsecgate-bi"}
+def test_dashboards_variables_used_via_sqlstring_macros() -> None:
+    # Every template variable referenced in panel SQL is one of the five
+    # declared variables and is expanded via the safe :sqlstring format
+    # (no raw ${var} interpolation into SQL text).
+    for uid, dashboard in _dashboards().items():
+        for panel in dashboard["panels"]:
+            for target in panel["targets"]:
+                sql = target["rawSql"]
+                for name, fmt in re.findall(r"\$\{(\w+)(?::(\w+))?\}", sql):
+                    assert name in _EXPECTED_VARIABLES, (uid, panel["id"], name)
+                    assert fmt == "sqlstring", (uid, panel["id"], name)
+                # Only whitelisted Grafana macros beyond template variables.
+                assert set(re.findall(r"\$__\w+", sql)) <= {"$__timeFilter"}
+
+
+def test_dashboards_grid_layout_conventions() -> None:
+    # Layout conventions (bi/README.md, ADR-0026 §3.1): the 24-column grid is
+    # never overflowed, panels in one row band share the same height, panel
+    # ids are unique per dashboard.
+    for uid, dashboard in _dashboards().items():
+        panels = dashboard["panels"]
+        assert len({panel["id"] for panel in panels}) == len(panels), uid
+        rows: dict[int, set[int]] = {}
+        for panel in panels:
+            grid = panel["gridPos"]
+            assert grid["x"] >= 0 and grid["w"] >= 1 and grid["h"] >= 1, uid
+            assert grid["x"] + grid["w"] <= 24, (uid, panel["id"])
+            rows.setdefault(grid["y"], set()).add(grid["h"])
+        for y, heights in rows.items():
+            assert len(heights) == 1, (uid, y, heights)
+
+
+def test_dashboards_stat_and_barchart_orientation() -> None:
+    # Multi-field stat panels at height <= 8 use horizontal orientation;
+    # bar charts over project_key (long names) are horizontal.
+    for uid, dashboard in _dashboards().items():
+        for panel in dashboard["panels"]:
+            options = panel.get("options", {})
+            if panel["type"] == "stat" and panel["gridPos"]["h"] <= 8:
+                n_fields = len(
+                    re.findall(r"\bAS\s+\"", panel["targets"][0]["rawSql"], re.IGNORECASE)
+                )
+                if n_fields > 1:
+                    assert options.get("orientation") == "horizontal", (
+                        uid,
+                        panel["id"],
+                    )
+            if panel["type"] == "barchart" and options.get("xField") == "project_key":
+                assert options.get("orientation") == "horizontal", (uid, panel["id"])
+
+
+def test_dashboards_have_no_private_infra() -> None:
+    for uid, path in DASHBOARDS.items():
+        text = path.read_text(encoding="utf-8")
+        assert not _RFC1918.search(text), uid
+        assert "appsecgate-bi" in text  # placeholder datasource uid only
+    for uid, dashboard in _dashboards().items():
+        for panel in dashboard["panels"]:
+            assert panel["datasource"] == {"type": "postgres", "uid": "appsecgate-bi"}, (
+                uid,
+                panel["id"],
+            )
 
 
 def test_skills_front_matter_and_guardrails() -> None:

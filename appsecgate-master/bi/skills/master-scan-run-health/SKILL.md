@@ -17,15 +17,9 @@ rule quality (that is `master-top-noisy-rules`).
 
 # Tool calls
 
-Data availability note: today's master MCP whitelist (`describe_schema`)
-contains `v_triage_verdicts`, `v_triage_knowledge`, `v_cve`,
-`v_cve_affected` — no scan-runs view yet (ADR-0026 §4.7: "if whitelisted").
-Until it lands (deliberate server-side change, ADR-0013), this skill is
-BLOCKED: report the scope as unavailable rather than faking it.
-
-1. `describe_schema {}` — check for a scan-runs view.
-2. Full mode (when whitelisted): `query_findings_db` with status distribution
-   over the last 30 days plus hung runs:
+1. `describe_schema {}` — confirm `v_scan_runs` and its columns (`status`,
+   `verdict`, `started_at`, `completed_at`, …).
+2. `query_findings_db` — status distribution over the last 30 days:
 
    ```json
    {
@@ -34,7 +28,8 @@ BLOCKED: report the scope as unavailable rather than faking it.
    }
    ```
 
-   Second call for hung/failed detail rows:
+3. `query_findings_db` — hung/failed detail rows (started but never
+   completed, older than the caller-supplied grace cutoff):
 
    ```json
    {
@@ -43,13 +38,22 @@ BLOCKED: report the scope as unavailable rather than faking it.
    }
    ```
 
-   (View name per `describe_schema`; adjust to actual columns.)
+4. Optional third call — latest verdicts per branch:
+
+   ```json
+   {
+     "sql": "SELECT scan_run_id, branch, status, verdict, completed_at FROM v_scan_runs WHERE completed_at IS NOT NULL ORDER BY completed_at DESC LIMIT 20",
+     "params": []
+   }
+   ```
 
 # Expected output
 
 `{"status": "ok", "rows": [...], "row_count": n, "sql": <finalized>}` per
 call. Detail rows: `{scan_run_id, branch, status, verdict, started_at,
-completed_at}`. Empty rows = no runs in scope — report that.
+completed_at}`. `verdict` is the deterministic gate verdict from
+`scan_completed` (advisory LLM summaries never affect it). Empty rows =
+no runs in scope — report that.
 
 # Report template
 

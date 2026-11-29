@@ -19,6 +19,10 @@ pip-wheel-metadata/
 # --- BuildKit local cache ---
 .buildx-cache/
 
+# --- Agent Pack: generated client assemblies ---
+integrations/agent-pack/clients/kimi/dist/
+integrations/agent-pack/clients/pi/skills/
+
 # --- Виртуальные окружения ---
 # uv.lock и .python-version НЕ игнорируем — нужны для воспроизводимых сборок
 .venv/
