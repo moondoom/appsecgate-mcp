@@ -26,7 +26,10 @@ def _readme_tool_names() -> set[str]:
         if next_header
         else text[section_start:]
     )
-    return set(re.findall(r"`([a-z_]+)`", section_text))
+    # Only table rows count: a tool is documented as the backticked name in the
+    # first cell of a `| `name` | ... |` row. Backticked prose inside
+    # description cells (e.g. `project_id`) is not a tool name.
+    return set(re.findall(r"^\|\s*`([a-z_]+)`\s*\|", section_text, flags=re.MULTILINE))
 
 
 def _registered_tool_names() -> set[str]:
@@ -46,3 +49,33 @@ def test_exactly_twenty_four_tools() -> None:
 def test_hooks_are_not_mcp_tools() -> None:
     registered = _registered_tool_names()
     assert not {"session_start", "pre_tool_use", "post_tool_use"} & registered
+
+
+def test_tool_table_parser_ignores_prose_backticks() -> None:
+    # Backticked prose in description cells or plain text must not be parsed
+    # as a documented tool, while a missing or extra table row is detected.
+    section = (
+        "| Tool | What it does |\n"
+        "|------|--------------|\n"
+        "| `scan_file` | Scan a file; pass `project_id` in multi-project mode. |\n"
+        "\n"
+        "Outside the table, `fake_tool` is just prose.\n"
+    )
+    rows = set(re.findall(r"^\|\s*`([a-z_]+)`\s*\|", section, flags=re.MULTILINE))
+    assert rows == {"scan_file"}
+
+
+def test_multi_project_tools_documented_separately() -> None:
+    # ADR-0027 opt-in multi-project mode adds four management tools (28 total).
+    # They are documented outside the single-project table and must not be
+    # counted as single-project tools.
+    multi_project_tools = {
+        "list_projects",
+        "register_project",
+        "update_project",
+        "detach_project",
+    }
+    text = README.read_text(encoding="utf-8")
+    for name in multi_project_tools:
+        assert f"`{name}`" in text, f"{name} is not documented in README.md"
+    assert not (multi_project_tools & _readme_tool_names())

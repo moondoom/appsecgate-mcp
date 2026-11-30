@@ -34,10 +34,11 @@ returned to the agent as fix contexts.
 - You need live ASOC synchronization — ASOC integration is a SARIF 2.1.0
   file artifact (export from CI or one-shot local); there is no live sync.
 
-**Status note:** release 0.2.0 is **technically RC-passed, not published** —
-the only remaining release gate is B8 (registry digest + publish), explicitly
-left for the owner; see [docs/open-tasks.md](docs/open-tasks.md) ("Release
-blockers 0.2.0"). The final local RC passed on the clean rebuilt image
+**Status note:** release 0.2.0 is **not published**. B9 (scanner image size)
+and B10 (multi-project autonomous agent, ADR-0027) passed final validation on
+2026-11-30; only B8 (registry digest + publish) remains open. See
+[docs/open-tasks.md](docs/open-tasks.md) ("Release blockers 0.2.0"). The
+previous RC scope passed on the clean rebuilt image
 (`moondoom/appsecgate-mcp:0.2.0`, ID `610ce5ccd352…`, master `ca657646cfdb`):
 1001 tests green, Agent Pack 84 green, 2× doctor 15/15, gate smoke
 T-01/T-04/T-07 PASS. The Agent Pack (ADR-0022) passed live conformance on
@@ -47,7 +48,10 @@ Second-OS conformance, Grafana UI acceptance, and the blind review of the 59
 model-FP findings were **waived by the owner for 0.2.0 (2026-11-29)** — not
 passed — so support stays Linux-only, Grafana validation is SQL-level only,
 and model recall remains unmeasured (post-0.2.0 follow-ups). Change-scoped
-DAST (ADR-0023) remains roadmap-only draft. What ships and what was cancelled:
+DAST (ADR-0023) remains a roadmap-only draft. Multi-project autonomous-agent
+mode ([ADR-0027](docs/adr/ADR-0027-multi-project-autonomous-agent.md)) is
+implemented and validated over real streamable HTTP, including an agent
+container without Docker access. What ships and what was cancelled:
 [docs/history/CHANGELOG.md](docs/history/CHANGELOG.md).
 
 ## Demo
@@ -75,7 +79,7 @@ npx skills add https://github.com/moondoom/appsecgate-mcp \
 ```
 
 Then ask the agent: **"Install AppSecGate for the current project."** The setup
-skill provides an exact Agent Pack 0.2.0-rc1 release URL, installs it into the user
+skill provides an exact Agent Pack 0.2.0-rc2 release URL, installs it into the user
 cache only after confirmation, verifies its SHA-256 checksum, and runs the
 confirmed setup and doctor. For Pi it also supplies the native `pi install`
 step. Skills alone do not install the MCP server or Pi extension. See the
@@ -237,13 +241,55 @@ appsecgate-mcp agent \
 See the [TP-0001 experiment report](experiments/tp-0001/REPORT.md) for model
 benchmarks and aggregate results from 100 repositories.
 
+## Multi-project HTTP mode (ADR-0027)
+
+For an autonomous agent without Docker access, an operator can expose one
+streamable-HTTP MCP service for an allowlisted directory set:
+
+```bash
+APPSECGATE_MCP_AUTH_TOKEN=<token> appsecgate-mcp serve \
+  --transport streamable-http --host 127.0.0.1 --port 8000 \
+  --multi-project --project-registry /state/projects.json \
+  --allowed-root /srv/projects \
+  --project app-a=/srv/projects/app-a --project app-b=/srv/projects/app-b
+```
+
+The agent calls `list_projects`, then passes an exact `project_id` to every
+project-bound tool. It may explicitly `register_project`, `update_project`, or
+`detach_project` inside the allowed roots; operational isolation inside the
+allowlist is the trusted agent's responsibility, not per-project server
+authorization. Use separate single-project endpoints for mutually untrusted
+agents. Non-loopback listeners require bearer auth and a TLS reverse proxy.
+
+DNS rebinding protection (Host header validation, MCP SDK) stays enabled on
+HTTP transports. Only loopback Host values are accepted by default, so a
+listener reached through a Docker network or reverse-proxy hostname answers
+`421 Misdirected Request`. Allow the exact external hostname explicitly —
+loopback defaults are always kept and protection is never disabled:
+
+```bash
+APPSECGATE_MCP_AUTH_TOKEN=<token> appsecgate-mcp serve \
+  --transport streamable-http --host 0.0.0.0 --port 8000 \
+  --multi-project --project-registry /state/projects.json \
+  --allowed-root /srv/projects \
+  --project app-a=/srv/projects/app-a \
+  --allowed-host appsecgate-mcp:8000
+```
+
+`--allowed-host` is repeatable and accepts `host:port` or `host:*`; the
+comma-separated `APPSECGATE_ALLOWED_HOSTS` environment variable is equivalent.
+
+Single-project behavior and the 24 base tools are unchanged. Multi-project mode
+adds four management tools (28 total): `list_projects`, `register_project`,
+`update_project`, and `detach_project`.
+
 ## MCP tools (24)
 
 | Tool | What it does |
 |------|--------------|
 | `scan_file` | Scan a single file and return normalized findings. |
 | `scan_diff` | Scan staged + unstaged + untracked changes in the current git repository. |
-| `scan_project` | Scan the entire project (no arguments) — reconciliation report: counts + TOP-10 + requires_confirmation. |
+| `scan_project` | Scan the entire project — reconciliation report: counts + TOP-10 + requires_confirmation. No arguments in single-project mode; exact `project_id` required in multi-project mode. |
 | `get_scan_findings` | Return a deterministic page of findings from the latest scan, including the full inventory hash. |
 | `read_project_file` | Read a bounded, redacted line range from a file inside the project. |
 | `check_gate` | Evaluate the latest scan under an advisory policy and return a GateSummary with a recommended action. |

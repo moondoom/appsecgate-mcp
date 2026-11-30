@@ -168,6 +168,7 @@ def test_verdict_param_from_agent_ignored(session, caplog):
 
 def test_llm_fp_verdict_does_not_change_verdict(session):
     """§14.1 (обязательный): 100% FP от LLM → verdict не изменился."""
+
     async def _go():
         state = await server._ensure_session()
         await _record(state, severity=Severity.CRITICAL)
@@ -209,8 +210,13 @@ def test_submit_validation_and_unknown_run(session):
         # evidence_refs с кодом отклоняются (§11: только file/line).
         with_code = await submit_assessment(
             scan_run_id,
-            [{"pattern_id": "p1", "status": "fail",
-              "evidence_refs": [{"file": "a.py", "line": 1, "code": "secret"}]}],
+            [
+                {
+                    "pattern_id": "p1",
+                    "status": "fail",
+                    "evidence_refs": [{"file": "a.py", "line": 1, "code": "secret"}],
+                }
+            ],
         )
         assert with_code["status"] == "error"
 

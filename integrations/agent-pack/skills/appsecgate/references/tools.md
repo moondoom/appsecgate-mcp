@@ -10,7 +10,7 @@
 ## `submit_triage_summary`
 
 ```text
-submit_triage_summary(scan_run_id: str, summary: dict[str, Any])
+submit_triage_summary(scan_run_id: str, summary: dict[str, Any], project_id: str | None=None)
 ```
 
 Submit advisory LLM triage summary for a scan run (never affects verdict).
@@ -18,7 +18,7 @@ Submit advisory LLM triage summary for a scan run (never affects verdict).
 ## `submit_project_summary`
 
 ```text
-submit_project_summary(scan_run_id: str, summary: dict[str, Any])
+submit_project_summary(scan_run_id: str, summary: dict[str, Any], project_id: str | None=None)
 ```
 
 Submit advisory LLM project description for a scan run (LWW per run).
@@ -26,7 +26,7 @@ Submit advisory LLM project description for a scan run (LWW per run).
 ## `submit_assessment`
 
 ```text
-submit_assessment(scan_run_id: str, assessments: list[dict[str, Any]])
+submit_assessment(scan_run_id: str, assessments: list[dict[str, Any]], project_id: str | None=None)
 ```
 
 Submit advisory pattern assessments (one per pattern; dedup by pattern_id).
@@ -34,7 +34,7 @@ Submit advisory pattern assessments (one per pattern; dedup by pattern_id).
 ## `get_pattern_library`
 
 ```text
-get_pattern_library()
+get_pattern_library(project_id: str | None=None)
 ```
 
 Return the local pattern library cache (last sync with master, ADR-0011 §7.1).
@@ -42,7 +42,7 @@ Return the local pattern library cache (last sync with master, ADR-0011 §7.1).
 ## `get_config`
 
 ```text
-get_config()
+get_config(project_id: str | None=None)
 ```
 
 Return the active (merged) session configuration.
@@ -53,7 +53,7 @@ Additive compatibility metadata (ADR-0022 §9): ``server_version`` —
 ## `update_config`
 
 ```text
-update_config(updates: dict[str, Any])
+update_config(updates: dict[str, Any], project_id: str | None=None)
 ```
 
 Deep-merge updates into .appsecgate-mcp/config.yaml and reload the session.
@@ -64,7 +64,7 @@ before writing. Invalid results return status=invalid, file unchanged.
 ## `get_fix_context`
 
 ```text
-get_fix_context(finding_id: str)
+get_fix_context(finding_id: str, project_id: str | None=None)
 ```
 
 Return the ContextPack for a finding (finding + code window + rule doc).
@@ -72,7 +72,7 @@ Return the ContextPack for a finding (finding + code window + rule doc).
 ## `get_fix_context_batch`
 
 ```text
-get_fix_context_batch(finding_ids: list[str])
+get_fix_context_batch(finding_ids: list[str], project_id: str | None=None)
 ```
 
 Return ContextPacks for multiple findings (limit 20).
@@ -80,7 +80,7 @@ Return ContextPacks for multiple findings (limit 20).
 ## `submit_feedback`
 
 ```text
-submit_feedback(finding_id: str, type: str, reason: str='')
+submit_feedback(finding_id: str, type: str, reason: str='', project_id: str | None=None)
 ```
 
 Submit feedback on a finding.
@@ -90,7 +90,7 @@ type: FALSE_POSITIVE | CONFIRMED | WONT_FIX.
 ## `suppress_finding`
 
 ```text
-suppress_finding(finding_id: str, reason: str, expires_at: str | None=None, action: str='suppress')
+suppress_finding(finding_id: str, reason: str, expires_at: str | None=None, action: str='suppress', project_id: str | None=None)
 ```
 
 Create or remove a local suppression (does not affect CI gate in Phase 1).
@@ -102,7 +102,7 @@ suppression/WONT_FIX (ADR-0006 §1.4, эмитент ``unsuppressed``): нахо
 ## `read_project_file`
 
 ```text
-read_project_file(path: str, start_line: int=1, end_line: int=200)
+read_project_file(path: str, start_line: int=1, end_line: int=200, project_id: str | None=None)
 ```
 
 Read a bounded, redacted line range from a project file.
@@ -110,7 +110,7 @@ Read a bounded, redacted line range from a project file.
 ## `check_gate`
 
 ```text
-check_gate(scope: GateScope='diff', policy: GatePolicy='block')
+check_gate(scope: GateScope='diff', policy: GatePolicy='block', project_id: str | None=None)
 ```
 
 Evaluate findings from the latest scan of the given scope.
@@ -126,7 +126,7 @@ never a clean pass (ADR-0022 §13, AP-0).
 ## `get_scan_history`
 
 ```text
-get_scan_history(limit: int=50, file_path: str | None=None)
+get_scan_history(limit: int=50, file_path: str | None=None, project_id: str | None=None)
 ```
 
 Return the shown findings log (shown_findings.db) with verification attempts.
@@ -138,7 +138,7 @@ outside the project are excluded. ``latest_attempt`` — most recent
 ## `get_scan_findings`
 
 ```text
-get_scan_findings(scope: str='full', cursor: int=0, limit: int=20)
+get_scan_findings(scope: str='full', cursor: int=0, limit: int=20, project_id: str | None=None)
 ```
 
 Return a deterministic page of findings from the latest scan.
@@ -146,7 +146,7 @@ Return a deterministic page of findings from the latest scan.
 ## `query_findings_db`
 
 ```text
-query_findings_db(sql: str, params: list[Any] | None=None)
+query_findings_db(sql: str, params: list[Any] | None=None, project_id: str | None=None)
 ```
 
 Read-only SELECT on public views (v_findings, v_summary, v_projects).
@@ -167,37 +167,42 @@ Export a snapshot of findings in ndjson format (parquet — Phase 2).
 ## `scan_file`
 
 ```text
-scan_file(path: str)
+scan_file(path: str, project_id: str | None=None)
 ```
 
 Scan a single file and return normalized findings.
 
 path — path to the file (absolute or relative to the project root).
+project_id — canonical 16-hex project selector; required in multi-project
+mode, must match the session project otherwise.
 
 ## `scan_diff`
 
 ```text
-scan_diff()
+scan_diff(project_id: str | None=None)
 ```
 
 Scan staged + unstaged + untracked changes in the current git repository.
 
+project_id — canonical 16-hex project selector (multi-project mode).
+
 ## `scan_project`
 
 ```text
-scan_project()
+scan_project(project_id: str | None=None)
 ```
 
 Full reconciliation: scan the whole project and return the §2.5 report.
 
-No arguments (ADR-0005 §2.5, breaking change): scans the entire project,
-persists all findings (positive + global negative-merge by current branch)
-and returns counts + TOP-10 + requires_confirmation + suggested_action.
+Scans the entire project, persists all findings (positive + global
+negative-merge by current branch) and returns counts + TOP-10 +
+requires_confirmation + suggested_action. project_id — canonical 16-hex
+project selector (required in multi-project mode).
 
 ## `emit_scan_started`
 
 ```text
-emit_scan_started(scope: str='full', commit_sha: str | None=None, llm_model: str | None=None, llm_backend: str | None=None, agent_version: str='')
+emit_scan_started(scope: str='full', commit_sha: str | None=None, llm_model: str | None=None, llm_backend: str | None=None, agent_version: str='', project_id: str | None=None)
 ```
 
 Start a scan run: returns scan_run_id (ADR-0011 §8).
@@ -208,7 +213,7 @@ branch/commit вычисляются сервером из git (детермин
 ## `emit_scan_completed`
 
 ```text
-emit_scan_completed(scan_run_id: str, counters: dict[str, Any] | None=None, warnings: list[str] | None=None, status: str='completed', verdict: str | None=None)
+emit_scan_completed(scan_run_id: str, counters: dict[str, Any] | None=None, warnings: list[str] | None=None, status: str='completed', verdict: str | None=None, project_id: str | None=None)
 ```
 
 Complete a scan run with a deterministic verdict (ADR-0011 §3/§8).
@@ -221,7 +226,7 @@ safe mark). counters: из get_project_counters() или собранные аг
 ## `get_project_counters`
 
 ```text
-get_project_counters()
+get_project_counters(project_id: str | None=None)
 ```
 
 Deterministic passive project counters (read-only walk, ADR-0011 §5).
@@ -229,7 +234,7 @@ Deterministic passive project counters (read-only walk, ADR-0011 §5).
 ## `verify_fix`
 
 ```text
-verify_fix(finding_id: str, status: str, note: str='')
+verify_fix(finding_id: str, status: str, note: str='', project_id: str | None=None)
 ```
 
 Verify a single finding: rescan the file and match by (logical_id).
@@ -252,7 +257,7 @@ Response contract (T12) — agents MUST read ``verified_status``, not ``status``
 ## `verify_fix_batch`
 
 ```text
-verify_fix_batch(attempts: list[dict[str, Any]])
+verify_fix_batch(attempts: list[dict[str, Any]], project_id: str | None=None)
 ```
 
 Verify up to 20 findings; each file is rescanned once.

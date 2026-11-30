@@ -68,8 +68,15 @@ def _seed_run(runs, advisories, shown) -> str:
         )
         await advisories.put_assessments(
             "run-1",
-            [{"pattern_id": "p1", "status": "fail", "source": "llm",
-              "evidence_refs": [{"file": "src/a.py", "line": 1}], "confidence": 0.7}],
+            [
+                {
+                    "pattern_id": "p1",
+                    "status": "fail",
+                    "source": "llm",
+                    "evidence_refs": [{"file": "src/a.py", "line": 1}],
+                    "confidence": 0.7,
+                }
+            ],
         )
         finding = Finding(
             fingerprint="fp-1",
@@ -183,9 +190,7 @@ def test_pull_pattern_library_writes_cache(tmp_path: Path, monkeypatch):
     data.mkdir()
     server = _start_master()
     try:
-        result = pull_master(
-            f"http://127.0.0.1:{server.server_port}", _PID, "key", data, timeout=5
-        )
+        result = pull_master(f"http://127.0.0.1:{server.server_port}", _PID, "key", data, timeout=5)
     finally:
         server.shutdown()
     assert result.patterns == 1
@@ -203,9 +208,7 @@ def test_pull_pattern_library_failure_keeps_old_cache(tmp_path: Path, monkeypatc
     data.mkdir()
     server = _start_master(patterns_status=500)
     try:
-        result = pull_master(
-            f"http://127.0.0.1:{server.server_port}", _PID, "key", data, timeout=5
-        )
+        result = pull_master(f"http://127.0.0.1:{server.server_port}", _PID, "key", data, timeout=5)
     finally:
         server.shutdown()
     # Fail-soft: suppressions/policy применены, кэш паттернов — прежний.

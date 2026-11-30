@@ -15,6 +15,7 @@ from appsecgate_mcp.server.tools import (  # noqa: F401
     gate,
     history,
     inventory,
+    multiproject_mgmt,
     query,
     scan,
     scan_run,

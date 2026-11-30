@@ -34,10 +34,11 @@ Code, Cursor, Cline или Continue** — офлайн, без отправки 
 - вам нужна live-синхронизация с ASOC — интеграция с ASOC это SARIF 2.1.0
   файловый артефакт (экспорт из CI или one-shot локально); live-синхронизации нет.
 
-**Статус:** релиз 0.2.0 — **технически RC пройден, не опубликован**;
-единственный оставшийся гейт — B8 (registry digest + publish), явно оставлен
-владельцу; список — [docs/open-tasks.md](docs/open-tasks.md) («Release
-blockers 0.2.0»). Финальный локальный RC пройден на чисто пересобранном образе
+**Статус:** релиз 0.2.0 **не опубликован**. B9 (размер scanner-образа) и B10
+(multi-project autonomous agent, ADR-0027) прошли финальную валидацию
+2026-11-30; открыт только B8 (registry digest + publish). Список —
+[docs/open-tasks.md](docs/open-tasks.md) («Release blockers 0.2.0»). Предыдущий
+RC-scope пройден на чисто пересобранном образе
 (`moondoom/appsecgate-mcp:0.2.0`, ID `610ce5ccd352…`, master `ca657646cfdb`):
 1001 тест зелёный, Agent Pack 84 зелёные, 2× doctor 15/15, gate smoke
 T-01/T-04/T-07 PASS. Agent Pack (ADR-0022) прошёл live-конформанс на Linux:
@@ -47,6 +48,9 @@ Kimi CLI 2.8.1 и **Pi >=1.0.0,<2.0.0** (evidence:
 **пропущены владельцем для 0.2.0 (2026-11-29)** — не пройдены: поддержка
 остаётся Linux-only, валидация Grafana — только SQL-level, model recall не
 измерен (follow-ups post-0.2.0). DAST (ADR-0023) — только roadmap-драфт.
+Multi-project режим автономного агента
+([ADR-0027](docs/adr/ADR-0027-multi-project-autonomous-agent.md)) реализован
+и проверен по реальному streamable HTTP, включая agent container без Docker.
 Что вошло и что отменено:
 [docs/history/CHANGELOG.md](docs/history/CHANGELOG.md).
 
@@ -75,7 +79,7 @@ npx skills add https://github.com/moondoom/appsecgate-mcp \
 ```
 
 Затем напишите агенту: **«Установи AppSecGate для текущего проекта»**. Setup-skill
-даёт точный URL релиза Agent Pack 0.2.0-rc1, после подтверждения устанавливает его в
+даёт точный URL релиза Agent Pack 0.2.0-rc2, после подтверждения устанавливает его в
 пользовательский кэш, проверяет SHA-256 и запускает подтверждённые setup и doctor.
 Для Pi он также предоставляет шаг нативной установки `pi install`. Сами skills не
 устанавливают ни MCP server, ни Pi extension. Подробнее —
@@ -236,13 +240,56 @@ appsecgate-mcp agent \
 Бенчмарки моделей и агрегированные результаты на 100 репозиториях:
 [отчёт TP-0001](experiments/tp-0001/REPORT.md).
 
+## Multi-project HTTP режим (ADR-0027)
+
+Для автономного агента без доступа к Docker оператор может опубликовать один
+streamable-HTTP MCP для набора разрешённых каталогов:
+
+```bash
+APPSECGATE_MCP_AUTH_TOKEN=<token> appsecgate-mcp serve \
+  --transport streamable-http --host 127.0.0.1 --port 8000 \
+  --multi-project --project-registry /state/projects.json \
+  --allowed-root /srv/projects \
+  --project app-a=/srv/projects/app-a --project app-b=/srv/projects/app-b
+```
+
+Агент вызывает `list_projects` и передаёт точный `project_id` в каждый
+project-bound вызов. Он может явно вызывать `register_project`,
+`update_project` и `detach_project` внутри allowed roots. Операционная
+изоляция внутри allowlist — ответственность доверенного агента, а не
+per-project авторизация сервера. Для взаимно недоверенных агентов нужны
+отдельные single-project endpoints. Non-loopback listener требует bearer auth
+и TLS reverse proxy.
+
+DNS rebinding protection (проверка Host-заголовка в MCP SDK) остаётся включённой
+на HTTP-транспортах. По умолчанию принимаются только loopback-значения Host,
+поэтому listener, доступный через hostname Docker-сети или reverse proxy,
+отвечает `421 Misdirected Request`. Внешний hostname нужно разрешить явно —
+loopback-значения по умолчанию всегда сохраняются, защита не отключается:
+
+```bash
+APPSECGATE_MCP_AUTH_TOKEN=<token> appsecgate-mcp serve \
+  --transport streamable-http --host 0.0.0.0 --port 8000 \
+  --multi-project --project-registry /state/projects.json \
+  --allowed-root /srv/projects \
+  --project app-a=/srv/projects/app-a \
+  --allowed-host appsecgate-mcp:8000
+```
+
+`--allowed-host` повторяемый, принимает `host:port` или `host:*`; эквивалент —
+переменная окружения `APPSECGATE_ALLOWED_HOSTS` со списком через запятую.
+
+Single-project поведение и 24 базовых инструмента не изменились. Multi-project
+режим добавляет 4 management tools (всего 28): `list_projects`,
+`register_project`, `update_project`, `detach_project`.
+
 ## MCP-инструменты (24)
 
 | Инструмент | Что делает |
 |------------|------------|
 | `scan_file` | Сканирует один файл и возвращает нормализованные находки. |
 | `scan_diff` | Сканирует staged + unstaged + untracked изменения в текущем git-репозитории. |
-| `scan_project` | Сканирует весь проект без аргументов — отчёт сверки: counts + TOP-10 + requires_confirmation. |
+| `scan_project` | Сканирует весь проект — отчёт сверки: counts + TOP-10 + requires_confirmation. Без аргументов в single-project; точный `project_id` обязателен в multi-project. |
 | `get_scan_findings` | Возвращает детерминированную страницу находок последнего скана, включая хэш полного inventory. |
 | `read_project_file` | Читает ограниченный, отредактированный диапазон строк файла внутри проекта. |
 | `check_gate` | Оценивает последнее сканирование по advisory policy и возвращает GateSummary с рекомендуемым действием. |

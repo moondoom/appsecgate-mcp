@@ -7,7 +7,7 @@ from appsecgate_mcp.normalization.redactor import redact_text
 from appsecgate_mcp.server.app import mcp
 from appsecgate_mcp.server.logging_utils import _log_tool
 from appsecgate_mcp.server.session import SessionState, _resolve_inside_project
-from appsecgate_mcp.server.tools.common import ensure_session
+from appsecgate_mcp.server.tools.common import resolve_session as ensure_session
 
 _MAX_FILE_BYTES = 2 * 1024 * 1024
 _MAX_LINES = 200
@@ -73,7 +73,9 @@ def _read_file(state: SessionState, *, path: str, start_line: int, end_line: int
 
 @mcp.tool()
 @_log_tool
-async def read_project_file(path: str, start_line: int = 1, end_line: int = 200) -> dict[str, Any]:
+async def read_project_file(
+    path: str, start_line: int = 1, end_line: int = 200, project_id: str | None = None
+) -> dict[str, Any]:
     """Read a bounded, redacted line range from a project file."""
-    state = await ensure_session()
+    state = await (ensure_session() if project_id is None else ensure_session(project_id))
     return _read_file(state, path=path, start_line=start_line, end_line=end_line)

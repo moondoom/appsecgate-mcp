@@ -12,7 +12,7 @@ from appsecgate_mcp.server.app import mcp
 from appsecgate_mcp.server.freshness import compute_scope_revision
 from appsecgate_mcp.server.logging_utils import _log_tool
 from appsecgate_mcp.server.session import SessionState
-from appsecgate_mcp.server.tools.common import ensure_session
+from appsecgate_mcp.server.tools.common import resolve_session as ensure_session
 
 GateScope = Literal["file", "diff", "full"]
 GatePolicy = Literal["warn", "block", "escalate", "fix"]
@@ -22,12 +22,10 @@ _SCAN_TOOL_BY_SCOPE = {"file": "scan_file", "diff": "scan_diff", "full": "scan_p
 
 
 def _rescan_action(scope: str) -> str:
-    return f"run {_SCAN_TOOL_BY_SCOPE[scope]} and then check_gate(scope=\"{scope}\") again"
+    return f'run {_SCAN_TOOL_BY_SCOPE[scope]} and then check_gate(scope="{scope}") again'
 
 
-async def _incomplete_reason(
-    state: SessionState, scope: str, result: Any
-) -> dict[str, Any] | None:
+async def _incomplete_reason(state: SessionState, scope: str, result: Any) -> dict[str, Any] | None:
     """Fail-incomplete guards: no_scan / stale_scan / incomplete_scan.
 
     Скан без ревизии (записанный не через scan-тулы) freshness-проверку
@@ -57,8 +55,7 @@ async def _incomplete_reason(
         return {
             "type": "incomplete_scan",
             "reason": (
-                f"the last {scope} scan completed with "
-                f"{len(result.meta.errors)} scanner error(s)"
+                f"the last {scope} scan completed with {len(result.meta.errors)} scanner error(s)"
             ),
             "action": _rescan_action(scope),
         }
@@ -79,7 +76,9 @@ def _recommended_action(summary: GateSummary, policy: GatePolicy) -> str:
 
 @mcp.tool()
 @_log_tool
-async def check_gate(scope: GateScope = "diff", policy: GatePolicy = "block") -> dict[str, Any]:
+async def check_gate(
+    scope: GateScope = "diff", policy: GatePolicy = "block", project_id: str | None = None
+) -> dict[str, Any]:
     """Evaluate findings from the latest scan of the given scope.
 
     scope: file | diff | full. policy: warn | block | escalate | fix.
@@ -90,7 +89,7 @@ async def check_gate(scope: GateScope = "diff", policy: GatePolicy = "block") ->
     Incomplete results carry can_complete=false and recommended_action=rescan —
     never a clean pass (ADR-0022 §13, AP-0).
     """
-    state = await ensure_session()
+    state = await (ensure_session() if project_id is None else ensure_session(project_id))
     assert state.config is not None
     result = state.last_results.get(scope)
     findings = list(result.findings) if result is not None else []

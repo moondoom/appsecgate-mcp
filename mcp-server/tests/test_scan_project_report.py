@@ -101,11 +101,15 @@ async def _fake_git_context(project_root):
 # ---------------------------------------------------------------------------
 def test_scan_project_no_args():
     sig = inspect.signature(server.scan_project)
-    assert list(sig.parameters) == []
+    params = list(sig.parameters.values())
+    # Единственный параметр — опциональный routing-селектор project_id
+    # (ADR-0027 MP-3); обязательных аргументов нет (ADR-0005 §2.5).
+    assert [p.name for p in params] == ["project_id"]
+    assert all(p.default is None for p in params)
 
     tools = asyncio.run(server.mcp.list_tools())
     tool = next(t for t in tools if t.name == "scan_project")
-    assert tool.inputSchema.get("properties", {}) == {}
+    assert set(tool.inputSchema.get("properties", {})) == {"project_id"}
     assert not tool.inputSchema.get("required")
 
 

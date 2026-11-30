@@ -8,7 +8,7 @@ from typing import Any
 from appsecgate_mcp.server.app import mcp
 from appsecgate_mcp.server.logging_utils import _log_tool
 from appsecgate_mcp.server.session import _resolve_inside_project
-from appsecgate_mcp.server.tools.common import ensure_session
+from appsecgate_mcp.server.tools.common import resolve_session as ensure_session
 
 
 def _relative_project_path(path: str, project: str) -> str:
@@ -38,14 +38,16 @@ def _normalize_history_item(item: dict[str, Any], project: str) -> dict[str, Any
 
 @mcp.tool()
 @_log_tool
-async def get_scan_history(limit: int = 50, file_path: str | None = None) -> dict[str, Any]:
+async def get_scan_history(
+    limit: int = 50, file_path: str | None = None, project_id: str | None = None
+) -> dict[str, Any]:
     """Return the shown findings log (shown_findings.db) with verification attempts.
 
     Paths in items are always relative to the project root. Rows with paths
     outside the project are excluded. ``latest_attempt`` — most recent
     ``fix_attempts`` entry for the finding (or ``None``).
     """
-    state = await ensure_session()
+    state = await (ensure_session() if project_id is None else ensure_session(project_id))
     try:
         if file_path:
             rel = _relative_project_path(file_path, state.project_path)

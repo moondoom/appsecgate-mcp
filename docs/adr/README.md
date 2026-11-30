@@ -28,6 +28,7 @@
 | [ADR-0024](ADR-0024-edge-sarif-export.md) | Edge SARIF export — CI/local DefectDojo/ASOC as file artifact (MS-8) | Accepted (implemented 2026-11-28; live ASOC sync отменена владельцем — SARIF-артефакт и есть deliverable) |
 | [ADR-0025](ADR-0025-master-rbac-and-approval-workflows.md) | Master RBAC and approval workflows | Accepted (RBAC-1..RBAC-7 implemented 2026-11-29; edge gate для RISK_ACCEPTED отложен владельцем) |
 | [ADR-0026](ADR-0026-bi-dataset-grafana-and-mcp-skills.md) | BI dataset, Grafana dashboards, and master-MCP query skills | Accepted 2026-11-28 (BI-1..BI-5 implemented; SQL-валидация на corpus-100 выполнена 2026-11-29, Grafana UI screenshots waived владельцем для 0.2.0 → post-0.2.0) |
+| [ADR-0027](ADR-0027-multi-project-autonomous-agent.md) | Multi-project mode for the autonomous agent | IMPLEMENTED AND VALIDATED MP-0…MP-5 2026-11-30; B10 resolved: HTTP broker + isolated per-project state; trusted-agent isolation contract |
 
 ## Publication policy
 

@@ -21,7 +21,7 @@ from appsecgate_mcp.orchestration.repo_verdict import VERDICT_UNKNOWN, compute_r
 from appsecgate_mcp.scanners.runner import run_subprocess
 from appsecgate_mcp.server.app import mcp
 from appsecgate_mcp.server.logging_utils import _log_tool
-from appsecgate_mcp.server.tools.common import ensure_session
+from appsecgate_mcp.server.tools.common import resolve_session as ensure_session
 
 logger = logging.getLogger(__name__)
 
@@ -70,13 +70,14 @@ async def emit_scan_started(
     llm_model: str | None = None,
     llm_backend: str | None = None,
     agent_version: str = "",
+    project_id: str | None = None,
 ) -> dict[str, Any]:
     """Start a scan run: returns scan_run_id (ADR-0011 §8).
 
     branch/commit вычисляются сервером из git (детерминированные значения не
     доверяются агенту); commit_sha используется как fallback вне git.
     """
-    state = await ensure_session()
+    state = await (ensure_session() if project_id is None else ensure_session(project_id))
     if state.scan_runs_store is None:
         return {"status": "error", "reason": "session not initialized"}
     normalized = scope.strip().lower()
@@ -115,6 +116,7 @@ async def emit_scan_completed(
     warnings: list[str] | None = None,
     status: str = "completed",
     verdict: str | None = None,
+    project_id: str | None = None,
 ) -> dict[str, Any]:
     """Complete a scan run with a deterministic verdict (ADR-0011 §3/§8).
 
@@ -123,7 +125,7 @@ async def emit_scan_completed(
     safe mark). counters: из get_project_counters() или собранные агентом;
     если не переданы — считаются сервером детерминированно.
     """
-    state = await ensure_session()
+    state = await (ensure_session() if project_id is None else ensure_session(project_id))
     if state.scan_runs_store is None or state.shown_store is None or state.config is None:
         return {"status": "error", "reason": "session not initialized"}
     if verdict is not None:
@@ -171,7 +173,7 @@ async def emit_scan_completed(
 
 @mcp.tool()
 @_log_tool
-async def get_project_counters() -> dict[str, Any]:
+async def get_project_counters(project_id: str | None = None) -> dict[str, Any]:
     """Deterministic passive project counters (read-only walk, ADR-0011 §5)."""
-    state = await ensure_session()
+    state = await (ensure_session() if project_id is None else ensure_session(project_id))
     return {"status": "ok", "counters": collect_project_counters(state.project_path)}

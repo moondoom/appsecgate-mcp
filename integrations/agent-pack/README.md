@@ -88,7 +88,7 @@ npx skills add https://github.com/moondoom/appsecgate-mcp \
 For Kimi Code, replace `--agent pi` with `--agent kimi-code-cli`. This command
 does not install the MCP server or the Pi extension. Ask the agent to **install
 AppSecGate for the current project**. The setup skill then locates an existing
-pack or presents the exact 0.2.0-rc1 distribution bootstrap (pack version
+pack or presents the exact 0.2.0-rc2 distribution bootstrap (pack version
 0.2.0), verifies its
 checksum, installs the native Pi package when applicable, and continues through
 confirmed setup and doctor. Downloading the pack and installing a client package
@@ -98,8 +98,8 @@ The bootstrap downloads these release assets into the user cache, never into the
 scanned project:
 
 ```text
-https://github.com/moondoom/appsecgate-mcp/releases/download/v0.2.0-rc1/agent-pack-0.2.0.zip
-https://github.com/moondoom/appsecgate-mcp/releases/download/v0.2.0-rc1/agent-pack-0.2.0.zip.sha256
+https://github.com/moondoom/appsecgate-mcp/releases/download/v0.2.0-rc2/agent-pack-0.2.0.zip
+https://github.com/moondoom/appsecgate-mcp/releases/download/v0.2.0-rc2/agent-pack-0.2.0.zip.sha256
 ```
 
 `--project-id` is an optional override and must be canonical

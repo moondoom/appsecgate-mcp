@@ -50,14 +50,16 @@ Read the relevant docs section before any change.
   `scan_project`, `get_fix_context`, `get_fix_context_batch`, `verify_fix`,
   `verify_fix_batch`, `query_findings_db`, `export_snapshot`, `get_config`,
   `update_config`, `submit_feedback`, `get_scan_history`, `suppress_finding`,
-  `check_gate`, `get_scan_findings`, `read_project_file`; session — `session.py`,
+  `check_gate`, `get_scan_findings`, `read_project_file`; opt-in ADR-0027
+  multi-project HTTP adds `list_projects`, `register_project`, `update_project`,
+  `detach_project` and mandatory `project_id` routing; session — `session.py`,
   tool registration — `tools/`, entrypoint — `cli.py`). Public API re-exported
   from `server.py` (facade); imports like `from appsecgate_mcp.server import mcp`
   remain valid
 - `mcp-server/src/appsecgate_mcp/scanners/` — Semgrep, Gitleaks, TruffleHog, Trivy
 - `mcp-server/src/appsecgate_mcp/storage/` — SQLite schema, views; stores in
   `storage/stores/` (one class per module)
-- `mcp-server/tests/` — 714 tests, all green
+- `mcp-server/tests/` — 811 tests, all green (2026-11-30; recheck before release)
 - `config/default.yaml` — default config
 - `docs/` — architecture, ADRs, open tasks, reports
 
@@ -206,8 +208,8 @@ used for analysis only; do not launch a new corpus run without explicit approval
 Canonical image name: `moondoom/appsecgate-mcp:0.2.0` (set in `Makefile` and
 `docker-compose.yml`). Manual `docker build` with the wrong tag is forbidden.
 
-714 mcp-server + 274 appsecgate-master + 13 appsecgate-agent tests must be
-green. If a test fails — stop and investigate; NEVER "update the test to
+811 mcp-server + 274 appsecgate-master + 13 appsecgate-agent tests must be
+green (2026-11-30 snapshot; recheck counts before release). If a test fails — stop and investigate; NEVER "update the test to
 match the code".
 
 ## File Size Limits
@@ -250,7 +252,7 @@ references), with a justification comment in the test.
 ## Definition of Done
 Task is complete when:
 1. `make check` is green
-2. All 1001 tests + new ones (if added) pass
+2. All 1098 tests + new ones (if added) pass
 3. Changes match one roadmap stage (`docs/open-tasks.md`)
 4. No invariant violated
 5. No new production deps
@@ -259,7 +261,8 @@ Any item missing — task NOT complete.
 
 ## Common tasks
 - **Add MCP tool** → `mcp-server/src/appsecgate_mcp/server/tools/`
-  (`@mcp.tool`), test, README.md update ("MCP tools (24)" section)
+  (`@mcp.tool`), test, README.md update ("MCP tools (24)" section; 28 only in
+  opt-in ADR-0027 multi-project mode)
 - **Add scanner** → `mcp-server/src/scanners/`, wrapper, test with mock
 - **Fix test** → first understand WHY it failed. If code is right — update the
   test. If test is right — fix the code. Not the other way around.

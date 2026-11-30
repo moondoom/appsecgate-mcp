@@ -18,11 +18,13 @@
   Уточнение: из активного roadmap убраны только основные цели запуска/подготовки
   корпуса-300; оставшиеся метки `agent300` в Makefile — историческая серия
   воспроизводства на 10 репозиториях, а не активный план 300-корпуса.
-- В scanner MCP зарегистрировано 24 тула (README §«MCP tools (24)» — канон).
-- `make check` зелёный: **714 mcp-server + 274 master (24 skipped) + 13 agent =
-  1001 тест** (2026-11-29). Счётчики перепроверяются перед каждым RC — не
-  считать их фиксированными. Ранее зафиксированные 638/162 (2026-11-28) —
-  датированный исторический срез.
+- В scanner MCP по умолчанию зарегистрировано 24 тула (README §«MCP tools
+  (24)» — канон); opt-in multi-project режим ADR-0027 добавляет 4 management
+  tools, итого 28, и требует `project_id` во всех project-bound вызовах.
+- `make check` зелёный: **811 mcp-server + 274 master (24 skipped) + 13 agent =
+  1098 тестов** (2026-11-30). Счётчики перепроверяются перед каждым RC — не
+  считать их фиксированными. Ранее зафиксированные 714/162 (2026-11-29) и
+  638/162 (2026-11-28) — датированные исторические срезы.
 - PostgreSQL 16 operational conformance: **27 passed** — блокер B4 закрыт.
 - Agent Pack (ADR-0022): **84 теста зелёные** локально и на обоих
   Linux-хостах; generic baseline 13/13; Pi fake pass. Live Kimi CLI 2.8.1
@@ -39,12 +41,11 @@
   PASS, remote Docker mTLS 9/9 PASS (daemon возвращён в unix-only),
   streamable HTTP PASS (две независимые localhost-only сессии). Deprecated
   SSE warning visibility — minor follow-up, не блокер.
-- Release artifact: `integrations/agent-pack/dist/agent-pack-0.2.0.zip`,
-  118,365 байт, 76 записей, воспроизводимый SHA-256
-  `0ba0fda0ee1e157c428c0eb6e6e527a3eaea3f5e9deb7bcf5183ce5857bc7092`;
-  внешний `.sha256` создан. Финальный архив включает Pi 1.x range и live gate
-  harness fixes; повторная сборка byte-identical. Registry digest — placeholder
-  до публикации.
+- RC2 pre-publication artifact: `integrations/agent-pack/dist/agent-pack-0.2.0.zip`,
+  119,211 байт, 74 записи, воспроизводимый SHA-256
+  `11ac1cc1e709d8ec96c281424be769dc1c0ede8c83ad35031d8282b81496ebe3`;
+  внешний `.sha256` создан. Workflow пересоберёт архив с опубликованным registry
+  digest, поэтому финальный release checksum будет отличаться и фиксируется в B8.
 - Gate smoke после фиксов harness: **T-01/T-04/T-07 PASS** на agent/master
   image 0.2.0; RC-отчёт создан, финальная post-commit пересборка и повторный
   smoke остаются в B7.
@@ -65,12 +66,14 @@
 | B4 | PostgreSQL operational behavior | ✅ resolved (2026-11-29) | PostgreSQL 16 operational conformance: 27 passed |
 | — | Security HIGH: `export_snapshot` project_id injection | ✅ fixed | централизованная каноническая 16-lowercase-hex валидация + 10 регрессионных тестов; без смены сигнатур MCP; live-отказ malformed `project_id` подтверждён |
 | B2 | Agent Pack live-конформанс Kimi/Pi + metadata/pinning | ✅ resolved (2026-11-29, Linux) | 84 unit теста (оба Linux-хоста), generic 13/13, Kimi CLI 2.8.1 live 14/0/0, Pi 1.7.0 live 10/10 (LiteLLM provider, `p/deepseek-v4-flash`), doctor 15/15 ×2; границы: Pi >=1.0.0,<2.0.0 |
+| B9 | Размер scanner-образа + минимальный update-overhead слоёв | ✅ resolved (2026-11-30) | image 3.26→1.55 GB; app layer 1.14 MB, layers 1–9 byte-identical при app-only rebuild; cold/warm/offline Trivy и `WITH_JAVA_DB=true` PASS; stdio doctor 15/15, реальные scan/gate PASS |
+| B10 | Multi-project autonomous agent (ADR-0027) | ✅ resolved (2026-11-30) | agent container без Docker/socket/source/registry mounts: реальные сканеры A/B, remote registry/path move/history, parallel scans, gate/state isolation PASS; bearer 401, unknown Host 421; `make check` 1098 green |
 
 ### Открытые
 
 | # | Блокер | Статус | Критерий закрытия |
 |---|---|---|---|
-| B8 | Registry digest + final artifact checksum + publish | **open — явно оставлен владельцу**; финальный artifact checksum `0ba0fda0…7092` зафиксирован; digest образа — placeholder | digest образа закреплён, submissions отправлены (owner action) |
+| B8 | Registry digest + final artifact checksum + publish | **open — явно оставлен владельцу**; digest образа — placeholder; финальный Agent Pack пересобирается перед публикацией | digest образа закреплён, submissions отправлены (owner action) |
 
 ### Разрешённые (финальный RC, 2026-11-29)
 
@@ -120,6 +123,31 @@ recall не измерен).
 | RBAC-5 edge | Gate-строка `RISK_ACCEPTED → skip` на edge (mcp-server) | done 2026-11-29 | skip до severity gate, unsuppress/reconcile и SARIF coverage | ADR-0025 §4.2/§4.3 |
 | BI-VAL остаток | Grafana pg1 UI screenshots; SQL-валидация выполнена | **waived владельцем для 0.2.0** (2026-11-29) → post-0.2.0 follow-up; ограничение: только SQL-level валидация | UI-проход владельца | `docs/test-plans/bi-corpus100.md` §10–11 |
 | MCP-skills whitelist | Operational views и публичный master MCP query path | done 2026-11-29 | все 7 skills в full mode; SQLite + PostgreSQL 16 behavior 27 passed | ADR-0026 |
+| IMG-1 | Уменьшение scanner-образа + layer update efficiency: Trivy `tar.gz` + SHA-256/seed-version; `flock`/atomic publish; stable base/apt/scanners/Trivy/venv layers, отдельный app + dist-info через `PYTHONPATH` | **done 2026-11-30; B9 resolved** | app-only probe: layers 1–9 byte-identical, app 1.14 MB + tiny rules/config/entrypoint; image 1.55 GB; CLI/metadata/non-root/cold/warm/offline Trivy, Java DB, doctor 15/15, scan/gate и `make check` 1098 PASS | `mcp-server/Dockerfile`, `mcp-server/scripts/entrypoint.sh`, `test_entrypoint_trivy_seed.py` |
+| UPD-1 | One-shot обновление Agent Pack + client integration + pinned scanner image через явную инструкцию агенту и новый `appsecgate-update` skill | **open, post-0.2.0**; не блокер | контракт ниже; обновление skills/Pi/Kimi, checksum, новый setup-plan + подтверждение, doctor и rollback проверены на Linux; никаких floating `latest`/`main` и скрытых изменений | `integrations/agent-pack/skills/`, setup/doctor, client README |
+| MP-0…MP-5 | Multi-project autonomous agent: operator-managed HTTP; remote register/update/detach внутри `allowed_root`, strict `project_id`; operational isolation — ответственность доверенного агента; in-process SessionState backend + optional Supervisor abstraction | **done 2026-11-30; B10 resolved** | реальные HTTP scans двух проектов из agent container без Docker/source mounts; remote registry/path move/history, parallel scans, bearer 401, unknown Host 421, state/gate isolation PASS; повторяемый `--project` и explicit `--allowed-host` проверены; `make check` 1098 green, Agent Pack 93 green | ADR-0027 |
+
+## UPD-1: One-shot update через агента
+
+Цель: пользователь даёт одну явную команду, например:
+
+```text
+Use the appsecgate-update skill to update AppSecGate to exactly 0.2.1 for this project. Show the plan and ask for my confirmation before downloading images or changing configuration.
+```
+
+Skill обязан дать агенту детерминированный runbook, а не свободную последовательность действий:
+
+1. Определить client, абсолютный project root, текущие `PACK`/`pack_version`, image digest и конфигурацию; не смешивать проекты и не менять глобальный project root.
+2. Требовать точный `RELEASE_VERSION`; stable по умолчанию, RC только по явному запросу. Запретить `main`, floating `latest`, `curl | sh` и непроверенные mirror/URL.
+3. Сформировать канонический GitHub release URL для `agent-pack-<version>.zip` и `.sha256`; скачивать в новый versioned cache по HTTPS, проверить SHA-256 и `pack_version`, извлечь во временный каталог, выставить executable bits и атомарно активировать. Старый pack не удалять до успешного doctor.
+4. Показать diff/current→target (pack, image digest, client package) и получить отдельное подтверждение до `docker pull`, установки/обновления Pi package или Kimi plugin и записи конфигурации. Отсутствие ответа — не согласие.
+5. Обновить native client integration поддерживаемой командой клиента, затем запустить существующий setup `--plan-only`; применить только через одноразовый `--approve-plan <digest>`. Setup сохраняет unrelated MCP settings и отклоняет project-id mismatch.
+6. Перезапустить client session, выполнить doctor и реальный MCP `get_config` + маленький `scan_file`; проверить `:ro`, `--network none`, новый pinned digest и отсутствие секретов в выводе.
+7. При checksum/doctor/scan failure не оставлять частично активную версию: восстановить прежнюю client configuration и pack/image reference по сохранённому плану, повторить doctor и сообщить фактический rollback status. Не удалять прежний image автоматически.
+8. Идемпотентность: повтор той же версии не должен перезаписывать конфигурацию или запрашивать pull без необходимости; concurrent update отклоняется lock-ом. Обновление offline scanner runtime не добавляет network calls в MCP container — сеть использует только host-side updater.
+9. После успешного обновления агент обязан сообщить, что помимо bundled offline rules можно отдельно скачать **дополнительные Semgrep rules**; это предложение, не автоматическое действие. Показать `appsecgate-mcp rules list`, затем только после выбора источника/языков и принятия лицензий пользователем выполнить, например, `appsecgate-mcp rules install --source semgrep --languages python,javascript,go --accept-licenses`. Загрузка идёт только через host-side CLI в user data directory; для container setup проверить mount `/home/appsecgate/.appsecgate-mcp` и `APPSECGATE_RULES_DISTRIBUTION_MODE=commercial`. MCP container остаётся offline, образ пересобирать не нужно. Не ставить rules молча, не менять языковой профиль по догадке и не публиковать restricted rules.
+
+Definition of Done: отдельные тесты success/idempotent/reject-RC/checksum-failure/doctor-failure-rollback/concurrent-update; проверка optional-rules prompt без автоматической загрузки; инструкции в client README; `make -C integrations/agent-pack check` и общий `make check` зелёные. Если меняется trust/update contract — сначала ADR.
 
 ## R100 follow-ups (из синтеза, corpus-100)
 

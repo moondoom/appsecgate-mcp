@@ -16,7 +16,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 
 from appsecgate_mcp.server.app import mcp
 from appsecgate_mcp.server.logging_utils import _log_tool
-from appsecgate_mcp.server.tools.common import ensure_session
+from appsecgate_mcp.server.tools.common import resolve_session as ensure_session
 from appsecgate_mcp.sync.pull import _pattern_cache_path
 
 _MAX_SUMMARY_CHARS = 4000
@@ -86,9 +86,11 @@ async def _known_run(state: Any, scan_run_id: str) -> dict[str, Any] | None:
 
 @mcp.tool()
 @_log_tool
-async def submit_triage_summary(scan_run_id: str, summary: dict[str, Any]) -> dict[str, Any]:
+async def submit_triage_summary(
+    scan_run_id: str, summary: dict[str, Any], project_id: str | None = None
+) -> dict[str, Any]:
     """Submit advisory LLM triage summary for a scan run (never affects verdict)."""
-    state = await ensure_session()
+    state = await (ensure_session() if project_id is None else ensure_session(project_id))
     run = await _known_run(state, scan_run_id)
     if run is None:
         return {"status": "error", "reason": f"unknown scan_run_id: {scan_run_id}"}
@@ -110,9 +112,11 @@ async def submit_triage_summary(scan_run_id: str, summary: dict[str, Any]) -> di
 
 @mcp.tool()
 @_log_tool
-async def submit_project_summary(scan_run_id: str, summary: dict[str, Any]) -> dict[str, Any]:
+async def submit_project_summary(
+    scan_run_id: str, summary: dict[str, Any], project_id: str | None = None
+) -> dict[str, Any]:
     """Submit advisory LLM project description for a scan run (LWW per run)."""
-    state = await ensure_session()
+    state = await (ensure_session() if project_id is None else ensure_session(project_id))
     run = await _known_run(state, scan_run_id)
     if run is None:
         return {"status": "error", "reason": f"unknown scan_run_id: {scan_run_id}"}
@@ -134,10 +138,10 @@ async def submit_project_summary(scan_run_id: str, summary: dict[str, Any]) -> d
 @mcp.tool()
 @_log_tool
 async def submit_assessment(
-    scan_run_id: str, assessments: list[dict[str, Any]]
+    scan_run_id: str, assessments: list[dict[str, Any]], project_id: str | None = None
 ) -> dict[str, Any]:
     """Submit advisory pattern assessments (one per pattern; dedup by pattern_id)."""
-    state = await ensure_session()
+    state = await (ensure_session() if project_id is None else ensure_session(project_id))
     run = await _known_run(state, scan_run_id)
     if run is None:
         return {"status": "error", "reason": f"unknown scan_run_id: {scan_run_id}"}
@@ -160,9 +164,9 @@ async def submit_assessment(
 
 @mcp.tool()
 @_log_tool
-async def get_pattern_library() -> dict[str, Any]:
+async def get_pattern_library(project_id: str | None = None) -> dict[str, Any]:
     """Return the local pattern library cache (last sync with master, ADR-0011 §7.1)."""
-    await ensure_session()
+    await (ensure_session() if project_id is None else ensure_session(project_id))
     cache = _pattern_cache_path()
     if not cache.is_file():
         return {"status": "ok", "patterns": [], "cache": "missing"}

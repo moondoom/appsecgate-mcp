@@ -49,6 +49,26 @@ def test_all_tools_registered():
     assert len(tools) == 24
 
 
+def test_management_tools_registered_only_in_multi_project_mode():
+    """ADR-0027: management-тулы существуют только при --multi-project запуске."""
+    from appsecgate_mcp.server.tools.multiproject_mgmt import (
+        register_management_tools,
+        unregister_management_tools,
+    )
+
+    try:
+        register_management_tools(server.mcp)
+        names = {t.name for t in asyncio.run(server.mcp.list_tools())}
+        assert {"list_projects", "register_project", "update_project", "detach_project"} <= names
+        assert len(names) == 28
+        # Идемпотентно: повторная регистрация не дублирует тулы.
+        register_management_tools(server.mcp)
+        assert len(asyncio.run(server.mcp.list_tools())) == 28
+    finally:
+        unregister_management_tools(server.mcp)
+    assert len(asyncio.run(server.mcp.list_tools())) == 24
+
+
 def test_extract_touched_files(tmp_path):
     state = server.SessionState()
     state.project_path = str(tmp_path)

@@ -9,7 +9,7 @@ from appsecgate_mcp.models.finding import SARIF_SCANNER_PREFIX
 from appsecgate_mcp.server.app import mcp
 from appsecgate_mcp.server.logging_utils import _log_tool
 from appsecgate_mcp.server.session import SessionState
-from appsecgate_mcp.server.tools.common import ensure_session
+from appsecgate_mcp.server.tools.common import resolve_session as ensure_session
 from appsecgate_mcp.server.tools.scan import _mark_shown
 
 
@@ -62,10 +62,10 @@ def _scan_findings_page(
 @mcp.tool()
 @_log_tool
 async def get_scan_findings(
-    scope: str = "full", cursor: int = 0, limit: int = 20
+    scope: str = "full", cursor: int = 0, limit: int = 20, project_id: str | None = None
 ) -> dict[str, Any]:
     """Return a deterministic page of findings from the latest scan."""
-    state = await ensure_session()
+    state = await (ensure_session() if project_id is None else ensure_session(project_id))
     if scope not in {"file", "diff", "full"}:
         return {"status": "error", "reason": f"invalid scope: {scope}"}
     if cursor < 0:

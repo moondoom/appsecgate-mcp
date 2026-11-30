@@ -8,7 +8,7 @@ All notable changes to this project are documented here. Format follows
 > close before the tag is cut. Entries below describe work already merged on
 > the main branch, not a shipped release.
 
-## [0.2.0] — Unreleased (release candidate pending)
+## [0.2.0] — Unreleased (release candidate 2)
 
 ### Added
 
@@ -54,6 +54,17 @@ All notable changes to this project are documented here. Format follows
   R100-01…R100-05 (`experiments/tp-0001/`), headline numbers reproduced 45/45.
 
 ### Changed
+
+- Scanner image reduced from 3.26 GB to 1.55 GB. The Trivy DB is stored as a
+  checksummed compressed seed and materialized into a writable cache with
+  locking and atomic publication; cold/warm/offline and Java DB variants passed.
+  Stable dependency/scanner layers leave application-only updates at about
+  1.14 MB plus small rules/config layers.
+- Added opt-in multi-project streamable HTTP (ADR-0027): stable project IDs,
+  remote register/update/detach within operator allowed roots, mandatory
+  per-project routing, isolated state, bounded parallel scans, bearer auth,
+  and explicit DNS-rebinding Host allowlists. Validated from a separate agent
+  container without Docker socket, source, or registry mounts.
 
 - Edge gate documentation: `RISK_ACCEPTED → skip` row documented for the edge
   (mcp-server) gate matrix; the edge change itself is deferred by the owner
@@ -108,15 +119,19 @@ All notable changes to this project are documented here. Format follows
   sessions — all with invariants intact (no `docker.sock` in the scanner
   container, project `:ro`, `network none`). Deprecated SSE warning
   visibility is a minor follow-up, not a blocker.
-- Release artifact: `integrations/agent-pack/dist/agent-pack-0.2.0.zip`
-  (118,365 bytes, 76 entries) builds reproducibly with SHA-256
-  `0ba0fda0ee1e157c428c0eb6e6e527a3eaea3f5e9deb7bcf5183ce5857bc7092`
-  and an external `.sha256`. The final archive includes the Pi 1.x range and
-  live gate harness fixes. Registry digest remains a placeholder until
-  publication (blocker B8).
+- RC2 pre-publication artifact: `integrations/agent-pack/dist/agent-pack-0.2.0.zip`
+  (119,211 bytes, 74 entries) builds reproducibly with SHA-256
+  `11ac1cc1e709d8ec96c281424be769dc1c0ede8c83ad35031d8282b81496ebe3`
+  and an external `.sha256`. The release workflow rebuilds it with the published
+  registry digest, so the final release checksum is fixed under blocker B8.
 - Test totals as of 2026-11-29: 714 mcp-server + 274 master (24 skipped) +
   13 agent = 1001 green via `make check`; PostgreSQL 16 operational
   conformance 27 passed (blocker B4 resolved).
+- Final B9/B10 validation on 2026-11-30: 811 mcp-server + 274 master
+  (24 skipped) + 13 agent = 1098 green; Agent Pack 93 green. Real HTTP scans,
+  isolated per-project state/gates, path-move continuity, bearer and Host
+  negative checks, cold/warm/offline/Java Trivy DB, and stdio doctor 15/15 all
+  passed. B9 and B10 are resolved; only publication blocker B8 remains open.
 
 ### Known limitations (explicitly not claimed)
 

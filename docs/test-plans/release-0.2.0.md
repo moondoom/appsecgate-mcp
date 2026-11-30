@@ -60,7 +60,7 @@ single one is an automatic FAIL regardless of functional outcome:
 | Grafana pg1 UI screenshots | produced and accepted by owner | **WAIVED by owner for 0.2.0 (2026-11-29)** — only SQL-level validation claimed; post-0.2.0 follow-up |
 | Blind human review of 59 model-FPs | labeled; recall number published in R100 follow-up note | **WAIVED by owner for 0.2.0 (2026-11-29)** — recall remains unmeasured; post-0.2.0 follow-up |
 | RC end-to-end on the final image | full pass recorded in a report under `docs/reports/` | B7 — **resolved 2026-11-29**: clean rebuilt scanner image `610ce5ccd352` + master `ca657646cfdb`; make check 1001 green; AP 84 green; 2× doctor 15/15 ready; gate fresh/completable; T-01/T-04/T-07 PASS |
-| Registry digest + publish | image digest pinned; registry submissions per `docs/publishing.md` | B8 — final artifact checksum fixed (`0ba0fda0…7092`); digest placeholder; **explicitly left for the owner** |
+| Registry digest + publish | image digest pinned; registry submissions per `docs/publishing.md` | B8 — RC2 pre-digest artifact checksum `11ac1cc1…ebe3`; registry digest and final release checksum fixed after publication; **explicitly left for the owner** |
 
 Any criterion that cannot be executed blocks the release tag (warn-only does
 not apply at release level).

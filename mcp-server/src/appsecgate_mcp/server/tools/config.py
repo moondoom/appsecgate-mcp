@@ -16,7 +16,7 @@ from appsecgate_mcp.config.models import Config
 from appsecgate_mcp.server.app import mcp
 from appsecgate_mcp.server.logging_utils import _log_tool
 from appsecgate_mcp.server.session import SessionState
-from appsecgate_mcp.server.tools.common import ensure_session
+from appsecgate_mcp.server.tools.common import resolve_session as ensure_session
 
 # Шов для тестов: подменяется точечно (monkeypatch server._replace_file),
 # не трогая os.replace глобально.
@@ -77,13 +77,13 @@ async def _reinitialize(state: SessionState) -> None:
 
 @mcp.tool()
 @_log_tool
-async def get_config() -> dict[str, Any]:
+async def get_config(project_id: str | None = None) -> dict[str, Any]:
     """Return the active (merged) session configuration.
 
     Additive compatibility metadata (ADR-0022 §9): ``server_version`` —
     версия пакета, ``mcp_contract_version`` — версия MCP-контракта tools.
     """
-    state = await ensure_session()
+    state = await (ensure_session() if project_id is None else ensure_session(project_id))
     data = state.config.model_dump(mode="json")
     data["server_version"] = __version__
     data["mcp_contract_version"] = MCP_CONTRACT_VERSION
@@ -92,13 +92,13 @@ async def get_config() -> dict[str, Any]:
 
 @mcp.tool()
 @_log_tool
-async def update_config(updates: dict[str, Any]) -> dict[str, Any]:
+async def update_config(updates: dict[str, Any], project_id: str | None = None) -> dict[str, Any]:
     """Deep-merge updates into .appsecgate-mcp/config.yaml and reload the session.
 
     The resulting config is validated against the same schema as ConfigLoader.load
     before writing. Invalid results return status=invalid, file unchanged.
     """
-    state = await ensure_session()
+    state = await (ensure_session() if project_id is None else ensure_session(project_id))
     project_conf = Path(state.project_path) / PROJECT_CONFIG_REL
 
     if not _is_project_writable(state.project_path):

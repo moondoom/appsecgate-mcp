@@ -8,7 +8,12 @@ from appsecgate_mcp.models.finding import Finding
 from appsecgate_mcp.server.app import mcp
 from appsecgate_mcp.server.logging_utils import _log_tool
 from appsecgate_mcp.server.session import SessionState, _resolve_inside_project
-from appsecgate_mcp.server.tools.common import _BATCH_LIMIT, ensure_session
+from appsecgate_mcp.server.tools.common import (
+    _BATCH_LIMIT,
+)
+from appsecgate_mcp.server.tools.common import (
+    resolve_session as ensure_session,
+)
 
 
 async def _read_source(state: SessionState, file_path: str) -> str:
@@ -160,7 +165,9 @@ async def _verify_attempts(
 
 @mcp.tool()
 @_log_tool
-async def verify_fix(finding_id: str, status: str, note: str = "") -> dict[str, Any]:
+async def verify_fix(
+    finding_id: str, status: str, note: str = "", project_id: str | None = None
+) -> dict[str, Any]:
     """Verify a single finding: rescan the file and match by (logical_id).
 
     status: fixed | not_fixed | wont_fix. ``wont_fix`` requires a note.
@@ -178,7 +185,7 @@ async def verify_fix(finding_id: str, status: str, note: str = "") -> dict[str, 
       - ``new_fingerprints`` — fingerprints still matching the same ``logical_id``
         after the rescan (empty when fixed or wont_fix).
     """
-    state = await ensure_session()
+    state = await (ensure_session() if project_id is None else ensure_session(project_id))
     if state.fix_attempts_store is None or state.shown_store is None:
         return {"status": "error", "reason": "session not initialized"}
     normalized = status.strip().lower()
@@ -200,7 +207,9 @@ async def verify_fix(finding_id: str, status: str, note: str = "") -> dict[str, 
 
 @mcp.tool()
 @_log_tool
-async def verify_fix_batch(attempts: list[dict[str, Any]]) -> dict[str, Any]:
+async def verify_fix_batch(
+    attempts: list[dict[str, Any]], project_id: str | None = None
+) -> dict[str, Any]:
     """Verify up to 20 findings; each file is rescanned once.
 
     attempts: [{"finding_id": str, "status": fixed|not_fixed|wont_fix, "note": str}].
@@ -212,7 +221,7 @@ async def verify_fix_batch(attempts: list[dict[str, Any]]) -> dict[str, Any]:
         (fixed | not_fixed | wont_fix) and ``verified`` (reported == rescan).
       - ``summary`` — counts of outcomes keyed by ``verified_status``.
     """
-    state = await ensure_session()
+    state = await (ensure_session() if project_id is None else ensure_session(project_id))
     if state.fix_attempts_store is None or state.shown_store is None:
         return {"status": "error", "reason": "session not initialized"}
     if len(attempts) > _BATCH_LIMIT:
